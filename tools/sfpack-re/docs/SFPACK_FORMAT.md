@@ -349,11 +349,13 @@ A second archive written by the same binary with the 18-character password
 decrypts to the binary's own extraction byte for byte.
 
 *Empty password:* confirming the box with nothing in it does **not** encrypt
-with `""` — the binary writes a normal archive (`flags 0x0008`, `check 0`),
-byte for byte the same as packing the same `.sf2` with *Encrypt SFPack Files*
-off (`src/pack_encrypted.ps1 -Password ""`). `parse()` therefore reads `""` as a
-password attempt (on a really encrypted archive it is "wrong password") and only
-`None` means "not given".
+with `""`. Two archives packed that way (`pack_encrypted.ps1 -Password ""`, on
+`t_ramp` and `t_sine`) carry `flags 0x0008` and `check 0` — no `FLAG_PASSWORD` at
+all — and the `t_ramp` one is byte for byte the archive written with *Encrypt
+SFPack Files* off. For reference, `password_key("")` is 0 and
+`password_check("")` is `0x3D2713EE`; no archive seen so far carries either.
+`parse()` still reads `""` as a password attempt (on a really encrypted archive
+it is "wrong password") and only `None` means "not given".
 
 *Driving the password box:* the box exists before it accepts input. Pressing OK
 with an empty password, or typing the instant the box appears, makes the binary
