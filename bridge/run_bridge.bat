@@ -7,17 +7,27 @@ echo   ABDSynths NEURON MODELmaker — Local AI Companion Bridge
 echo ========================================================
 echo.
 
-where python >nul 2>nul
-if %ERRORLEVEL% neq 0 (
-    echo [ERROR] Python no se encontro en el PATH del sistema.
-    echo Por favor instala Python 3.10+ desde python.org y vuelve a intentarlo.
+set "PY_CMD="
+python --version >nul 2>&1
+if %ERRORLEVEL% EQU 0 (
+    set "PY_CMD=python"
+) else (
+    py -3 --version >nul 2>&1
+    if %ERRORLEVEL% EQU 0 (
+        set "PY_CMD=py -3"
+    )
+)
+
+if not defined PY_CMD (
+    echo [ERROR] Python 3.10+ no esta instalado o solo existe el alias stub de Microsoft Store.
+    echo Por favor instala Python 3.10+ desde python.org ^(marca "Add python.exe to PATH"^) y vuelve a intentarlo.
     pause
     exit /b 1
 )
 
 echo Iniciando servidor de aceleracion local en http://127.0.0.1:7860 ...
 echo.
-python "%~dp0server.py" %*
+%PY_CMD% "%~dp0server.py" %*
 
 if %ERRORLEVEL% neq 0 (
     echo.

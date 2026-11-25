@@ -342,7 +342,11 @@ def decompress_rx2(data: bytes) -> Dict[str, Any]:
     }
 
 if __name__ == '__main__':
-    rx2_path = 'D:/desarrollos/ABDSynths/_RESOURCES/rex recycle/Autodafe-Casio-VL-1-Loops/4-beat.rx2'
+    import sys
+    if len(sys.argv) < 2:
+        print('Usage: python dwop_decompress.py <path-to-file.rx2>')
+        sys.exit(1)
+    rx2_path = sys.argv[1]
     with open(rx2_path, 'rb') as f:
         rx2_bytes = f.read()
     res = decompress_rx2(rx2_bytes)
