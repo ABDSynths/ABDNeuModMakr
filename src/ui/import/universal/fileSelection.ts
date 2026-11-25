@@ -2,7 +2,6 @@
 // ABDNeuModMakr — Universal Import: file selection preflight
 // ─────────────────────────────────────────────────────────
 
-import type { ParsedSamplerPreset } from '../../../core/import/rawSamplerParsers.ts';
 import { withSfPackPassword } from '../sfPackPassword.ts';
 import { bridgeClient } from '../../../core/bridge/BridgeClient.ts';
 import { applyInspectionError, applyPreflightResult } from './inspectionState.ts';
@@ -76,7 +75,7 @@ export async function handleFileSelection(
       return;
     }
 
-    let preset: ParsedSamplerPreset;
+    let source: Map<string, Uint8Array> | ArrayBuffer | undefined = decodedWavBuffer;
     if (primaryProgFile) {
       // Sibling WAVs / KSFs selected alongside the program file are resolved by sample name
       const siblings = new Map<string, Uint8Array>();
@@ -85,28 +84,21 @@ export async function handleFileSelection(
           siblings.set(f.name, new Uint8Array(await f.arrayBuffer()));
         }
       }
-      const parsed = await withSfPackPassword((password) =>
-        importers.parseUniversalSamplerCapped(filename, buffer, siblings, undefined, undefined, password)
-      );
-      if (!parsed.ok) {
-        host.isInspecting = false;
-        host.render();
-        return;
-      }
-      preset = parsed.value;
-    } else {
-      const opened = await handleZipProgramSelection(host, filename, buffer, decodedWavBuffer);
-      if (opened) return;
-      const parsed = await withSfPackPassword((password) =>
-        importers.parseUniversalSamplerCapped(filename, buffer, decodedWavBuffer, undefined, undefined, password)
-      );
-      if (!parsed.ok) {
-        host.isInspecting = false;
-        host.render();
-        return;
-      }
-      preset = parsed.value;
+      source = siblings;
+    } else if (await handleZipProgramSelection(host, filename, buffer, decodedWavBuffer)) {
+      return;
     }
+
+    // Un .sfpack cifrado solo lee la contraseña en la 6.ª posición del vendor.
+    const parsed = await withSfPackPassword((password) =>
+      importers.parseUniversalSamplerCapped(filename, buffer, source, undefined, undefined, password)
+    );
+    if (!parsed.ok) {
+      host.isInspecting = false;
+      host.render();
+      return;
+    }
+    const preset = parsed.value;
 
     const report = importers.analyzeImportPreflight(preset, host.context.getCurrentWorkingMode());
     applyPreflightResult(host, preset, report);

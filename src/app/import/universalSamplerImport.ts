@@ -152,16 +152,14 @@ export async function importUniversalSamplerFiles(
     };
 
     // Encrypted .sfpack: prompt for the archive password and retry the parse.
-    const loadUniversalProgram = async (
+    const loadUniversalProgram = (
       targetSampler: { name: string; path: string; buffer: ArrayBuffer },
       programId?: string,
       programLabel?: string
-    ) => {
-      const outcome = await withSfPackPassword((password) =>
+    ) =>
+      withSfPackPassword((password) =>
         importUniversalProgram(targetSampler, programId, programLabel, password)
       );
-      if (!outcome.ok) return;
-    };
 
     const primarySampler = universalSamplerFiles[0];
     if (universalSamplerFiles.length === 1) {

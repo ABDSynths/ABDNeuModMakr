@@ -12,13 +12,12 @@ import {
 import { getAppLocale } from '../../core/i18n.ts';
 import { promptDialog, toast } from '../../ui/notify.ts';
 
-export type SfPackPasswordOutcome<T> = { ok: true; value: T } | { ok: false };
+type SfPackPasswordOutcome<T> = { ok: true; value: T } | { ok: false };
 
 /** Intentos totales: el primero sin contraseña, luego una por cada respuesta. */
 const MAX_ATTEMPTS = 3;
 
-function askPassword(attempt: number): Promise<string | null> {
-  const isEs = getAppLocale() === 'es';
+function askPassword(attempt: number, isEs: boolean): Promise<string | null> {
   const message =
     attempt === 0
       ? isEs
@@ -49,11 +48,10 @@ export async function withSfPackPassword<T>(
     try {
       return { ok: true, value: await task(password) };
     } catch (error) {
-      const missing = password === undefined && isSfPackPasswordRequired(error);
-      const wrong = password !== undefined && isSfPackWrongPassword(error);
-      if (!missing && !wrong) throw error;
-      const entered = await askPassword(attempt);
-      if (entered === null || entered === '') {
+      // El vendor lanza 'required' solo sin contraseña y 'wrong' solo con una.
+      if (!isSfPackPasswordRequired(error) && !isSfPackWrongPassword(error)) throw error;
+      const entered = await askPassword(attempt, isEs);
+      if (!entered) {
         toast(
           isEs
             ? 'Importación cancelada: el .sfpack necesita su contraseña.'
