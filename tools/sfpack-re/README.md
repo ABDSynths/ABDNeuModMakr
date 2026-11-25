@@ -159,6 +159,8 @@ python tools/sfpack-re/src/check_encrypted.py
 ```
 
 ```
+key charset    -> U+20AC key 0x00000053 == byte 0xAC, != Windows-1252 0x80
+archive        out\enc\t_ramp.sfpack (2817 bytes)
 password       sfpack-re (9 chars)
 flags          0x000C  password=True  original_size=8696
 header.check   0x16FE0303
@@ -167,18 +169,55 @@ password_check -> 0x16FE0303  match=True
 no password    -> SfPackError(archive is encrypted, password required)
 wrong password -> SfPackError(wrong password)
 decoded        INFO 42  pdta 360  samples 1  frames 4095
-rebuilt        8694 bytes (original_size 8696, one frame dropped per sample)
+rebuilt        8694 bytes (original_size 8696, 0..1 frame dropped per sample)
 reference      8694 bytes, byte identical
+empty password -> key 0x00000000 check 0x3D2713EE  None -> archive is encrypted, password required
+                 "" accepted, output == the plain reference
 ENCRYPTION OK
 ```
 
 `python tools/sfpack-re/src/check_encrypted.py [archive] [reference] [password]`
-checks any other archive against its own reference; a password with 8-bit
-characters is passed as `hex:<Latin-1 bytes>` because it cannot travel through
-the command line intact. A second archive built by the same binary with the
-18-character `Muñoz-ÿ-2026-clave` (`out/enc8` / `out/enc8-ref`) verifies against
+takes up to three positional arguments, defaulting to `out/enc/t_ramp.sfpack`,
+`out/enc-ref/t_ramp.sf2` and the password `sfpack-re`; anything past the third
+is ignored. A password with 8-bit characters cannot travel through the command
+line intact, so it is passed as `hex:<bytes>`, the bytes its characters
+contribute (`ord(ch) & 0xFF`), and echoed back in that form. Before reading any
+archive the script asserts the charset rule arithmetically —
+`password_key("\u20ac")` must equal `password_key("\xac")` and differ from
+`password_key("\x80")` — so the low-byte rule is covered even when the `out/`
+artifacts are absent. It then prints the header, the key and check it derives,
+both rejection paths, the decoded counts, the size it expects
+(`original_size - 2 bytes per sample`) and the byte comparison; it finally runs
+the synthetic empty-password case and exits 0 only if every step passed. A
+missing reference prints `FAIL: no binary reference at <path>` and also exits 1.
+
+A second archive built by the same binary with the 18-character
+`Muñoz-ÿ-2026-clave` (`out/enc8` / `out/enc8-ref`) verifies against
 `key 0x155091A1` and `check 0x68E15FF0` and rebuilds the binary's extraction
-byte for byte.
+byte for byte:
+
+```bash
+python tools/sfpack-re/src/check_encrypted.py out/enc8/t_ramp.sfpack \
+    out/enc8-ref/t_ramp.sf2 hex:4d75f16f7a2dff2d323032362d636c617665
+```
+
+```
+key charset    -> U+20AC key 0x00000053 == byte 0xAC, != Windows-1252 0x80
+archive        out\enc8\t_ramp.sfpack (2817 bytes)
+password       hex:4d75f16f7a2dff2d323032362d636c617665 (18 chars)
+flags          0x000C  password=True  original_size=8696
+header.check   0x68E15FF0
+password_key   -> 0x155091A1
+password_check -> 0x68E15FF0  match=True
+no password    -> SfPackError(archive is encrypted, password required)
+wrong password -> SfPackError(wrong password)
+decoded        INFO 42  pdta 360  samples 1  frames 4095
+rebuilt        8694 bytes (original_size 8696, 0..1 frame dropped per sample)
+reference      8694 bytes, byte identical
+empty password -> key 0x00000000 check 0x3D2713EE  None -> archive is encrypted, password required
+                 "" accepted, output == the plain reference
+ENCRYPTION OK
+```
 
 A third archive covers multiple samples, so the model is not only proven on
 mono: `python src/make_test_sf2.py out/enc-st/t_stereo.sf2 stereo` writes a
@@ -189,6 +228,32 @@ reports the same `key 0x135D0D8A` / `check 0x16FE0303`, 2 samples and 8 190
 frames, and rebuilds the binary's extraction byte for byte — including the
 re-anchored `dwStart` of the second sample (4 119 → 4 118) once both samples
 lose their last frame.
+
+The same stereo fixture scales to three pairs and the 8-bit password:
+`g_stereo6.sf2` (50 158 B, 6 samples) packed with `Muñoz-ÿ-2026-clave` gives
+`check 0x68E15FF0` for `key 0x155091A1`, 24 570 frames and a 49 140-byte
+encrypted area spanning 24 blocks (5 of them silent, with no payload), and
+rebuilds the binary's extraction byte for byte as well.
+
+### Which bytes a typed character becomes
+
+The password is stored as one byte per character, the low 8 bits of its UTF-16
+code unit; the binary never transcodes to a codepage. Typing a EURO sign
+(U+20AC, byte `0x80` in Windows-1252 and absent from Latin-1) gives
+`key 0x00000053` and `check 0x7BF805B1` — the character reached the key as
+byte `0xAC`:
+
+```bash
+python tools/sfpack-re/src/check_encrypted.py out/encp1/t_ramp.sfpack \
+    out/encp1-ref/t_ramp.sf2 hex:ac
+```
+
+so `password_key` keeps `ord(ch) & 0xFF` and Windows-1252 plays no part. For
+U+0000..U+00FF that is the byte a Latin-1 encoding would give, which is why the
+`Muñoz-ÿ-2026-clave` archive looks identical either way; above U+00FF Latin-1
+has no mapping and only the low byte is kept. A character whose low byte is a
+control code is eaten by the password box instead: typing `A€‚Z` left only `Z`
+(0x1A is Ctrl-Z, undo), which is a GUI quirk, not a rule of the format.
 
 ## Not validated
 

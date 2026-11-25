@@ -3,6 +3,8 @@
 `src/pack_encrypted.ps1` drives SFPACK.EXE to write `out/enc/t_ramp.sfpack`
 with a known password; this script checks the model against it:
 
+  * password_key() keeps the low byte of each character (no codepage): the
+    EURO sign hashes as 0xAC and not as Windows-1252's 0x80
   * header flags carry FLAG_PASSWORD and header.check is non-zero
   * password_key()/password_check() reproduce header.check bit for bit
   * a missing or wrong password is rejected by the check word, while "" is a
@@ -18,8 +20,9 @@ Another archive can be checked against its own reference:
     python src/check_encrypted.py <archive> <reference> [password]
 
 A password with 8-bit characters cannot travel through the command line
-reliably, so it is given as `hex:<Latin-1 bytes>` (the model encodes the
-password as Latin-1).
+reliably, so it is given as `hex:<bytes>`, where each byte is the low 8 bits of
+the character's code (the model's rule, `ord(ch) & 0xFF`); Latin-1 bytes are
+the usual way to spell them.
 """
 import pathlib
 import struct
@@ -62,10 +65,28 @@ def check_empty_password_model() -> bool:
     arc = sfpack.parse(bytes(data), password="")
     blob = sfpack.build_sf2(arc.info, arc.pdta, arc.samples)
     same = blob == reference.read_bytes()
-    print(f"empty password   -> key 0x{sfpack.password_key(''):08X} "
+    print(f"{'empty password':<14} -> key 0x{sfpack.password_key(''):08X} "
           f"check 0x{sfpack.password_check(''):08X}  None -> {missing or 'accepted (!)'}")
-    print(f"                   \"\" accepted, output {'==' if same else '!='} the plain reference")
+    print(f"{'':<17}\"\" accepted, output {'==' if same else '!='} the plain reference")
     return missing is not None and same
+
+
+def check_password_key_charset() -> bool:
+    """Assert that `password_key` keeps the low 8 bits of each character.
+
+    The binary stores one byte per typed character: the low byte of its UTF-16
+    code unit, with no codepage transcoding. A EURO sign (U+20AC) must
+    therefore hash exactly like byte 0xAC, and unlike the 0x80 that
+    Windows-1252 would produce. The check word follows from the key alone, so
+    comparing keys covers both. Pure arithmetic: no archive needed.
+    """
+    euro, low, cp1252 = (sfpack.password_key(ch)
+                         for ch in ("\u20ac", "\xac", "\x80"))
+    ok = euro == low and euro != cp1252
+    print(f"{'key charset':<14} -> U+20AC key 0x{euro:08X} "
+          f"{'==' if euro == low else '!='} byte 0xAC, "
+          f"{'!=' if euro != cp1252 else '=='} Windows-1252 0x80")
+    return ok
 
 
 def main(argv: list) -> int:
@@ -73,12 +94,18 @@ def main(argv: list) -> int:
     reference = pathlib.Path(argv[1]) if len(argv) > 1 else DEFAULT_REFERENCE
     password = argv[2] if len(argv) > 2 else PASSWORD
     if password.startswith("hex:"):
+        # Latin-1 maps byte b to U+00b, whose low byte is b again, so the
+        # `ord(ch) & 0xFF` rule gives back exactly these bytes.
         password = bytes.fromhex(password[4:]).decode("latin-1")
-    shown = password if password.isascii() else "hex:" + password.encode("latin-1").hex()
+    # one byte per character, the low 8 bits of the code (see password_key)
+    shown = password if password.isascii() else "hex:" + bytes(
+        ord(ch) & 0xFF for ch in password).hex()
+
+    # independent of any archived sample under out/: the rule is arithmetic
+    ok = check_password_key_charset()
 
     data = archive.read_bytes()
     hdr = sfpack.parse_header(data)
-    ok = True
 
     print(f"archive        {archive} ({len(data)} bytes)")
     print(f"password       {shown} ({len(password)} chars)")
@@ -117,12 +144,17 @@ def main(argv: list) -> int:
           f"samples {len(arc.samples)}  frames {frames}")
 
     blob = sfpack.build_sf2(arc.info, arc.pdta, arc.samples)
-    # SFPack never stores the last frame of each sample: 2 bytes per sample
-    expected = hdr.original_size - 2 * len(arc.samples)
+    # SFPack codes dwEnd - dwStart frames per sample, so a sample written for
+    # the first time loses its last frame (2 bytes) while one that already came
+    # from this tool loses nothing: 0 or 1 frame per sample, never more, and
+    # the difference is always a whole number of frames because every other
+    # chunk keeps its size and a frame is 2 bytes.
+    lost = hdr.original_size - len(blob)
     print(f"rebuilt        {len(blob)} bytes (original_size {hdr.original_size}, "
-          f"one frame dropped per sample)")
-    if len(blob) != expected:
-        print(f"FAIL: rebuilt size {len(blob)} != original_size - 2*samples ({expected})")
+          f"0..1 frame dropped per sample)")
+    if lost < 0 or lost % 2 or lost > 2 * len(arc.samples):
+        print(f"FAIL: rebuilt {len(blob)} bytes, a difference of {lost} "
+              f"outside 0..2 bytes per sample")
         ok = False
 
     if not reference.exists():

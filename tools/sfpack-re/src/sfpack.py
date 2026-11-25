@@ -450,14 +450,15 @@ def xor_words(data: bytes, key: int, start: int, size: int) -> bytes:
 def password_key(password: str) -> int:
     """0x4097e5: key bytes start at 0 and are XORed with ~byte[i & 3].
 
-    The binary derives the key from the password's bytes, so the string is
-    taken as Latin-1 (one byte per character, no replacement).
+    The binary keeps one byte per typed character: the low 8 bits of its
+    UTF-16 code unit. It never transcodes to a codepage, so a EURO sign
+    (U+20AC) reaches the key as 0xAC and not as Windows-1252's 0x80; over
+    U+0000..U+00FF that is the same byte a Latin-1 encoding would give.
     """
     key = 0
-    for i, ch in enumerate(password.encode("latin-1")):
-        shift = (i & 3) * 8
-        key ^= ((~ch) & 0xFF) << shift
-    return key & 0xFFFFFFFF
+    for i, code in enumerate(ord(ch) & 0xFF for ch in password):
+        key ^= ((~code) & 0xFF) << ((i & 3) * 8)
+    return key
 
 
 def password_check(password: str) -> int:

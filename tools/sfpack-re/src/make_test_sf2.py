@@ -8,7 +8,8 @@ pattern: ramp | noise | sine | mixed | silence | stereo
 
 `stereo` writes two samples (left sine, right ramp) with `shdr` sampleType 2 and
 4 and their `sampleLink` pointing at each other, which is how a SoundFont spells
-a stereo pair. Everything else writes one mono sample.
+a stereo pair. Everything else writes one mono sample. More than one sample is
+written as left/right pairs, so `build()` expects an even count.
 """
 import math
 import random
@@ -82,8 +83,11 @@ def build(samples, name="TEST"):
         pcm += struct.pack("<%dh" % len(frames), *frames)
         pcm += b"\x00" * SAMPLE_PAD
         cursor += len(frames) + SAMPLE_PAD // 2
-        stype = TYPE_MONO if count == 1 else (TYPE_LEFT if i == 0 else TYPE_RIGHT)
-        link = 0 if count == 1 else (count - 1 - i)
+        if count == 1:
+            stype, link = TYPE_MONO, 0
+        else:                      # pairs: even index is left, odd is right
+            stype = TYPE_LEFT if i % 2 == 0 else TYPE_RIGHT
+            link = i + 1 if i % 2 == 0 else i - 1
         shdr += _name(i, count) + struct.pack(
             "<IIIIIBbHH", start, start + len(frames) - 1, start, start + len(frames) - 1,
             44100, 60, 0, link, stype)

@@ -299,7 +299,8 @@ the tool keeps the archive's own header values.
 ## 5. Password protection (`flags & 0x0004`)
 
 Both derivations are plain 32-bit arithmetic on the password's bytes; the
-Python model encodes the password string as Latin-1, one byte per character:
+Python model takes one byte per character, the low 8 bits of its code
+(`ord(ch) & 0xFF`, no codepage):
 
 ```c
 /* 0x4097E5 - stream key */
@@ -346,7 +347,25 @@ resulting archive carries `flags 0x000C` and `check 0x16FE0303`, exactly
 A second archive written by the same binary with the 18-character password
 `Muñoz-ÿ-2026-clave` (two 8-bit bytes, `0xF1` and `0xFF`) carries
 `check 0x68E15FF0`, exactly `password_check` for `key 0x155091A1`, and also
-decrypts to the binary's own extraction byte for byte.
+decrypts to the binary's own extraction byte for byte. Because a Windows
+command line cannot carry those bytes intact, `src/check_encrypted.py` takes the
+password as `hex:4d75f16f7a2dff2d323032362d636c617665` (the bytes it contributes),
+prints the derived `password_key` and `password_check` next to `header.check`,
+and exits non-zero if either differs or if the rebuild stops matching the
+binary's extraction. The same holds for the ASCII password: `sfpack-re` gives
+`check 0x16FE0303` for `key 0x135D0D8A`.
+
+*Which bytes a typed character becomes:* one byte per character, the low 8
+bits of its UTF-16 code unit — no codepage transcoding. Typing a EURO sign
+(U+20AC; `0x80` in Windows-1252, absent from Latin-1) produces `key 0x00000053`
+and `check 0x7BF805B1`, i.e. byte `0xAC`, so Windows-1252 is ruled out. Over
+U+0000..U+00FF the low byte is the byte a Latin-1 encoding would give — the
+`0x80..0x9F` band included, where Latin-1 has C1 controls — which is why the
+`Muñoz-ÿ-2026-clave` archive looks the same either way; above U+00FF Latin-1 has
+no mapping and only the low byte is kept. `src/check_encrypted.py` asserts the
+rule before it reads any archive, purely arithmetically:
+`password_key("\u20ac")` equals `password_key("\xac")` and both differ from
+`password_key("\x80")`.
 
 *Empty password:* confirming the box with nothing in it does **not** encrypt
 with `""`. Two archives packed that way (`pack_encrypted.ps1 -Password ""`, on
@@ -364,7 +383,10 @@ close without unpacking anything (no output file and no error dialog). That is
 a GUI quirk, not a rule of the format: it is why `src/unpack_with_original.ps1`
 sends *Go!* as `WM_COMMAND 1004` instead of a keystroke, and why the shared
 `Send-Password` lets the dialog settle before typing and then confirms it
-closed.
+closed. A character whose low byte is a control code is eaten by the edit
+control: typing `A`, EURO, U+201A, `Z` left only `Z`, because `0x1A` is Ctrl-Z
+(undo) for an edit box. That is why a password is best kept to printable
+characters.
 
 ---
 
@@ -468,8 +490,8 @@ binary from synthesised soundfonts with known PCM:
 | `t_big.sfpack` | 65 535 | byte-exact | 0 mismatches |
 
 The rebuilt `.sf2` carries exactly the same PCM and the same two metadata
-lists as the original, and is 2 bytes shorter per mono 16-bit sample because
-SFPack never stores the last frame (`dwEnd - dwStart` frames are coded). The
+lists as the original, and is 2 bytes shorter per sample because SFPack never
+stores the last frame (`dwEnd - dwStart` frames are coded). The
 drop is per `shdr`, so a stereo pair — two linked samples, `sampleType` `0x02`
 and `0x04` — loses 2 bytes per channel and every following sample's `dwStart`
 shifts down by one frame.
