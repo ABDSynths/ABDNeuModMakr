@@ -1,0 +1,192 @@
+# SFPack — reverse engineering & reference decoder
+
+Everything needed to read `.sfpack` archives (SFPack v1.0.0.4, Megota Software,
+1999) without the original Windows binary: format specification, decoded
+constants, a pure-Python decoder and the tooling used to recover them.
+
+Main result: [docs/SFPACK_FORMAT.md](docs/SFPACK_FORMAT.md).
+
+```
+tools/sfpack-re/
+├── bin/                     original binaries (ignored by git: *.exe)
+│   ├── SFPACK.EXE           analysed target (SHA-256 in the spec)
+│   └── SFPSHLEX.DLL         shell extension, not needed for the format
+├── docs/
+│   ├── SFPACK_FORMAT.md     container + metadata coder + AVC spec
+│   ├── README.orig.txt      original 1999 readme
+│   └── SFPACK.CHM           original help (decompiled into out/chm/)
+├── src/
+│   ├── sfpack.py            decoder, `.sf2` rebuild and CLI (stdlib only)
+│   ├── sfpack_structs.py    ctypes structs from the spec
+│   ├── validate.py          asserts decoded PCM and metadata vs. fixtures
+│   ├── validate_symbol_model.py  metadata coder vs. Musyng + fixtures
+│   ├── compare_original.py  byte-compare our `.sf2` with the binary's output
+│   ├── check_musyng.py      size model vs. `header.original_size`
+│   ├── check_encrypted.py   validates the password branch end to end
+│   ├── pack_encrypted.ps1   packs an encrypted archive with the GUI
+│   ├── pe_triage.py         PE headers, imports, resources, strings
+│   ├── disasm.py            linear disassembly + string/xref map
+│   ├── make_test_sf2.py     synthesises fixtures with known PCM patterns
+│   ├── sfpack_automation.vbs  COM harness (needs the COM server registered)
+│   ├── unpack_with_original.ps1  unpacks a folder with the original GUI
+│   ├── gui_helpers.ps1      GUI glue shared by both scripts: launch and
+│   │                        output waits, window lookup, BM_CLICK/WM_CHAR/
+│   │                        WM_COMMAND, password box
+│   ├── press_go.ps1         drives the GUI (`<SPACE>` = Go!)
+│   └── ghidra/              headless project script + launcher
+├── samples/                 fixtures (ignored by git)
+└── out/                     analysis artefacts (ignored by git)
+```
+
+## Usage
+
+```bash
+python tools/sfpack-re/src/sfpack.py \
+    tools/sfpack-re/samples/t_big.sfpack tools/sfpack-re/out/t_big.sf2
+```
+
+Library use:
+
+```python
+import sys; sys.path.insert(0, "tools/sfpack-re/src")
+import sfpack
+
+arc = sfpack.parse(open("song.sfpack", "rb").read())
+print(arc.header.version >> 8, arc.header.version & 0xFF)   # 1 0
+print(len(arc.samples), arc.header.original_size)           # samples, bytes
+open("song.sf2", "wb").write(sfpack.build_sf2(arc.info, arc.pdta, arc.samples))
+```
+
+The decoder is pure Python (`struct` + `dataclasses`). `parse()` decodes every
+sample into memory because `build_sf2()` needs all of them; use
+`parse(raw, decode_audio=False)` to read the header, the metadata blocks and
+the offset table without touching the audio.
+
+## How the format was recovered
+
+1. `pe_triage.py` — sections, imports, 43 resources and the string table, which
+   yielded the TypeLib (`_SFPACKLib` → `ISFPackFile`) and the three RTTI names
+   of the `AVCStream` exceptions.
+2. `docs/SFPACK.CHM` decompiled with `hh.exe -decompile` — automation
+   reference: `Engine.OpenSFPack/OpenSF2`, `SFPackFile.Inflate`,
+   `InfoData`/`PresetData`, `SampleCount`, `OriginalSize`, the three
+   compression levels and the error constants.
+3. Ghidra 12 headless (`src/ghidra/`) — 859 functions decompiled to
+   `out/decomp_all.c`, which gave the header layout, the symbol coder and the
+   block predictor.
+4. Black-box loop — synthesised soundfonts (`make_test_sf2.py`) packed by the
+   original binary, then decoded and diffed against the known PCM. This is
+   what pinned down the Rice parameters, the integrator order and the missing
+   final frame.
+
+Driving the original GUI non-interactively (`src/unpack_with_original.ps1`):
+launch `SFPACK.EXE /a <files>` detached, dismiss the modal *"Could not
+register the shell extension!"* box it always shows (it tries to register
+`SFPSHLEX.DLL` and fails; until that box is closed every command is swallowed),
+then click *Go!* with `WM_COMMAND 1004` — the message `pack_encrypted.ps1` also
+sends — and poll for the outputs. Encrypted archives ask for the password as
+soon as they are added: it is typed into the password edit with `WM_CHAR` and
+confirmed with `BM_CLICK`. That window/message plumbing is shared by both
+scripts through `src/gui_helpers.ps1`. The COM server could not be used because
+it needs a registry entry under `HKLM`.
+
+## Validation
+
+`python tools/sfpack-re/src/validate.py` checks the six fixtures:
+
+```
+t_ramp     frames=  4095 ref=  4119 mismatches=0 info=True pdta=True size=8694/8696 OK
+t_silence  frames=  4095 ref=  4119 mismatches=0 info=True pdta=True size=8696/8698 OK
+t_sine     frames=  4095 ref=  4119 mismatches=0 info=True pdta=True size=8694/8696 OK
+t_noise    frames=  4095 ref=  4119 mismatches=0 info=True pdta=True size=8694/8696 OK
+t_mixed    frames=  4095 ref=  4119 mismatches=0 info=True pdta=True size=8694/8696 OK
+t_big      frames= 65535 ref= 65559 mismatches=0 info=True pdta=True size=131574/131576 OK
+```
+
+Each rebuilt `.sf2` carries the same PCM and the same two metadata lists as
+the original and is exactly 2 bytes shorter: SFPack never stores the last
+frame per sample (`dwEnd - dwStart` frames are coded).
+
+### End-to-end against the original binary
+
+The 1999 binary itself produced the reference for all six fixtures:
+
+```bash
+mkdir -p out/gui && cp samples/*.sfpack out/gui/
+powershell -File tools/sfpack-re/src/unpack_with_original.ps1 -Folder out/gui
+python tools/sfpack-re/src/compare_original.py
+```
+
+```
+t_big.sfpack           ours= 131574 binary= 131574 identical
+t_mixed.sfpack         ours=   8694 binary=   8694 identical
+t_noise.sfpack         ours=   8694 binary=   8694 identical
+t_ramp.sfpack          ours=   8694 binary=   8694 identical
+t_silence.sfpack       ours=   8696 binary=   8696 identical
+t_sine.sfpack          ours=   8694 binary=   8694 identical
+ALL IDENTICAL
+```
+
+The real 600 MB `samples/Musyng.sfpack` (7 700 samples, SynthFont/Viena) passes
+too, and it is the case that exercises the whole coder:
+
+```
+INFO   184/184 bytes      1 215 of 1 216 bits
+pdta   709 436/709 436     2 911 128 of 2 911 128 bits (1 479 nodes, code
+                           width 9 -> 10 -> 11, 7 701 shdr records)
+       every pdta chunk size is an exact multiple of its record size
+samples 0/1/7699 decode to 309 015 / 302 470 / 48 frames
+```
+
+`src/validate_symbol_model.py` is the regression check for that coder and the
+experiment that pinned it down. It decodes Musyng's `INFO`/`pdta` and every
+fixture block with the six link/traversal variants: attaching the new node to
+the current node's spine (what the *encoder* does at `0x404b44`) or to the
+previous node breaks every stream with a cyclic list, so the shipped decoder
+keeps its node unattached (`symbol` = list head, `left` = previous node). It
+exits non-zero if the shipped model stops matching either oracle.
+
+### Password-protected archives
+
+`src/pack_encrypted.ps1` flips the *Encrypt SFPack Files* preference on, fills
+the password box and lets the binary write the archive:
+
+```bash
+powershell -File tools/sfpack-re/src/pack_encrypted.ps1 -Folder out/enc -Password sfpack-re
+mkdir -p out/enc-ref && cp out/enc/t_ramp.sfpack out/enc-ref/
+powershell -File tools/sfpack-re/src/unpack_with_original.ps1 -Folder out/enc-ref -Password sfpack-re
+python tools/sfpack-re/src/check_encrypted.py
+```
+
+```
+password       sfpack-re (9 chars)
+flags          0x000C  password=True  original_size=8696
+header.check   0x16FE0303
+password_key   -> 0x135D0D8A
+password_check -> 0x16FE0303  match=True
+no password    -> SfPackError(archive is encrypted, password required)
+wrong password -> SfPackError(wrong password)
+decoded        INFO 42  pdta 360  samples 1  frames 4095
+rebuilt        8694 bytes (original_size 8696, last frame dropped)
+reference      8694 bytes, byte identical
+ENCRYPTION OK
+```
+
+`python tools/sfpack-re/src/check_encrypted.py [archive] [reference] [password]`
+checks any other archive against its own reference; a password with 8-bit
+characters is passed as `hex:<Latin-1 bytes>` because it cannot travel through
+the command line intact. A second archive built by the same binary with the
+18-character `Muñoz-ÿ-2026-clave` (`out/enc8` / `out/enc8-ref`) verifies against
+`key 0x155091A1` and `check 0x68E15FF0` and rebuilds the binary's extraction
+byte for byte.
+
+## Not validated
+
+* Text/license attachments (`flags 0x0001` / `0x0002`) are implemented from
+  the disassembly only; no archive carrying one was available. The password
+  branch they sit next to is validated against a real archive (above).
+* `Musyng.sfpack` is verified structurally (chunk table, record sizes, frame
+  counts) rather than byte-for-byte: its original `.sf2` is not available.
+* The 4 095-node arena recycling path of the symbol coder (spec §2) is
+  implemented from the disassembly but not exercised: the largest metadata
+  block available (`Musyng`'s `pdta`) creates 1 479 nodes.
