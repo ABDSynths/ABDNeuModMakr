@@ -7,8 +7,7 @@ with a known password; this script checks the model against it:
     EURO sign hashes as 0xAC and not as Windows-1252's 0x80
   * header flags carry FLAG_PASSWORD and header.check is non-zero
   * password_key()/password_check() reproduce header.check bit for bit
-  * a missing or wrong password is rejected by the check word, while "" is a
-    password attempt (see `check_empty_password_model`)
+  * a missing, wrong or empty password is rejected by the check word
   * the archive decodes and rebuilds the same .sf2 the binary extracts
 
 The binary's own extraction is produced by
@@ -25,7 +24,6 @@ the character's code (the model's rule, `ord(ch) & 0xFF`); Latin-1 bytes are
 the usual way to spell them.
 """
 import pathlib
-import struct
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -34,41 +32,6 @@ import sfpack
 PASSWORD = "sfpack-re"
 DEFAULT_ARCHIVE = pathlib.Path("out/enc/t_ramp.sfpack")
 DEFAULT_REFERENCE = pathlib.Path("out/enc-ref/t_ramp.sf2")
-
-
-def check_empty_password_model() -> bool:
-    """Exercise the `password == ""` branch.
-
-    The binary never writes an archive encrypted with "": confirming the box
-    empty leaves the file in the clear (flags 0x0008, check 0). The model still
-    accepts "", and with key 0 the sample area is read exactly as stored, so a
-    plain archive carrying FLAG_PASSWORD plus `password_check("")` must come
-    back byte-identical. Synthetic on purpose: no such archive exists to
-    validate against, this only proves the branch works.
-    """
-    plain = pathlib.Path("out/gui/t_ramp.sfpack")
-    reference = pathlib.Path("out/gui/t_ramp.sf2")
-    if not (plain.exists() and reference.exists()):
-        print("empty password   -> skipped (no plain archive under out/gui)")
-        return True
-
-    data = bytearray(plain.read_bytes())
-    struct.pack_into("<H", data, 6,
-                     struct.unpack_from("<H", data, 6)[0] | sfpack.FLAG_PASSWORD)
-    struct.pack_into("<I", data, 12, sfpack.password_check(""))
-
-    missing = None
-    try:
-        sfpack.parse(bytes(data), password=None)
-    except sfpack.SfPackError as exc:
-        missing = str(exc)
-    arc = sfpack.parse(bytes(data), password="")
-    blob = sfpack.build_sf2(arc.info, arc.pdta, arc.samples)
-    same = blob == reference.read_bytes()
-    print(f"{'empty password':<14} -> key 0x{sfpack.password_key(''):08X} "
-          f"check 0x{sfpack.password_check(''):08X}  None -> {missing or 'accepted (!)'}")
-    print(f"{'':<17}\"\" accepted, output {'==' if same else '!='} the plain reference")
-    return missing is not None and same
 
 
 def check_password_key_charset() -> bool:
@@ -127,7 +90,8 @@ def main(argv: list) -> int:
         print("FAIL: password_check does not reproduce header.check")
         ok = False
 
-    for label, pwd in (("no password", None), ("wrong password", "not-the-password")):
+    for label, pwd in (("no password", None), ("wrong password", "not-the-password"),
+                       ("empty password", "")):
         try:
             sfpack.parse(data, password=pwd)
         except sfpack.SfPackError as exc:
@@ -167,8 +131,6 @@ def main(argv: list) -> int:
         diff = sum(1 for a, b in zip(blob, ref) if a != b) + abs(len(blob) - len(ref))
         print(f"FAIL: {diff} bytes differ from the binary's extraction")
         ok = False
-
-    ok = check_empty_password_model() and ok
 
     print("ENCRYPTION OK" if ok else "ENCRYPTION FAILED")
     return 0 if ok else 1

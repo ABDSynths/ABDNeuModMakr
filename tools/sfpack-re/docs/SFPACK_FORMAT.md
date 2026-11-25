@@ -371,11 +371,11 @@ rule before it reads any archive, purely arithmetically:
 with `""`. Two archives packed that way (`pack_encrypted.ps1 -Password ""`, on
 `t_ramp` and `t_sine`) carry `flags 0x0008` and `check 0` — no `FLAG_PASSWORD` at
 all — and the `t_ramp` one is byte for byte the archive written with *Encrypt
-SFPack Files* off. For reference, `password_key("")` is 0 and
-`password_check("")` is `0x3D2713EE`; no archive seen so far carries either.
-`parse()` still reads `""` as a password attempt (on a really encrypted archive
-it is "wrong password") and only `None` means "not given"; with a key of 0 the
-sample area is left exactly as stored, since XOR-ing it with zero is a no-op.
+SFPack Files* off, so there is no encrypted archive with an empty password to
+validate against. `password_key("")` is 0 and `password_check("")` is
+`0x3D2713EE`, which no archive carries. `parse()` therefore treats only `None`
+as "not given"; `""` is a password like any other, and on a real archive the
+check word rejects it as wrong.
 
 *Driving the password box:* the box exists before it accepts input. Pressing OK
 with an empty password, or typing the instant the box appears, makes the binary

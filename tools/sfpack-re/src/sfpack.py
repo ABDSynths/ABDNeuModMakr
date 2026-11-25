@@ -491,8 +491,10 @@ def parse(data: bytes, password: Optional[str] = None,
     hdr = parse_header(data)
     key = 0
     if hdr.flags & FLAG_PASSWORD:
-        # "" is a legal password (the binary encrypts with one when the box is
-        # confirmed empty), so only None means "no password was given".
+        # Only None means "no password was given". "" is not a special case:
+        # the binary never writes an encrypted archive with an empty box (it
+        # leaves flags 0x0008 and check 0), so "" is just an attempt that
+        # fails the check word like any other wrong password.
         if password is None:
             raise SfPackError("archive is encrypted, password required")
         if password_check(password) != hdr.check:

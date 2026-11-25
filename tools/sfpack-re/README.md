@@ -168,11 +168,10 @@ password_key   -> 0x135D0D8A
 password_check -> 0x16FE0303  match=True
 no password    -> SfPackError(archive is encrypted, password required)
 wrong password -> SfPackError(wrong password)
+empty password -> SfPackError(wrong password)
 decoded        INFO 42  pdta 360  samples 1  frames 4095
 rebuilt        8694 bytes (original_size 8696, 0..1 frame dropped per sample)
 reference      8694 bytes, byte identical
-empty password -> key 0x00000000 check 0x3D2713EE  None -> archive is encrypted, password required
-                 "" accepted, output == the plain reference
 ENCRYPTION OK
 ```
 
@@ -186,10 +185,11 @@ archive the script asserts the charset rule arithmetically —
 `password_key("\u20ac")` must equal `password_key("\xac")` and differ from
 `password_key("\x80")` — so the low-byte rule is covered even when the `out/`
 artifacts are absent. It then prints the header, the key and check it derives,
-both rejection paths, the decoded counts, the size it expects
-(`original_size - 2 bytes per sample`) and the byte comparison; it finally runs
-the synthetic empty-password case and exits 0 only if every step passed. A
-missing reference prints `FAIL: no binary reference at <path>` and also exits 1.
+the three rejection paths (`None`, a wrong password and `""`, which is just
+another wrong one), the decoded counts, the size it expects
+(`original_size - 2 bytes per sample`) and the byte comparison, and exits 0
+only if every step passed. A missing reference prints
+`FAIL: no binary reference at <path>` and also exits 1.
 
 A second archive built by the same binary with the 18-character
 `Muñoz-ÿ-2026-clave` (`out/enc8` / `out/enc8-ref`) verifies against
@@ -211,11 +211,10 @@ password_key   -> 0x155091A1
 password_check -> 0x68E15FF0  match=True
 no password    -> SfPackError(archive is encrypted, password required)
 wrong password -> SfPackError(wrong password)
+empty password -> SfPackError(wrong password)
 decoded        INFO 42  pdta 360  samples 1  frames 4095
 rebuilt        8694 bytes (original_size 8696, 0..1 frame dropped per sample)
 reference      8694 bytes, byte identical
-empty password -> key 0x00000000 check 0x3D2713EE  None -> archive is encrypted, password required
-                 "" accepted, output == the plain reference
 ENCRYPTION OK
 ```
 
