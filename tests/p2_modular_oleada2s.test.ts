@@ -17,7 +17,7 @@ const modules = walk(DIR, ['.ts']);
 for (const rel of modules) {
   const text = read(rel);
   assert.ok(lineCount(text) < 200, `${rel} exceeds 199 lines (${lineCount(text)})`);
-  const hasAny = [': any', ':any', 'as any', '<any>'].some((token) => text.includes(token));
+  const hasAny = new RegExp(String.raw`:\s*any\b|\bas\s+any\b|<any>`).test(text);
   assert.equal(hasAny, false, `${rel} must have zero any`);
 }
 console.log(`  [OK] 1. ${modules.length} rawSampler modules strictly < 200 lines, any-free`);
@@ -25,7 +25,7 @@ console.log(`  [OK] 1. ${modules.length} rawSampler modules strictly < 200 lines
 // 2. El original queda como orquestador: re-exports, sin funciones propias.
 const shell = read(SHELL);
 assert.ok(lineCount(shell) < 200, `${SHELL} should stay below 200 lines (${lineCount(shell)})`);
-assert.equal(shell.includes('function '), false, `${SHELL} must not keep logic after the split`);
+assert.equal(new RegExp(String.raw`\bfunction\b`).test(shell), false, `${SHELL} must not keep logic after the split`);
 for (const symbol of [
   'MAX_SAMPLER_DEFINITION_TEXT_BYTES',
   'MAX_SAMPLER_PRESET_REGIONS',
