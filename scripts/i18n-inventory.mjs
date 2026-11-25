@@ -1,5 +1,8 @@
-// Extractor puntual para el inventario i18n. Uso: node scripts/i18n-inventory.mjs
-// Recorre src/**/*.ts y extrae cadenas visibles para el usuario.
+// Extractor del inventario i18n.
+// Uso: node scripts/i18n-inventory.mjs          regenera DOCS/I18N_STRING_INVENTORY.md
+//      node scripts/i18n-inventory.mjs --check  regenera en memoria y falla si el doc no coincide
+// Recorre src/**/*.ts (incluidos los valores de src/core/i18n/locales/**) y
+// extrae cadenas visibles para el usuario.
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
@@ -67,6 +70,14 @@ function add(file, line, ctx, text) {
 for (const f of walk(SRC)) {
   const rel = relative(ROOT, f).replace(/\\/g, '/');
   const src = readFileSync(f, 'utf8');
+  // 0) Catálogos de locale: solo interesan los valores, no las claves. Se leen
+  //    aquí y se saltan las pasadas genéricas para no duplicar cada etiqueta.
+  if (rel.startsWith('src/core/i18n/locales/')) {
+    for (const m of src.matchAll(/^\s*[A-Za-z_$][\w$]*:\s*(\n\s*)?(['"])((?:\\.|(?!\2)[^\\])*)\2,?\s*$/gm)) {
+      add(rel, lineOf(src, m.index), 'locale', m[3].replace(/\\n/g, ' ').replace(/\\(['"\\])/g, '$1'));
+    }
+    continue;
+  }
   // 1) toast('...') / confirmDialog('...') / notify
   for (const m of src.matchAll(/(?:toast|confirmDialog|notifyUser|announce)\(\s*(`|'|")/g)) {
     const q = m[1];
@@ -106,6 +117,9 @@ for (const f of walk(SRC)) {
   }
 }
 
+/** Valores del catálogo de locales realmente inventariados (no claves). */
+const localeRows = rows.filter((r) => r.ctx === 'locale').length;
+
 // Deduplicar por fichero+texto, acumulando líneas
 const seen = new Map();
 for (const r of rows) {
@@ -125,12 +139,12 @@ for (const u of uniq) {
 const withInterp = uniq.filter((u) => /\$\{/.test(u.text));
 
 let md = `# Inventario de cadenas de texto para internacionalización (i18n)\n\n`;
-md += `Proyecto: ABDNeuModMakr · Fecha: 2026-11-03 · Alcance: \`src/**/*.ts\` (se excluyen \`tests/\`, \`vendor/\` y \`.d.ts\`).\n\n`;
+md += `Proyecto: ABDNeuModMakr · Fecha base: 2026-11-03 · Alcance: \`src/**/*.ts\` (incluidos los valores de \`src/core/i18n/locales/**\`; se excluyen \`tests/\`, \`vendor/\` y \`.d.ts\`).\n\n`;
 md += `Este documento es solo inventario. No propone implementación.\n\n`;
-md += `## Cómo leer cada fila\n\n- **Cadena**: texto actual tal como aparece en el código (se conserva \`\${...}\` porque indica interpolación que la futura i18n deberá parametrizar con estilo ICU).\n- **Idioma**: detección heurística — \`es\` (tildes/ñ/¿¡ o vocabulario español), \`en\` (vocabulario inglés), \`mixto\` (ambos), \`sin determinar\` (etiqueta corta sin marcas de idioma, p. ej. "Gate", "Mix": probablemente préstamo inglés, a decidir término a término).\n- **Fichero / líneas**: dónde aparece (las líneas agregan todas las repeticiones idénticas en el mismo fichero y contexto).\n- **Contexto**: \`toast\`, \`confirmDialog\`, \`html\` (nodo de texto en plantilla), \`attr:title/aria-label/placeholder/alt\`, \`textContent\`, \`prop:label/text/...\`.\n\n`;
+md += `## Cómo leer cada fila\n\n- **Cadena**: texto actual tal como aparece en el código (se conserva \`\${...}\` porque indica interpolación que la futura i18n deberá parametrizar con estilo ICU).\n- **Idioma**: detección heurística — \`es\` (tildes/ñ/¿¡ o vocabulario español), \`en\` (vocabulario inglés), \`mixto\` (ambos), \`sin determinar\` (etiqueta corta sin marcas de idioma, p. ej. "Gate", "Mix": probablemente préstamo inglés, a decidir término a término).\n- **Fichero / líneas**: dónde aparece (las líneas agregan todas las repeticiones idénticas en el mismo fichero y contexto).\n- **Contexto**: \`toast\`, \`confirmDialog\`, \`html\` (nodo de texto en plantilla), \`attr:title/aria-label/placeholder/alt\`, \`textContent\`, \`prop:label/text/...\` y \`locale\` (valores de \`src/core/i18n/locales/**\`).\n\n`;
 md += `## Resumen\n\n- Cadenas únicas inventariadas: **${uniq.length}** (repeticiones idénticas dentro del mismo fichero fusionadas).\n- Por idioma: ${Object.entries(byLang).map(([k, v]) => `\`${k}\`: ${v}`).join(' · ')}.\n- Por contexto: ${Object.entries(byCtx).map(([k, v]) => `\`${k}\`: ${v}`).join(' · ')}.\n- Con interpolaciones \`\${...}\` (requieren parámetros en i18n): **${withInterp.length}**.\n- Ficheros con más cadenas: ${Object.entries(byFile).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `\`${k}\` (${v})`).join(', ')}.\n\n`;
 md += `## Notas importantes para la futura i18n\n\n`;
-md += `1. Ya existe un glosario centralizado parcial (src/ui/preflightGateView.ts:28): \`MUSICIAN_TERMS\` (usado en 8 ficheros de \`src/ui/\`). Es el candidato natural a primer catálogo de claves.\n`;
+md += `1. Ya existe un glosario centralizado parcial (src/ui/preflightGate/terms.ts): \`MUSICIAN_TERMS\` (usado en 8 ficheros de \`src/ui/\`). Es el candidato natural a primer catálogo de claves.\n`;
 md += `2. Existe infraestructura i18n compartida sin usar aquí: \`vendor/@abdsynths/shared/Components/I18n/i18n.js\`. Decidir si se adopta o se crea catálogo propio.\n`;
 md += `3. Las cadenas \`mixto\` (p. ej. "RTL: … ms · Peak: … dBFS · …") mezclan etiquetas inglesas con conectores españoles; al extraer claves habrá que normalizar el idioma base por cadena completa.\n`;
 md += `4. Los toasts de diagnóstico con valores numéricos (\`toFixed\`) y unidades (ms, dBFS, smp) necesitan formato numérico por locale, no solo traducción.\n`;
@@ -149,7 +163,50 @@ for (const u of uniq) {
 }
 md += `\n*Generado automáticamente con \`scripts/i18n-inventory.mjs\` (heurística).*\n`;
 
-writeFileSync(join(ROOT, 'DOCS', 'I18N_STRING_INVENTORY.md'), md, 'utf8');
-console.log('cadenas únicas:', uniq.length);
-console.log('por idioma:', JSON.stringify(byLang));
+const OUT = join(ROOT, 'DOCS', 'I18N_STRING_INVENTORY.md');
+
+function printDiff(onDisk, generated) {
+  const a = onDisk.split('\n');
+  const b = generated.split('\n');
+  let start = 0;
+  while (start < a.length && start < b.length && a[start] === b[start]) start++;
+  let endA = a.length - 1;
+  let endB = b.length - 1;
+  while (endA >= start && endB >= start && a[endA] === b[endB]) { endA--; endB--; }
+  console.error(`DOCS/I18N_STRING_INVENTORY.md está desactualizado (${a.length} líneas en disco, ${b.length} generadas).`);
+  console.error(`Primera diferencia en la línea ${start + 1}:`);
+  for (let i = Math.max(0, start - 3); i < start; i++) console.error(` ${a[i]}`);
+  const removed = endA - start + 1;
+  const added = endB - start + 1;
+  for (let i = 0; i < Math.min(removed, 20); i++) console.error(`-${a[start + i]}`);
+  for (let i = 0; i < Math.min(added, 20); i++) console.error(`+${b[start + i]}`);
+  if (removed > 20) console.error(`-… ${removed - 20} línea(s) más`);
+  if (added > 20) console.error(`+… ${added - 20} línea(s) más`);
+  console.error('Ejecuta `node scripts/i18n-inventory.mjs` y revisa el diff antes de commitear.');
+}
+
+if (process.argv.includes('--check')) {
+  if (localeRows === 0) {
+    console.error('El catálogo src/core/i18n/locales/** no aportó ningún valor: revisa la ruta o el extractor.');
+    process.exit(1);
+  }
+  let onDisk = '';
+  try {
+    onDisk = readFileSync(OUT, 'utf8');
+  } catch {
+    console.error(`Falta ${relative(ROOT, OUT)}; ejecuta \`node scripts/i18n-inventory.mjs\`.`);
+    process.exit(1);
+  }
+  if (onDisk !== md) {
+    printDiff(onDisk, md);
+    process.exit(1);
+  }
+  console.log(
+    `i18n inventory OK: ${relative(ROOT, OUT).replace(/\\/g, '/')} coincide (${uniq.length} cadenas, ${localeRows} valores de locales).`
+  );
+} else {
+  writeFileSync(OUT, md, 'utf8');
+  console.log('cadenas únicas:', uniq.length);
+  console.log('por idioma:', JSON.stringify(byLang));
+}
 console.log('con interpolación:', withInterp.length);

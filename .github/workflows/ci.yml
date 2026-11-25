@@ -21,14 +21,19 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Typecheck (src + tests + vendor)
-        run: npm run test:types
+      # El typecheck de `tests/` vive aquí y solo aquí: `tsx` ejecuta las
+      # suites sin compilarlas, así que quitarlo dejaría `tests/` sin chequear.
+      - name: Typecheck (src + tests)
+        run: npm run test:types:all
 
-      - name: Security grep gate (S2.1)
-        run: npm run lint:security
+      # Gates + batería. No se usa `npm test` porque repite el typecheck de
+      # arriba (verify = test:types:all && gates && tsx tests/run_all.ts).
+      - name: Security gates + test suites
+        run: npm run lint:security && npm run check:assets && npm run check:i18n && npx tsx tests/run_all.ts
 
-      - name: Test suites
-        run: npm test
-
+      # `npm run build` es `tsc && vite build`, pero el `tsc` de la config base
+      # tiene `noEmit: true`: no emite nada para Vite, solo repite el typecheck
+      # de `src` que ya hizo el paso dedicado (test:types:all cubre src + cli +
+      # tests). En CI se invoca Vite directamente para no compilar una tercera vez.
       - name: Production build
-        run: npm run build
+        run: npx vite build

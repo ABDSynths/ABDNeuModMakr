@@ -26,10 +26,9 @@ A diferencia de un sintetizador en tiempo real (que opera como plugin VST3/CLAP/
 
 ABDNeuModMakr implementa una arquitectura de inteligencia artificial flexible, respetuosa con la privacidad y de coste cero para el servidor:
 
-### Nivel 1: Motor Web Integrado (WebGPU + WebAssembly SIMD — De Serie / 100% Gratis)
+### Nivel 1: Motor Web Integrado (DSP Acústico Determinista — De Serie / 100% Gratis)
 - Corre íntegramente en el navegador del cliente mediante [`WebNeuralEngine`](src/core/ai/WebNeuralEngine.ts).
-- Detecta aceleración de hardware en tiempo real: aprovecha GPUs modernas (Direct3D12/Vulkan, ej. NVIDIA RTX 3070 8GB) en milisegundos mediante WebGPU.
-- Fallback automático a WebAssembly SIMD multihilo y a DSP matemático determinista en máquinas convencionales.
+- Ejecuta análisis acústico determinista en tiempo real (detección de tono híbrida YIN/MPM + HPS + descriptores espectrales 24-Bark) sin modelos pesados ni descargas previas.
 - Cero costes de computación, cero instalación de Python y 100% offline.
 
 ### Nivel 2: Cloud AI (Bring-Your-Own-Key — BYOK)
@@ -65,7 +64,7 @@ ABDNeuModMakr implementa una arquitectura de inteligencia artificial flexible, r
 
 ### Requisitos
 - Node.js (v18+)
-- Navegador web moderno con soporte Web Audio y WebGPU (Chrome, Edge, Brave, Opera, Firefox)
+- Navegador web moderno con soporte Web Audio API (Chrome, Edge, Brave, Opera, Firefox)
 
 ### Lanzamiento en Local
 Haz doble clic en `start.bat` o ejecuta:
@@ -89,7 +88,7 @@ El proyecto está optimizado para Vercel:
 
 ### 4.1 Barra Superior y Navegación (`Navbar.ts`)
 - Menús completos: **File**, **Edit**, **Model** (con submenú **Tools** unificado), **View** (con **Hardware Skin**, **Appearance Mode** y **Language / Idioma** con banderas SVG `ES` / `EN`) y **Help**.
-- Visualización central HUD: ranura activa (`#000..#511`), nombre de modelo (`MName` clásico de 11 caracteres o `expandedName` sin recorte en modo Extended), auditor de cobertura MIDI (0..127) y estado del motor IA (Pure DSP / WebGPU / Cloud BYOK / Companion Bridge).
+- Visualización central HUD: ranura activa (`#000..#511`), nombre de modelo (`MName` clásico de 11 caracteres o `expandedName` sin recorte en modo Extended), auditor de cobertura MIDI (0..127) y estado del motor IA (Pure DSP / Cloud BYOK / Companion Bridge).
 - Botones de acción rápida en cabecera: Undo/Redo con tooltips dinámicos, Monitor Espectral, Biblioteca NeuronDB, Procesador por Lotes (`Ctrl+Shift+B`), Logs de Auditoría, **Conmutador de Idioma con Banderas SVG (`ES` / `EN`)** junto a los iconos de tema, conmutador Sol/Luna para Modo Claro/Oscuro, selector de Skin de Hardware y acceso directo a Ajustes (`Ctrl+,`).
 
 ### 4.2 Inspector de Zonas y Teclado (`ZoneInspector.ts` & `ZoneRibbon.ts`)
@@ -310,7 +309,7 @@ En lugar de herramientas desconectadas, el **Grabador de Audio**, el **AutoSlice
 - **Gestor de Colas por Fases (`stage-grouped`) en `BatchQueue.ts` e Ingesta Multiformato (`BatchProcessorModal.ts`)**:
   - Procesa todo el lote etapa por etapa (`Stage 1/5` a `Stage 5/5`) manteniendo los modelos IA (`HTDemucs v4`, `DeepFilterNet 3`, `AudioSR`) calientes en memoria/VRAM para todos los instrumentos del lote y liberando VRAM una sola vez entre fases.
 - **Denoise Triple y Silencios en Mute**:
-  - Selección de `Denoise Algorítmico` (puerta espectral), `Denoise por Huella de Ruido` (`Noise Print`) y `Denoise IA` (`DeepFilterNet 3` / Cloud BYOK con verificación previa en `aiHonesty.ts`), más corte automático de silencios en estado `mute` dentro de `AudioChopperModal.ts`.
+  - Selección de `Denoise Algorítmico` (puerta espectral), `Denoise por Huella de Ruido` (`Noise Print`) y `Denoise IA` (`DeepFilterNet 3` vía Companion Bridge; mientras el bridge reporte `neural_inference: false` la acción declara y aplica la alternativa DSP con confirmación previa, según `aiHonesty.ts`), más corte automático de silencios en estado `mute` dentro de `AudioChopperModal.ts`.
 - **AutoSlicer Dual (`One-Shot Extractor` vs `REX / Groove Loop`), Extracción de Melodías (BPM + `.mid`) y Contrato `tempoSync`**:
   - Dos modos de flujo en `AudioChopperModal.ts`: **Modo 1 (`One-Shot Extractor`)** para cortar grabaciones nota a nota (cromáticas o kits de batería golpe a golpe) y **Modo 2 (`REX / Groove Loop`)** con estimación automática de BPM y compases (`estimateLoopBpmAndBars`), conformador elástico de tempo (`conformLoopToTargetBpm` preservando $25\text{ ms}$ de transitorio intacto), extracción de melodías grabadas (detectando cambios de nota *legato*, agrupando notas repetidas en capas de velocidad sin colisiones de teclado y exportando la partitura `.mid` cronológica a `Target BPM`) y persistencia del bloque `tempoSync` (`AxionikSurfaceTempoSync`) en `05_extended_model/axionik-expanded.json` consumido por el Resinator v2 (`AxionikExpandedSynthesizer.h`) de `ABDAxionikVS`.
   - **Control de Tempo en Vivo (`< BPM >` 30..300, por defecto `120`) y Reproductor de Secuencias (`Seq`) en el Keymap (`ZoneInspector.ts`)**: En la barra superior del Keymap se incluye un selector numérico de `BPM` con botones `<` y `>` conectado directamente al motor de síntesis `Resinator v2` (`synthesizeZoneResynatorV2` con escalado temporal `tempoScaleFactor`) y un botón **`Seq`** que reproduce secuencialmente las zonas o regiones mapeadas (rebanadas tipo REX o escalas cromáticas) a la velocidad indicada.
@@ -337,6 +336,116 @@ En lugar de herramientas desconectadas, el **Grabador de Audio**, el **AutoSlice
 - **Arquitectura Modular de Hojas de Estilo (`src/styles/00..20`) y Submódulos TypeScript (Fases 41 y 42)**:
   - Hojas de estilo divididas en 21 módulos (`00-base.css` a `20-modal-triage.css`) con componentes canónicos DRY (`.nmm-status-pill`, `.nmm-metric-strip`, `.nmm-metric-grid`, `.nmm-metric-card`, `.nmm-audio-modal-*`) y 100% de colores tokenizados.
   - Módulos de gran tamaño particionados en subpaquetes cohesivos (`src/ui/settings/*`, `src/ui/modelConfig/*`, `src/ui/zoneInspector/*`, `src/ui/chopper/*`, `src/core/dsp/audioSlicer/*`, `src/core/pipeline/*`, `src/core/export/*`).
+
+---
+
+## 4. Interfaz de Línea de Comandos (`nmm` / `abdneumodmakr`)
+
+ABDNeuModMakr incluye un CLI universal de alta velocidad (`nmm` / `abdneumodmakr`) para conversión desatendida entre más de 50 formatos sampler, acondicionamiento acústico DSP (AutoLoop, F0 Pitch Detection, Normalización), generación de modelos **Resynator 1** (Hartmann Neuron classic `.model`) y **Resynator 2** (Axionik 5-Layer Time Capsule `.nmpack`), generación/validación de bancos canónicos `.abdbank` (`abd_structured_rompler` v1.0.0 compatible con clean-room Roland MC-303 / JV), aceleración neural con Companion Bridge (`nmm ai`) y un **Servidor MCP Nativo** (`nmm mcp`) para agentes de IA:
+
+### 4.1 Invocación y Compilación
+
+* **Windows Batch Wrapper** (Arranque instantáneo en frío < 50 ms):
+  ```cmd
+  .\nmm.bat --help
+  .\nmm.bat formats
+  ```
+* **NPM Executable**:
+  ```bash
+  npm run cli -- --help
+  npm run cli -- formats
+  ```
+* **Lanzador Directo de Node.js**:
+  ```bash
+  node ./bin/nmm.mjs --help
+  ```
+* **Compilación Integrada (`build.bat`)**:
+  Compila en un único paso la aplicación Web (`dist/`) y el bundle empaquetado del CLI (`dist-cli/nmm.bundle.mjs`):
+  ```cmd
+  .\build.bat
+  ```
+
+### 4.2 Comandos Esenciales
+
+```bash
+# Ayuda general y catálogo de formatos
+nmm --help
+nmm formats
+
+# Inspección profunda de presets, SoundFonts o discos ISO/BIN con tabla de zonas
+nmm inspect preset.sfz --verbose
+nmm inspect vintage.iso --json
+
+# Conversión universal con acondicionamiento acústico DSP
+nmm convert patch.sfz --to abdbank -o ./patch.abdbank --auto-loop --detect-pitch --normalize
+
+# Conversión bidireccional a Resynator 1 (.model) y Resynator 2 (.nmpack)
+nmm convert vintage.sfz --to model -o vintage.model.zip
+nmm convert vintage.model.zip --to capsule -o vintage.nmpack
+nmm convert vintage.nmpack --to abdbank -o vintage.abdbank
+nmm convert vintage.nmpack --to dspreset -o vintage.dspreset.zip
+
+# Construcción, validación y extracción de bancos canónicos .abdbank v1.0.0
+nmm bank build ./samples/*.wav --out factory.abdbank --category 7
+nmm bank validate factory.abdbank
+nmm bank extract factory.abdbank --out ./extracted/
+
+# Conversión por lotes con concurrencia multiproceso
+nmm batch "./library/**/*.nki" --to dspreset --out-dir ./converted/ --concurrency 8
+
+# Consultar acelerador de IA local (GPU, VRAM y modelos instalados)
+nmm ai status
+
+# Remasterización neural a 24/96k o separación de pistas HTDemucs en GPU local
+nmm ai enhance lead.wav --out lead_96k.wav
+nmm ai stems mix.wav --out ./stems_out/
+```
+
+### 4.3 Servidor MCP Nativo (`Model Context Protocol` — JSON-RPC 2.0)
+
+ABDNeuModMakr incorpora un servidor nativo **MCP (Model Context Protocol)** que opera sobre `stdio` mediante el estándar `JSON-RPC 2.0` (protocolo `2024-11-05`). Permite a entornos y agentes de IA externos (**Cursor, Claude Desktop, Antigravity, GitHub Copilot, VS Code**) interactuar directamente con el motor metrológico, conversor universal y sintetizador de modelos sin dependencias adicionales:
+
+```bash
+# Iniciar servidor MCP en stdio
+nmm mcp
+# o mediante bandera:
+nmm --mcp
+```
+
+#### Catálogo Completo de Herramientas MCP (`tools/list`):
+| Herramienta | Tipo | Descripción |
+|---|---|---|
+| `nmm_inspect` | Lectura (`readOnlyHint: true`) | Inspección profunda de metadatos, zonas y tramas de audio de cualquier formato o imagen de disco. |
+| `nmm_convert` | Conversión | Conversión cruzada entre 50+ formatos, `.abdbank`, Resynator 1 (`model`) y Resynator 2 (`capsule`) con DSP. |
+| `nmm_bank_build` | Escritura | Construcción de banco canónico `.abdbank` con deduplicación por hash FNV-1a de ondas. |
+| `nmm_bank_validate` | Lectura (`readOnlyHint: true`) | Auditoría estricta de conformidad contra el contrato canónico v1.0.0 (`manifest.json` en `entries[0]`, etc.). |
+| `nmm_bank_extract` | Extracción | Descompresión de muestras WAV PCM y `manifest.json` en una carpeta destino. |
+| `nmm_batch_convert` | Lote | Procesamiento masivo concurrente con aislamiento de errores. |
+| `nmm_list_formats` | Lectura (`readOnlyHint: true`) | Consulta del catálogo de 50+ formatos filtrados por familia (`canonical`, `classic_hardware`, etc.). |
+| `nmm_ai_status` | Lectura (`readOnlyHint: true`) | Estado de conexión con Companion Bridge, aceleración CUDA/GPU y VRAM disponible. |
+| `nmm_ai_enhance` | Procesamiento | Remasterización sinc a 24/96 kHz y extensión armónica BWE mediante IA en GPU local. |
+| `nmm_ai_stems` | Procesamiento | Desmezcla (*demixing*) de pistas vocales e instrumentales mediante HTDemucs v4. |
+
+#### Recursos Vivos MCP (`resources/list` y `resources/read`):
+* `nmm://schema`: Esquema declarativo JSON con la totalidad de comandos, opciones y catálogo de formatos.
+* `nmm://formats`: Matriz completa de las 50+ extensiones de sampler con sus capacidades de importación y exportación.
+* `nmm://contract/abdbank`: Especificación técnica y reglas contractuales del estándar `.abdbank` v1.0.0.
+
+#### Configuración en Clientes de IA (`mcpServers`):
+Para integrar ABDNeuModMakr en **Cursor**, **Claude Desktop** o **Antigravity**, añade la siguiente configuración a tu archivo de configuración de MCP:
+
+```json
+{
+  "mcpServers": {
+    "abdneumodmakr": {
+      "command": "node",
+      "args": ["D:/desarrollos/ABDSynths/ABDNeuModMakr/dist-cli/nmm.bundle.mjs", "--mcp"]
+    }
+  }
+}
+```
+
+> Consulta el manual canónico completo con todas las opciones en [DOCS/CLI_REFERENCE.md](DOCS/CLI_REFERENCE.md).
 
 ---
 

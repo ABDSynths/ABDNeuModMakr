@@ -20,7 +20,9 @@ const SHARED_SRC =
   process.env.ABD_SHARED_DIR || path.resolve(ROOT_DIR, '../ABDShared');
 const MIDI_KEYB_SRC =
   process.env.ABD_MIDI_KEYB_DIR ||
-  path.resolve(ROOT_DIR, '../ABDSharedCode/MidiKeyboard');
+  (fs.existsSync(path.resolve(ROOT_DIR, '../ABDShared/Code/MidiKeyboard'))
+    ? path.resolve(ROOT_DIR, '../ABDShared/Code/MidiKeyboard')
+    : path.resolve(ROOT_DIR, '../ABDSharedCode/MidiKeyboard'));
 
 function copyRecursiveSync(src, dest, ignoreFilter = () => false) {
   if (!fs.existsSync(src)) return;
@@ -36,6 +38,9 @@ function copyRecursiveSync(src, dest, ignoreFilter = () => false) {
         entry === 'node_modules' ||
         entry === '.git' ||
         entry === 'tests' ||
+        entry === '__pycache__' ||
+        entry.endsWith('.pyc') ||
+        entry.endsWith('.pyo') ||
         entry.endsWith('.test.js') ||
         entry.endsWith('.test.ts') ||
         entry.endsWith('.spec.js') ||
@@ -59,14 +64,14 @@ function copyRecursiveSync(src, dest, ignoreFilter = () => false) {
 }
 
 export function syncVendor() {
-  console.log('🔄 Sincronizando módulos de @abdsynths a vendor/ ...');
+  console.log('[SYNC] Sincronizando módulos de @abdsynths a vendor/ ...');
 
   if (!fs.existsSync(SHARED_SRC)) {
-    console.error(`❌ No se encontró la ruta de ABDShared: ${SHARED_SRC}`);
+    console.error(`[ERROR] No se encontró la ruta de ABDShared: ${SHARED_SRC}`);
     process.exit(1);
   }
   if (!fs.existsSync(MIDI_KEYB_SRC)) {
-    console.error(`❌ No se encontró la ruta de MidiKeyboard: ${MIDI_KEYB_SRC}`);
+    console.error(`[ERROR] No se encontró la ruta de MidiKeyboard: ${MIDI_KEYB_SRC}`);
     process.exit(1);
   }
 
@@ -83,7 +88,7 @@ export function syncVendor() {
   fs.mkdirSync(targetMidiKeyb, { recursive: true });
 
   // 1. Sync ABDShared
-  console.log(`📦 Copiando @abdsynths/shared desde ${SHARED_SRC} ...`);
+  console.log(`[COPY] Copiando @abdsynths/shared desde ${SHARED_SRC} ...`);
   const sharedItems = [
     'Components',
     'Contracts',
@@ -105,12 +110,20 @@ export function syncVendor() {
     copyRecursiveSync(s, d);
   }
 
+  // Resolve basename collision: canonical SevenSegment.ttf lives under Assets/assets/junio/
+  const junioFont = path.join(targetShared, 'Assets', 'assets', 'junio', 'SevenSegment.ttf');
+  const dupFont = path.join(targetShared, 'Assets', 'fonts', 'SevenSegment.ttf');
+  if (fs.existsSync(junioFont) && fs.existsSync(dupFont)) {
+    fs.rmSync(dupFont, { force: true });
+  }
+
   // Copy needed Code folders from ABDShared
   const codeItems = [
     'NeuronFormats',
     'SamplerFormats',
     'visualizers',
     'AiCore',
+    path.join('DiagnosticProbe', 'WebUI'),
     path.join('DspCore', 'NeuronAnalysis'),
     path.join('DspCore', 'TakeDsp'),
     path.join('DspCore', 'SlicerLoops'),
@@ -141,7 +154,7 @@ export function syncVendor() {
   }
 
   // 2. Sync MidiKeyboard
-  console.log(`📦 Copiando @abdsynths/midi-keyb desde ${MIDI_KEYB_SRC} ...`);
+  console.log(`[COPY] Copiando @abdsynths/midi-keyb desde ${MIDI_KEYB_SRC} ...`);
   copyRecursiveSync(path.join(MIDI_KEYB_SRC, 'src'), path.join(targetMidiKeyb, 'src'));
   copyRecursiveSync(
     path.join(MIDI_KEYB_SRC, 'package.json'),
@@ -160,7 +173,7 @@ export function syncVendor() {
     fs.writeFileSync(keybPkgPath, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
   }
 
-  console.log('✅ Vendorizado completado con éxito en vendor/@abdsynths/');
+  console.log('[OK] Vendorizado completado con éxito en vendor/@abdsynths/');
 }
 
 // Run directly if invoked as main

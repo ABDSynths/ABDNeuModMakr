@@ -41,7 +41,9 @@ def main() -> int:
         pdta_ok = arc.pdta == sfpack.list_payload(original, b"pdta")
         rebuilt = sfpack.build_sf2(arc.info, arc.pdta, arc.samples)
 
-        ok = mismatches == 0 and info_ok and pdta_ok and len(rebuilt) == len(original) - 2
+        # one frame per sample is dropped (the fixtures are mono)
+        ok = (mismatches == 0 and info_ok and pdta_ok
+              and len(rebuilt) == len(original) - 2 * len(arc.samples))
         failures += 0 if ok else 1
         print(f"{name:10} frames={len(pcm):6} ref={len(ref):6} "
               f"mismatches={mismatches} info={info_ok} pdta={pdta_ok} "

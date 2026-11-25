@@ -16,8 +16,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 /** @type {{ name: string, dirs: string[], exts: string[], rules: { re: RegExp, label: string }[] }[]} */
 const TARGETS = [
   {
-    name: 'src (TypeScript)',
-    dirs: ['src'],
+    name: 'src & cli (TypeScript)',
+    dirs: ['src', 'cli'],
     exts: ['.ts'],
     rules: [
       { re: /\beval\s*\(/, label: 'eval()' },

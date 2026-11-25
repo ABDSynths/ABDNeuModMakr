@@ -8,6 +8,7 @@ const __dirname = path.dirname(__filename);
 export default defineConfig({
   server: {
     port: 8388,
+    strictPort: true,
     fs: {
       // S7.2: exposición mínima en dev — solo el raíz del proyecto (incluye vendor/).
       allow: [path.resolve(__dirname)]

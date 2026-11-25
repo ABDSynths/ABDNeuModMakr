@@ -1,332 +1,325 @@
-Ã¯Â»Â¿# ABDNeuModMakr - Handoff
+# ABDNeuModMakr - Handoff
 
-> Estado del proyecto a **2026-11-01**. Lee este archivo al inicio de cualquier conversacion nueva para obtener contexto completo.
-
----
-
-## 1. Que es ABDNeuModMakr
-
-Reinterpretacion moderna del **Hartmann Neuron MODELmaker v1.2** como aplicacion web autonoma (no plugin DAW). Analiza muestras de audio, particiona el teclado MIDI 0..127 en zonas y genera modelos multidimensionales compatibles tanto con el hardware Neuron original como con el sintetizador software ABDAxionikVS.
-
-### Decision arquitectonica clave: "Separado y Web"
-
-- **Autonomo**: Frontend estatico ejecutable tanto en navegador (Vercel SPA / PWA) como en local (Vite).
-- **Pipeline Hibrido**:
-  1. TypeScript nativo con Web Workers y Web Audio API para DSP determinista de tiempo real.
-  2. Motor de Inteligencia Artificial de 3 niveles: WebGPU/WASM en cliente, Cloud BYOK (Replicate/Hugging Face/Gemini) y Local Companion Bridge (PyTorch/CUDA en GPU local).
-- La interfaz de usuario se comunica **exclusivamente** a traves de la interfaz `CoreService` -- desacoplamiento total entre UI y motores de computacion.
+> **Retrato histórico a 2026-11-21** (P0 / P1 / P2 / P3 + oleadas 2E–2L, contrato de barrels y guards CSS compartidos). **El estado vigente es la sección 0**; las secciones P2.x de este documento son registro de la oleada que las escribió, no trabajo pendiente. Lee este archivo al inicio de cualquier conversación nueva para obtener contexto completo.
 
 ---
 
-## 2. Stack tecnologico
+## 0. Estado actual (2026-11-24) — leer antes que nada
 
-| Capa | Tecnologia | Notas |
+- **Backlog `src/` ≥ 500 L: 0 ficheros** (y 0 monolítos ≥ 1000 L) sobre **733** `.ts`/`.css`. Techos `>= 500` en **0** en 2E, 2J y 2L–2Z: no se suben, solo bajan.
+- **Oleadas modulares cerradas: 1A–1E y 2A–2Z.** La última (2Z) partió `app/import/triageOps.ts`; los 25 ficheros de `src/` que quedan en 400–499 L son **frontera opcional**, no backlog.
+- **Cola real pendiente (lo único que queda): suites ≥ 200 L del propio `tests/`**, 21 filas congeladas en `p2_tests_size_guard` por oleada objetivo: **3A** (7), **3B** (3), **3C** (3), **3D** (3), **3E** (5). La más pequeña es `tests/zoneTemplates.test.ts` (220 L, 3E).
+- **Métricas vigentes:** **113** suites (`run_all`), `TESTS_LINE_BUDGET` = **29464** (exacto tras partir `phase32_formats_akai_disk`), `LEGACY_ROW_BUDGET` = **21**, contrato de barrels **41 barrels / 364 módulos / 219 líneas de re-export**. CLI universal y servidor MCP nativo `nmm` implementados y verificados (P4.1–P4.6).
+- **La tabla viva del backlog `>= 500` L está autoverificada:** `tests/p2_live_table_sync.test.ts` la contrasta con `src/` en cada pasada, así que una cifra vieja rompe la batería en vez de parecer trabajo pendiente.
+- **Aviso de lectura:** las cifras de las secciones P2.x de abajo son **registro histórico** de cada oleada (techos 25 → 0, presupuestos antiguos). Solo describe el pasado: el trabajo pendiente es el de esta lista.
+
+---
+
+## 1. Qué es ABDNeuModMakr
+
+Reinterpretación moderna del **Hartmann Neuron MODELmaker v1.2** como aplicación web autónoma (no plugin DAW). Analiza muestras de audio, particiona el teclado MIDI `0..127` en zonas y genera modelos multidimensionales compatibles tanto con el hardware Neuron original como con el sintetizador software `ABDAxionikVS`.
+
+### Decisión arquitectónica clave: "Separado y Web"
+
+- **Autónomo**: Frontend estático ejecutable tanto en navegador (Vercel SPA / PWA) como en local (Vite).
+- **Pipeline Híbrido (3 Niveles)**:
+  1. **Motor Web Integrado (`WebNeuralEngine.ts`)**: DSP acústico determinista en TypeScript (YIN/MPM, HPS, descriptores 24-Bark) con Web Workers y Web Audio API.
+  2. **Cloud BYOK (`CloudByokClient.ts`)**: Peticiones directas desde el navegador a proveedores externos con claves almacenadas exclusivamente en `localStorage`.
+  3. **Companion Bridge (`BridgeClient.ts` + `bridge/server.py`)**: Servidor Python (`ThreadingHTTPServer` en `http://127.0.0.1:7860`) con autenticación por token (`X-Bridge-Token`) y soporte opcional de GPU local (CUDA / MPS).
+- La interfaz de usuario se comunica **exclusivamente** a través de la interfaz `CoreService` (`src/core/CoreService.ts`) — desacoplamiento total entre UI y motores de computación.
+
+---
+
+## 2. Stack tecnológico
+
+| Capa | Tecnología | Notas |
 |---|---|---|
 | Build tool | **Vite 8.3** | Puerto fijo `8388`, `strictPort: true` |
-| Lenguaje | **TypeScript 6.0** | Strict, `erasableSyntaxOnly` |
-| Diseno | `@abdsynths/shared` (workspace pnpm) | `tokens.css`, 6 familias de skins hardware (claro/oscuro), `SynthNavBar` |
-| Iconos | SVG vectoriales en `ABDShared/Assets/icons` | Politica estricta: Zero Emojis, `currentColor` |
-| Motor IA Cliente | **WebGPU + WebAssembly SIMD** | Aceleracion directa en navegador con fallback a DSP matematico |
+| Lenguaje | **TypeScript 6.0** | Strict, `erasableSyntaxOnly`, cero `any` |
+| Diseño | `@abdsynths/shared` (vendorizado + workspace pnpm) | `tokens.css`, 6 familias de skins hardware (claro/oscuro), `SynthNavBar` |
+| Iconos | SVG vectoriales en `Assets/icons` | Política estricta: Zero Emojis, `currentColor`, sin `#hex` ni `rgba(digit)` |
+| Motor Web | DSP Acústico Determinista | YIN/MPM + HPS + 24-Bark en `WebNeuralEngine.ts` |
 | Cloud BYOK | Fetch directo a APIs de inferencia | Claves almacenadas exclusivamente en `localStorage` del cliente |
-| Companion Bridge | Python 3.10+ / FastAPI | Servidor local `http://127.0.0.1:7860` con aceleracion CUDA/MPS |
+| Companion Bridge | Python 3.10+ (`ThreadingHTTPServer`) | Servidor local `http://127.0.0.1:7860` (CPU o CUDA/MPS) con `X-Bridge-Token` |
 | Persistencia | `IndexedDB` (`NeuronAssetStore`) + `localStorage` | Audio 24b/96k en IndexedDB; preferencias ligeras en localStorage |
-| Monorepo | `pnpm-workspace.yaml` en `D:\desarrollos\ABDSynths` | `ABDShared` como `@abdsynths/shared` con sincronizador `npm run vendor:sync` |
 
 ---
 
-## 3. Estructura actual del proyecto
+## 3. Estructura principal del proyecto
 
+- `index.html`, `package.json`, `tsconfig.json`, `vite.config.ts`, `vercel.json`
+- `start.bat`, `run_bridge.bat`: lanzadores locales (esperan `127.0.0.1:8388` antes de abrir el navegador).
+- `bridge/server.py`: Companion Bridge local en Python con endpoints `/api/fs/*`, `/api/models/*`, `/api/enhance`, `/api/decode-rx2`, `/api/separate-stems`, `/api/align-phonemes`.
+- `src/core/`: `CoreService.ts`, `WebAudioPipeline.ts`, `audioPreview.ts` (único propietario de `new AudioContext()`), `bridge/`, `ai/`, `cache/`, `import/`, `formats/`, `capsule/` (cápsula del tiempo), `wizard/engine/` (asistente de músico).
+- `src/ui/`: `Navbar.ts` (HUD compacto, popover de preferencias y popover de cobertura `0..127`), `ProcessPanel.ts`, `BankDrawer.ts` (con pestaña unificada de Librería NeuronDB), `BatchProcessorModal.ts`, `SettingsModal.ts`, `ZoneInspector.ts`, `TelemetryDrawer.ts`, `import/universal/` (modal de Importación Universal).
+- `src/styles/`: hojas CSS modulares (`audio-lab/`, `panels-config/`, `zone-table/`) basadas 100% en CSS custom properties y tokens canónicos de apilamiento (`--z-sticky: 20`, `--z-drawer: 90`, `--z-modal: 200`, `--z-confirm: 600`, `--z-toast: 900`).
+- `scripts/`: `security-grep.mjs`, `check-dist-assets.mjs` (validación de portabilidad y cero rutas locales/404 en `dist/`).
+- `tests/`: suite completa ejecutada mediante `npm run verify` (`npm run test:types:all && npm run lint:security && npm run check:assets && npm run check:i18n && tsx tests/run_all.ts`). `test:types:all` compila `src` + `tests` (`tsconfig.tests.json`); `test:types` compila solo `src` y no basta como gate.
+
+---
+
+## 4. Hitos completados (Fases 1–47 + P0/P1/P2/P3)
+
+- **Fases 1–47**: Pipeline completo Classic + Extended, exportadores `.scape`/`.sphere`/`.sound` + Time Capsule 5 capas, Loop Editor, Audio Chopper & Auto-Slicer, AutoSampler, Batch Processor, NeuronDB Bank Explorer, Copilot IA y 6 familias de skins.
+- **P0 (Seguridad y CSP)**: Hardening de cabeceras CSP en `vercel.json`, protección SSRF/traversal/ZIP-bomb/CSRF en Bridge y parsers (`security_hardening.test.ts`), token `X-Bridge-Token` obligatorio. El check Python de `tests/p0_axionik_load.test.ts` (P0.3.3) ya no lleva techo de reloj propio: los 8 s eran una aserción de rendimiento sobre el arranque (`import server` carga `http.server` + 10 routers; medido en Windows bajo carga: 1,7–17,8 s), no sobre la allowlist ni la seguridad de rutas. Lo acota el techo por suite de `run_all` (180 s, `ABD_SUITE_TIMEOUT_MS`), así que el resultado depende solo de las aserciones.
+- **P1 & P2 (Modularización y Frontera `CoreService`)**: Desacoplamiento total UI ↔ DSP (`UI_DIRECT_DSP_IMPORTS=0`), `audioPreview.ts` como único propietario de `AudioContext`, descomposición de monolitos (`< 200` líneas por módulo nuevo/extraído, Oleada 1 100% y Oleadas 2A-2Z completas: 111 suites descubiertas, cifra actual), limpieza de tokens CSS (`#hex`/`rgba(digit)` = 0).
+- **P3 (Ergonomía, Consolidación, i18n y Portabilidad)**:
+  - **P3.1**: Ergonomía `1280×720` (`@container workspace`, `#nav-btn-prefs` popover, `ProcessPanel` denso en 3 filas) y 5 tokens canónicos `--z-*`.
+  - **P3.2**: Eliminación de `NeuronDbModal.ts` en favor de `BankDrawer` + `libraryPickerAdapter.ts`, popover de cobertura `0..127`, detección honesta CPU/CUDA del Bridge y diálogo automático ante `401 Unauthorized`.
+  - **P3.3**: Limpieza de i18n inicial en `Navbar.ts`, honestidad documental en `README.md`, `DOCS/NEXTGEN_ARCHITECTURE_AND_SPEC.md` y `handoff.md`.
+  - **P3.4 (`PORT-5`)**: Contrato de portabilidad (`scripts/check-dist-assets.mjs` + `tests/portability_contract.test.ts`).
+
+### P2.3 Oleada 2E — Modularización < 200 líneas (completada)
+
+- `src/core/timeCapsule.ts` 832 L → barrel de 27 L + 15 módulos en `src/core/capsule/` (`types`, `buildContext`, `layerEntries`, `layerStats`, `provenance`, `manifest`, `compatibilityEntries`, `capsuleBuild`, `zipArchive`, `zipExpansion`, `entryRouting`, `modelParseFiles`, `coverAdoption`, `capsuleExtract`, `purestSource`).
+- `src/core/wizard/musicianWizard.ts` 816 L → barrel de 39 L + 12 módulos en `src/core/wizard/engine/` (`types`, `defaults`, `materialInspection`, `levels`, `cleanStep`, `analysis`, `roleDecision`, `mappingSingle`, `mappingMulti`, `resultLabels`, `naming`, `sliceMapStep`).
+- `src/ui/UniversalImportModal.ts` 768 L → barrel de 20 L + 13 módulos en `src/ui/import/universal/` (`types`, `inspectionState`, `dropZoneView`, `preflightView`, `renderShell`, `dropzoneBindings`, `bindEvents`, `proceed`, `neuronBankFlow`, `zipProgramFlow`, `programPicker`, `fileSelection`, `modal`).
+- `src/styles/12-audio-lab.css` 716 L → orquestador `@import` de 12 L + 6 parciales en `src/styles/audio-lab/`.
+- Suite nueva `tests/p2_modular_oleada2e.test.ts` registrada en `tests/run_all.ts` (71 suites en ese momento): exige `< 200` líneas por módulo, barrels delgados, contratos públicos y frontera `CoreService`; en lugar del conteo exacto de ficheros `>= 500` L usa un techo que solo puede decrecer (`MAX_LEGACY_OVER_500`, con el valor vigente en la tabla viva de P2.17) más la invariante de cero monolítos `>= 1000` L, de modo que cada oleada futura no rompe la suite por mejorar la cifra.
+
+### P2.4 Oleada 2F — types + AI cover modal + settings CSS (completada)
+
+- `src/core/types.ts` 764 L → barrel de 21 L + 11 módulos de dominio en `src/core/types/`: `primitives` (MidiNote/ModelSlot/Zone/ParameterSetInfo/target y working mode), `shared` (único punto de re-export del paquete `@abdsynths/shared`: acoustic, sampler, loopSlicer y neuron), `masterWave`, `aiAssistance`, `surface`, `processConfig`, `analysis`, `inspection`, `capsule`, `session`, `events`. Todos estrictamente `< 200` L (mayor: `inspection` 125 L). `shared` usa `export type { ... } from` en una sola sentencia por área (sin listas duplicadas) y los payloads de inspección (`SpectralPartialTrack`, `ZoneRibbonWaveforms`, `ProcessSourcesInspection`) viven juntos en `inspection`, dejando `analysis` como salida pura del pipeline y `events` como eventos del `CoreService`.
+- `src/ui/AiCoverGeneratorModal.ts` 735 L → barrel de 13 L + 10 módulos en `src/ui/cover/`: `types` (contrato del host), `providers` (catálogo), `providerKeyStatus` (tabla BYOK tipada con `ByokKeyField` en lugar de seis ramas repetidas), `contextSummary` (resumen del modelo antes triplicado), `renderPreview`, `renderControls`, `renderShell`, `bindEvents`, `actions` (generar/enriquecer/descargar) y `modal` (ciclo de vida). Todos `< 200` L (mayor: `actions`/`renderControls` 133 L).
+- `src/styles/10-settings-modal.css` 670 L → orquestador `@import` de 12 L + 7 parciales en `src/styles/settings-modal/` (`01-general-skins` 100, `02-working-mode` 92, `03-forms-scan` 151, `04-url-editor` 52, `05-modal-shell` 73, `06-batch-tables` 140, `07-batch-progress` 59). Concatenación verificada byte a byte contra el original antes de borrarlo.
+- **Paridad de contrato:** 81 símbolos exportados antes y después, con 0 perdidos, 0 añadidos y 0 duplicados entre módulos (verificado mecánicamente sobre el fichero original). Las dos constantes runtime (`DEFAULT_AI_ASSISTANCE_CONFIG`, `DEFAULT_UNIFIED_SURFACE_CONFIG`) se re-exportan por el barrel y conservan sus valores.
+- **Grafo de dependencias:** DAG en orden topológico (`primitives/shared/masterWave/aiAssistance/surface` → `analysis` → `inspection` → `processConfig` → `capsule` → `session` → `events`); ningún módulo importa el barrel `../types.ts`, así que no hay ciclos.
+- Suite nueva `tests/p2_modular_oleada2f.test.ts` (161 L) registrada en `tests/run_all.ts` (72 suites en ese momento): valida `< 200` L y cero `any` por módulo en los tres directorios, que los barrels solo re-exporten, el contrato runtime (constantes de tipos + catálogo de 8 proveedores), el **DFS de ciclos** del grafo de `core/types`, la frontera UI/DSP en `src/ui/cover` y que todo símbolo importado de `core/types` desde `src/` y `tests/` siga declarado (invariante derivada, no un conteo fijo; el escaneo normaliza el especificador, así que cubre también la forma sin extensión).
+- **Revisión de hojas (post-2F).** `src/ui/cover/declarations.ts` (30 L) es ahora el único punto de verdad de las declaraciones de honestidad IA: `artwork-generate` y `artwork-llm-prompt` se derivan de una sola función, así que el label del botón, el tooltip y el texto del diálogo de consentimiento no pueden divergir entre `renderShell`, `renderControls` y `actions`; el consentimiento del fallback se unificó en un helper `confirmFallback`. `providerKeyStatus` indexa los seis proveedores BYOK con `Record<Exclude<ArtworkProvider, 'procedural' | 'bridge'>, ...>`, lo que elimina la rama inalcanzable de "proveedor desconocido". En CSS se retiraron las reglas muertas `.settings-bank-path-form` y `.model-url-field` (cero consumidores en `src/`, `index.html` y el resto de hojas) sin tocar el orden de la cascada `01` → `07`. Se conservan a propósito las reglas que parecen duplicadas pero son capas reales de la cascada (`10-settings-modal.css` llega antes que `14-modal-multi-batch.css` y después de `00-base.css`/`05-drawers.css`).
+
+### P2.5 Oleada 2G — `core/i18n` (completada)
+
+- `src/core/i18n.ts` 697 L → barrel de 19 L + 12 módulos en `src/core/i18n/`: `types` (`AppLocale`, `LocaleDict`), `storage` (`STORAGE_KEY_LOCALE`, `LEGACY_STORAGE_KEYS_LOCALE`), `dictionary` (ensambla las 11 secciones en su orden histórico) y `locales/` (`terms`, `navbar`, `processPanel`, `ribbonKeyboard`, `zoneInspector`, `spectralView`, `bankDrawer`, `telemetryDrawer`; mayor: `zoneInspector` 146 L), más `runtime` (`appI18n`, `getAppLocale`, `isEs`, `setAppLocale`, `onAppLocaleChange`, `tApp`, sincronización de `<html lang>` y evento `abd:locale-change`).
+- **Por qué EN y ES juntos por dominio:** cada módulo de `locales/` declara las dos versiones de su sección, así que añadir o revisar una cadena obliga a tocar ambos idiomas en el mismo fichero; el monolito permitía añadir una clave solo en un idioma sin que nada lo notara.
+- **Paridad verificada, no prometida:** el corte fue mecánico (extracción del literal original, sin reescribir cadenas) y se comprobó volcando `appI18n.getDictionary('en'/'es')` antes y después: **982 hojas idénticas, 0 diferencias estructurales**. La suite deja la invariante permanente: 288 hojas de app con el mismo árbol en EN y ES y ninguna vacía.
+- Suite nueva `tests/p2_modular_oleada2g.test.ts` (163 L): `< 200` L y cero `any`, barrel sin `export *` ni declaraciones propias, una sección por módulo sin duplicados, paridad EN/ES resuelta con `tApp` sobre todas las hojas, contrato runtime (claves de storage, interpolación `{total}`, suscriptores que disparan una sola vez por cambio real), grafo de imports acíclico cerrado en el directorio y contrato de consumidores (todo símbolo importado de `core/i18n` sigue exportado).
+
+- **Revisión 2F:** `noUnusedLocals`, `noUnusedParameters` y `verbatimModuleSyntax` ya están activos en `tsconfig.json`, así que ningún import sobrante sobrevive al typecheck. Se eliminaron dos piezas muertas: `AiCoverGeneratorModal.isOpen()` (sin llamadas en `src/` ni `tests/`) y el `as ArtworkStylePreset` / `as ArtworkProvider` de `bindEvents.ts`, que ahora resuelve `data-style`/`data-provider` contra `ARTWORK_STYLES`/`ARTWORK_PROVIDERS` (un atributo manipulado ya no puede llegar a `BYOK_PROVIDERS[provider]` como `undefined`). `ArtworkProviderStatus.statusClass` pasa de `string` a `'status-ok' | 'status-warn'`, las dos únicas clases de `.provider-key-status` en `15-modal-cover.css`. La suite dejó de depender de listas duplicadas: los 11 módulos de `core/types` se derivan del barrel (igualdad de conjuntos contra el directorio), el barrel del modal se compara por superficie exacta con `barrelExports`, el orquestador CSS se compara por `@import` (una vez por parcial y en orden de cascada) y `lineCount` ya no cuenta el salto final como línea. Se retiraron el check textual de `implements CoverModalHost` (lo garantiza `tsc`) y la regex `interface|const` incompleta.
+
+### P2.8 Oleada 2H (menuActions + recorder takes)
+
+- `src/app/menuActions.ts` 695 L → orquestador de 101 L + 11 módulos en `src/app/actions/`: `menuTypes` (`MenuShell`/`MenuContext`/`MenuActionOps`), `sessionFileOps`, `modelExportOps`, `axionikDbOps`, `navbarFileHandlers` (20 claves), `navbarZoneHandlers` (13), `navbarViewHandlers` (21), `navbarHandlers` (composición), `keyboardShortcuts`, `shortcutModifiers` y `shortcutNav`. La clase conserva sus 13 métodos y las 54 claves de `NavbarHandlers`; las dos de locale (`onSetLocale`, `onToggleLocale`) son opcionales, no se componen y **no son el mecanismo de cambio de idioma** (ver nota de la revisión fresca). `phase6_units` y `p0_overlay_shortcuts` siguen importando `MenuActions`/`MenuContext` del mismo fichero.
+- `src/ui/recorder/takeOps.ts` 688 L → barrel de 25 L + 10 módulos en `src/ui/recorder/takes/`: `takeCore` (snapshot/rebuild), `takeFinish`, `takeNoise`, `takeTrim`, `takeDenoise`, `takeDspDenoise`, `takeNormalize`, `takeAiContext`, `takeAiDenoise` (58 L) y `takeActions`; el mayor es ahora `takeFinish` (114 L). Los 18 exports que consume `AudioRecorderModal` se mantienen uno a uno.
+- Deuda preexistente documentada en su momento y **cerrada en P2.11**: el recorder llamaba DSP de `@abdsynths/shared/dsp/take/*` directamente desde la UI; el desglose 2H conservó esas llamadas (solo el decode pasaba por `context.media`) y la Oleada 2K las movió a `core.takes`.
+- Suite `tests/p2_modular_oleada2h.test.ts` (el descubrimiento de `run_all.ts` la recoge sin tocar la lista): 21 módulos nuevos < 200 L, sin `any` ni colores crudos, cobertura del barrel de takes con sus 18 símbolos, 13 métodos de `MenuActions` y 25/25 handlers obligatorios de `NavbarHandlers` (54 en total). `takeOps` queda registrado en el contrato de barrels project-wide (23 barrels en ese momento).
+- **Revisión fresca (post-2K):** no había ningún cast a `NavbarHandlers`; la composición ya era `Pick` por bloque (20 + 13 + 21 = 54 claves) y al devolver el spread el contrato completo el compilador nombra cualquier handler obligatorio huérfano; las dos claves de locale no se componen y ningún consumidor las asigna: son **hooks de notificación inertes**, no el mecanismo de cambio de idioma. Este vive en la propia navbar y en la pestaña General, que llaman directamente a `setAppLocale()` (runtime `appI18n`, que persiste en `abdsynths.locale`, sincroniza `<html lang>` y emite `abd:locale-change`): el botón `#nav-btn-lang` se cablea con `bindNavbarSlotEvents({ onToggleLocale: () => appNavbar.toggleLocale() })` y las entradas 417/418/419 del menú con los hooks inline `setLocale`/`toggleLocale` de `dispatchNavbarMenuAction`; las píldoras `#btn-set-lang-es`/`#btn-set-lang-en` de `tabGeneral` hacen `setAppLocale('es'|'en')` antes de su `onSetLocale?.()`. Por eso ambos caminos funcionan aunque nadie implemente los dos handlers opcionales. Se recortó la duplicación real: `beginExport` en `modelExportOps` (preflight, slot y nombre seguro compartidos por `exportModel`/`exportModelAs`), `describeDestination` en `axionikDbOps`, `applyTheme` en `navbarViewHandlers` (DOM, navbar, vista espectral y log en un solo punto) y, en `takes/`, `pickTake` + `denoiseChannels` en `takeCore` (7 módulos): desaparecen 6 copias del patrón "por id o seleccionada" y 3 del mapa DC-block + reducción espectral. Sin cambios de API: el barrel conserva sus 18 símbolos, 54 handlers y todos los módulos por debajo de 200 L (máximo `takeAiDenoise`, 154 L). Segunda pasada (misma oleada): `performUndo`/`performRedo` comparten `applyHistoryStep`, `saveSession`/`saveSessionAs` comparten `saveAndDownload` (un solo dueño del guardado + descarga), `onClearZones`/`onAutoRepairCoverage` comparten `applyZoneReset`, `takeActions` usa `pickTake` también en sus cuatro búsquedas por id y `longestSilenceRange` sustituye el `reduce` duplicado de `takeFinish`/`takeNoise`; `Ctrl+Enter` se compara ya como `key === 'enter'`. Los 18 exports del barrel y los 54 handlers siguen intactos.
+- **Revisión de helpers (2026-11-23):** `triggerSamples` era un alias de una sola llamada (`ctx.imports.triggerAudioImport('samples')`) sin lógica propia y se eliminó; sus dos usos quedan inline, uno de ellos como `onImportSamples`, que ya nombra la intención. `describeDestination` también se eliminó (misma revisión, 2026-11-24): era un helper de una línea y la rama `isBridge ? 'AxionikDB local (ruta)' : 'downloaded .axmodel.zip package'` queda como constante local `destination` en cada uno de los dos mensajes de log de `saveToAxionikDb` y `saveToAxionikDbAs` (mismo ternario byte a byte en ambas), con la condición repetida a propósito antes que mantener un envoltorio de función; el texto que se registra no cambia. `pickTake`, `denoiseChannels`, `applyTheme` y `beginExport` siguen igual.
+- **Comparación handler a handler (registro de cierre, 2026-11-23).** El diff funcional del monolito contra los 11 módulos de `src/app/actions/` y los 10 de `takes/` no perdió nada, comprobado por conjuntos de claves contra `HEAD` (mismos nombres, sin faltas ni altas): **54/54 handlers** de `NavbarHandlers` (20 + 13 + 21) y **18/18 funciones** que consume `AudioRecorderModal` desde `takeOps` conservan firma, destino y efecto, sin handlers ni exports huérfanos, duplicados ni renombrados. Los **únicos** cambios textuales del reparto son los glifos de estado de algunos textos y las líneas de import (rutas y extensiones); ninguna condición, ningún `assert` y ningún callback cambió. Para que eso no dependa de comparar fuente, `tests/p0_shortcuts_modifiers.test.ts` ejerce ya el comportamiento de los atajos que el corte movió a `shortcutModifiers` (Ctrl+O/I/N/B/L/M/J/E/T/K/,/; y Shift+X/W, con gating de inputs y overlays).
+- **Aviso para diffs contra `git HEAD`.** `HEAD` es `2f34789` (2026-11-17): es **anterior a este corte y también a P0.4 y a la frontera `CoreService`**. Por eso un `git diff HEAD` muestra como "nuevo" código que no es de la 2H y no debe leerse como regresión suya: (a) el helper de teclado de `src/app/actions/keyboardShortcuts.ts` con su gating `hasOpenOverlay`/`isEditableKeyboardTarget`, que se apoya en la pila de overlays de P0.4 (en `HEAD` el listener vivía dentro del monolito `menuActions.ts` y no existía `overlayStack.ts`); y (b) el decode del chopper vía `context.media.decodeWav`/`encodePcm16Wav`, cuando en `HEAD` los módulos importaban `decodeWav`/`decodeAiff` directamente de `core/dsp/WavDecoder.ts` — ese traslado es la frontera `CoreService` (y P2.11 para `takes`), no la 2H. Volver al import directo para "restaurar" `HEAD` rompería esa frontera.
+
+### P2.9 Oleada 2I (CSS canónico de modales)
+
+- `src/styles/19-modal-canonical.css` 648 L → orquestador de 10 L + 5 parciales en `src/styles/modal-canonical/`: `01-shell-sizes` (tallas, pie, cuerpo con scroll, icono de cabecera), `02-dropzones-rows` (dropzones, filas de batch/cfg y toolbars), `03-raw-export` (layout del exportador de sampler), `04-preflight-issues` (estado de preflight, tarjetas e incidencias) y `05-status-pills-metrics` (helpers generales, `.nmm-status-pill` y rejillas de métricas). Orden de cascada idéntico al original.
+- Equivalencia verificada contra el CSS compilado del build anterior: **108/108 selectores** con las mismas declaraciones, 0 reglas perdidas o añadidas (las únicas diferencias son `0.5` → `.5` y espacios que normaliza el minificador).
+- **Orden verificado, no solo el conjunto:** el bloque canónico del bundle del build anterior ocupa 92 reglas contiguas y la concatenación de los cinco parciales coincide **regla a regla y en la misma posición** (0 diferencias; las únicas divergencias textuales son `>` sin espacios y `input[type=text]` sin comillas, que normaliza el minificador). No hubo ninguna regla fuera de su sección, así que no se movió nada. El contrato vive en `tests/support/modalCanonicalOrder.ts` (128 L) y la Suite 2I compara la secuencia real de cada parcial con `deepEqual` posicional: mover una regla de sección o de puesto rompe la suite aunque los 108 selectores sigan presentes. Revisión fresca: las llaves las aporta el guard compartido (`assertCssPartial`, el mismo que usan 2D/2E/2F y el guard global de `src/styles`), así que 2I no duplica esa lógica; se retiraron las aserciones redundantes (listado del directorio, ya cubierto por el contrato de barrel, y duplicado a nivel de regla, ya cubierto por los 108 selectores únicos) y `lineCount` se reutiliza de `sourceScan`.
+- Registrado como tercer orquestador CSS en el contrato global; la comprobación que fijaba "solo 2 CSS" pasa a comparar la lista explícita de orquestadores. Suite `tests/p2_modular_oleada2i.test.ts` (auto-descubierta).
+
+### P2.7 Guards CSS unificados y autocomprobacion
+
+- `tests/support/cssGuard.ts` (34 L) centraliza el contrato de un parcial CSS: menos de 200 lineas descontando el salto final (`lineCount` vive ahora en `sourceScan.ts`), llaves equilibradas (`cssBraces.ts`), cero colores literales (`cssColors.ts`: hex, `rgb()/hsl()/oklch()` con componente numerico y los 148 nombres de CSS Color 4, sin falsos positivos sobre `var(--token)`, `rgb(var(--x))`, `white-space` ni `transparent`) y prohibicion de `@import`.
+- 2D, 2E, 2F y 2I dejan de mantener copias locales (2I tenia su propio `cssBraceError`) y llaman a `assertCssPartial(rel)`; `p2_hygiene_tokens` eleva el mismo par de comprobaciones (llaves + colores) a los 63 CSS de `src/styles/`, no solo a `#hex`/`rgba(digito)`.
+- `tests/p2_guard_selfcheck.test.ts` (135 L) es el control negativo unico de los guards CSS: parcial truncado, `}` huerfano, `#fff`, `rgb(255, 0, 0)`, `oklch()`, nombre de color, `@import`, 200 lineas, las cinco entradas malas del contrato de barrel (huerfano, destino inexistente, doble linea, fuga de directorio, `private` fantasma) y un barrido de los CSS reales de `src/styles` cuyo ultimo cierre cortado debe detectarse. Tambien fija los falsos positivos: `white-space`, `var(--color-white)`, `rgb(var(--x))`, `hsl(var(--x) ...)`, `#badge-seam-score` (prefijo hex de un id) y `color(from ...)` (color relativo). Si un guard deja de fallar cuando debe, esta suite lo delata. Los fixtures viven en `tests/.selfcheck/guard-barrels` y `tests/.selfcheck/guard-lines`, y solo se borra el subdirectorio propio.
+
+### P2.10 Oleada 2J (SettingsModal + chopper session/modal)
+
+- `src/ui/SettingsModal.ts` 642 L originales → shell actual de **89 L**. Los datos, el montaje y el ciclo de vida viven en `src/ui/settings/modal/`: `tabIds` (34), `aiConfig` (19), `taskDescriptorsCore` (97, etapas 1-4), `taskDescriptorsExtra` (111, etapas 5-8), `taskDescriptors` (11, compone las ocho), `presets` (44), `companionBridge` (30), `shellHtml` (75), `unifiedPanel` (128), `storageEstimate` (24), `openCycle` (82: preparación del backdrop, hardware y suscripción al bridge), `lifecycle` (60: `openSettingsModal` y cierre, con trampa de foco, timers y panel IA) y `render` (108: `renderSettingsModal` + `bindSettingsEvents`, con el contexto de la pestaña General y el montaje del panel unificado). El shell solo conserva estado, panel IA y la API pública (`open`/`close`/`currentTab`), y aporta a cada módulo un host mínimo (`SettingsLifecycleHost`/`SettingsRenderHost`).
+- `src/ui/chopper/chopperSessionOps.ts` 632 L originales → barrel actual de 18 L + 7 modulos en `src/ui/chopper/session/`: `confirmModal` (117: trampas de foco y dialogo de cortes), `reconcile` (53), `injectLoop` (107), `injectSlices` (99), `whisperAlign` (83), `stemModal` (97) y `stemRun` (126). Las nueve funciones publicas se conservan en el barrel, registrado en el contrato project-wide (**24 barrels en ese momento**; hoy **40**).
+- `src/ui/AudioChopperModal.ts` 628 L originales → shell actual de 70 L: el estado se crea en `chopper/modal/state.ts` (41), el `ChopperContext` en `context.ts` (71), la logica de fronteras en `boundaryOps.ts` (140), la de cortes y silencios en `sliceOps.ts` (91) y el cierre/eventos en `lifecycle.ts` (37). La API publica (7 metodos) no cambia.
+- Suite `tests/p2_modular_oleada2j.test.ts` (112 L): menos de 200 L y cero `any` en los tres directorios nuevos, techos de los tres originales, barrel de sesion con sus nueve simbolos, delegacion del shell, API publica del chopper, frontera `CoreService` y techo del backlog (tabla viva P2.17).
+- Con la extracción de `render`, `DOCS/I18N_STRING_INVENTORY.md` se regeneró: las cadenas del modal (toast de guardado y etiquetas de estado) se inventarían ahora en `settings/modal/render.ts` en vez de en el shell.
+- El guard local de la suite 2J cuenta `.ts` + `.css`, alineado con el de la 2E. El shell `SettingsModal.ts` re-exporta los **cuatro** tipos públicos históricos de `settings/types` (`AiSubTab`, `SettingsMainTab`, `SettingsModalHandlers`, `SettingsModalTab`); `SettingsModalContext` y `SettingsModalState` son tipos internos del shell, como ya lo eran antes del corte.
+
+### P2.12 Oleada 2L (RawSamplerExportModal)
+
+- `src/ui/RawSamplerExportModal.ts` 501 L → shell de 136 L + 7 módulos en `src/ui/rawSamplerExport/`: `types` (11 L, `RawSamplerExportModalContext`), `formats` (49 L, los 37 formatos), `state` (58 L, estado mutable + `buildExportOptions`), `shellSettings` (116 L, cabecera y tarjetas 1-3), `shellHtml` (64 L, composición de ventana, columna de preflight y pie), `bindEvents` (142 L, cableado DOM) y `exportRun` (66 L, bucle multi-formato). El shell conserva `open`/`close`, backdrop, focus trap e informe de preflight; la vista se reescribe completa en cada cambio de estado, igual que antes.
+- API intacta: la clase, `RawSamplerExportModalContext` y `ALL_EXPORTABLE_SAMPLER_FORMATS` se exportan desde el mismo path (`main.ts`, `appContext.ts` y `wireModalsCore.ts` sin tocar); el barrel queda registrado en el contrato project-wide con `bindEvents`/`exportRun`/`shellHtml`/`shellSettings`/`state` privados.
+- Suite `tests/p2_modular_oleada2l.test.ts` (auto-descubierta): 7 módulos < 200 L sin `any` ni colores crudos, techo del shell, catálogo de 37 ids únicos en su orden, cobertura del barrel y guard del backlog sincronizado con la 2E.
+
+### P2.15 Guard de tamaño para suites (`tests/**/*.test.ts`)
+
+- Nueva suite `tests/p2_tests_size_guard.test.ts` (< 200 L): ninguna suite de `tests/` puede alcanzar **200 líneas**. Las heredadas que superan ese techo (**26** al escribir la suite, **21** hoy tras las oleadas 3A–3E) están en una allowlist explícita con su tamaño actual como techo congelado y el número de filas congelado, así que el backlog solo puede encoger. Cada fila declara además su **oleada objetivo** (3A formatos, 3B pipeline, 3C import/export, 3D IA, 3E modelo/UI) y el guard exige que las oleadas formen bloques contiguos en el orden del plan, de modo que añadir, borrar o reordenar filas sin actualizar la oleada falla.
+- Reglas: una suite sin entrada que llega a 200 L falla (no hay apadrinamiento); una entrada que baja de 200 L debe borrarse (el guard falla si sigue listada); ninguna heredada puede superar su techo; no se admiten entradas fantasma ni duplicadas. El recuento de fuera de allowlist coincide con ella por construcción; el número de filas lo fija `LEGACY_ROW_BUDGET`, que solo baja al partir suites.
+- Métrica: `lineCount` de `tests/support/sourceScan.ts` (líneas reales, sin la línea fantasma del salto final), el mismo que miden los guards de `src` (2E/2L) para que los techos sean comparables. `run_all` la descubre sola: **83 → 84 suites** en esa oleada.
+- **Revisión 2026-11-23:** la tabla vive ya en una sola suite. Se absorbió `tests/p2_tests_size_waves.test.ts`, que repetía las mismas 30 filas con idénticos techos y un contador aparte (`MAX_SUITES_OVER_200`) que solo podía desincronizarse de la tabla; con el merge desaparecen las dos copias y la aserción de recuento redundante. Una fila cuya suite se borró ya no revienta con `ENOENT` al medir: se detecta como fantasma y el mensaje dice qué borrar. Los mensajes de deriva y de presupuesto nombran fichero, líneas y techo (y el delta del total). `TESTS_LINE_BUDGET` = **25572** y `LEGACY_ROW_BUDGET` = **28** *(cifras de esa revisión; hoy **29000** y **22**, ver sección 0)* (una fila nueva falla: una suite nueva ≥200 L se parte, nunca se apadrina; al borrar filas hay que bajar el número a mano). El barrido de entradas excluye `tests/suites/**` (módulos internos de suites ya partidas) y falla si aparece ahí un `*.test.ts` ejecutable, que `run_all` lanzaría sin medirlo este techo.
+- Verificación: ejecución directa con Node (5 `[OK]`, exit 0), prueba negativa con una suite sintética de 200 L (exit 1 nombrando la ruta y limpieza posterior) y con el presupuesto de filas de entonces (28) bajado (exit 1), typecheck vía API de TypeScript con `tsconfig.tests.json` (**0 diagnósticos**) y `security-grep` OK. *(En esa fecha `verify` quedó sin ejecutar; **hoy pasa 111/111**, 2026-11-24.)*
+
+### P2.17 Oleada 2N (`AudioRecorderModal` + `renderOps`) y tabla viva del backlog
+
+- `src/ui/AudioRecorderModal.ts` 544 L → fachada de **132 L**. El estado, el ciclo de vida y el `RecorderContext` pasan a `src/ui/recorder/modal/`: `state` (53 L), `lifecycle` (55 L, open/close, focus trap y rescate de grabación) y `context` (64 L, cablea estado + canvas/capture/deck/render/sweep/take ops). La clase conserva sus **19 métodos públicos** y los 4 tipos re-exportados.
+- `src/ui/recorder/renderOps.ts` 582 L → barrel de **12 L** + 8 módulos en `src/ui/recorder/render/`: `shell` (62), `shellHtml` (95), `transport` (69, incluye `setBusy` y `syncTransportState`), `footerActions` (46), `inspector` (101), `inspectorHtml` (140), `inspectorEvents` (45) y `takes` (66). Los **7 exports públicos** no cambian.
+- Barrel registrado en el contrato project-wide (**28 barrels / 254 módulos / 144 líneas de re-export**) y suite nueva `tests/p2_modular_oleada2n.test.ts` (137 L): módulos < 200 L, cero `any`, cero colores literales, superficies exactas, API de la fachada, registro del contrato y sincronía de techos. `TESTS_LINE_BUDGET` = **24268**; `run_all` descubre **89 suites**.
+- `src/core/import/rawSamplerParsers.ts` 549 L → fachada de **14 L** + 6 módulos en `src/core/import/rawSampler/`: `gates` (138 L: topes 8 MB/16384 y pre-conteo por etiqueta), `inflate` (55 L: gzip acotado), `nested` (73 L: magias y errores de compuerta), `sweep` (166 L: barrido ZIP/ISO anidado), `listing` (63 L) y `parse` (130 L). La API pública sigue siendo `MAX_SAMPLER_DEFINITION_TEXT_BYTES`, `MAX_SAMPLER_PRESET_REGIONS`, `listZipSamplerProgramsCapped` y `parseUniversalSamplerCapped`; el barrel interno queda registrado en el contrato (**33 barrels / 295 módulos / 166 líneas de re-export**).
+- **Tabla viva del backlog `>= 500` L** (única fuente de verdad; medida con `lineCount` sobre `src/**/*.ts` y `src/**/*.css`; **autoverificada** por `tests/p2_live_table_sync.test.ts`, que falla si la tabla, el placeholder o el techo dejan de coincidir con `src/`). Techo vigente: **0**, idéntico en `MAX_LEGACY_OVER_500` (2E), `MAX_OVER_500` (2J) y `BACKLOG_CEILING` (2L/2M/2N/2O/2P/2Q/2R/2S/2T/2U/2V/2W/2X/2Y/2Z); 0 monolítos `>= 1000` L.
+- **Recalculada 2026-11-24** sobre los **733** ficheros `.ts`/`.css` de `src/`: **0** `>= 500`, **0** `>= 1000`; 25 entre **400–499**, 57 `>= 300` y **90** `>= 200`. **No queda backlog contractual de `src/` pendiente**: 1A–1E y 2A–2Z están cerradas (la última, 2Z, partió `triageOps.ts`, el más pequeño de la franja 400–499; el techo `>= 500` se quedó en 0). El único backlog modular vivo es el de **suites** `>= 200` L: 21 filas congeladas en `p2_tests_size_guard`, repartidas en las oleadas objetivo **3A** (7 suites), **3B** (3), **3C** (3), **3D** (3) y **3E** (5). El último split (3A, `phase32_formats_akai_disk`, 355 L) dejó entry de 24 L, kit de 10 L y tres módulos (`part01` 96 L, `part02` 21 L) más dos fixtures (`s1000` 139 L, `s900` 70 L); `TESTS_LINE_BUDGET` = **29464** y las 55 aserciones siguen intactas.
+
+| # | Fichero | L | Próxima oleada |
+|---|---|---|---|
+| — | _backlog vacío: ningún fichero de `src/` llega a 500 L_ | 0 | — |
+
+**Frontera siguiente (400–499 L, snapshot 2026-11-24; no es backlog contractual):** `core/CoreService.ts` 495 · `core/import/importPreflight.ts` 494 · `ui/chopper/renderOps.ts` 492 · `ui/ZoneInspector.ts` 491 · `core/bridge/BridgeClient.ts` 490 · `ui/chopper/chopperFileOps.ts` 490 · `ui/chopper/eventsOps.ts` 483 · `core/bankService.ts` 482 · `ui/zoneInspector/drawerRenderOps.ts` 476 · `core/ai/ProceduralAcousticArtwork.ts` 474 · `core/coverArtwork.ts` 471 · `ui/zoneInspector/drawerSampleEventOps.ts` 468 · `core/pipeline/importOps.ts` 458 · `core/dsp/PipelineRunner.ts` 448 · `styles/01-layout-shell.css` 447 · `ui/settings/tabWeb.ts` 447 · `ui/settings/tabGeneral.ts` 440 · `app/import/mixedImport.ts` 439 · `core/dsp/AudioSlicerEngine.ts` 439 · `ui/MultiInstrumentModal.ts` 435 · `core/bank/bankAxionikDb.ts` 422 · `core/midi/WebMidiAutoSamplerService.ts` 415 · `app/triageGate.ts` 411 · `app/import/directoryImport.ts` 405 · `core/dsp/LoopEditorTools.ts` 405. (`app/import/triageOps.ts` 402 L salió de la franja en la oleada 2Z.)
+
+Secuencia histórica de techos (solo registro): 25 (2E) → 22 (2F) → 21 (2G) → 19 (2H) → 18 (2I) → 15 (2J) → 14 (2L) → 13 (2M) → 11 (2N) → 10 (2O) → 9 (2P) → 8 (2Q) → 7 (2R) → 6 (2S) → 5 (2T) → 4 (2U) → 3 (2V) → 2 (2W) → 1 (2X) → **0 (2Y)**.
+
+### P2.31 Oleada 3A (`tests/phase31_mpc_xpm.test.ts`)
+
+- `tests/phase31_mpc_xpm.test.ts` 491 L → **entry de 31 L**: conserva el banner (`Fase 31 — Akai MPC .xpm / .xpn`), el orden de los 18 tests y el resumen final (`18/18 passed`) con `exit 1` si algo falla.
+- Módulos en `tests/suites/phase31MpcXpm/`, todos < 200 L: `kit` (30 L: runner `PASS/FAIL/SKIP` con los mismos contadores y `summarize()`), `corpus` (27 L: barrido perezoso y memoizado por extensión del corpus `_RESOURCES/samplers/akai mpc`), `fixtures` (78 L: `REGIONS`, `makeBellWav` y `makeMockSession`), `part01` (77 L: conversiones envelope/cutoff, writer 128×4, round-trip, spill de >4 capas y programa Drum), `part02` (69 L: XPN con `Expansion.xml` + corpus real `.xpm`), `part03` (66 L: MPC3 `.xpn` gzip, `.xtd`/`.xty`, MPC 1.x y WAV con cues), `part04` (83 L: multi-programa `.xpn` y deducción por carpeta), `part05` (33 L: Common Data Dictionary), `part06` (79 L: exportador `mpc_xpn`, ZIP perezoso y fidelidad; **devuelve** el XPN exportado) y `part07` (49 L: entry points de `@abdsynths/shared/formats/sampler` sobre ese XPN).
+- El estado cruza como parámetro (`part06 → exportedXpn → part07`) y el corpus se recorre una vez por extensión; las 18 aserciones se movieron literales y la ejecución parsea los mismos **52** `.xpm` reales con el mismo resultado (`18/18 passed`).
+- Allowlist: fila `tests/phase31_mpc_xpm.test.ts` (491, 3A) borrada → **24 filas** y `LEGACY_ROW_BUDGET` 25 → **24**; el plan de oleadas queda `3Ax8 3Bx4 3Cx3 3Dx4 3Ex5`. `TESTS_LINE_BUDGET` = **27657** (622 L de entry + módulos frente a 491). Sigue siendo **una** suite para `run_all` (104).
+
+### P2.30 Oleada 3E (`tests/phase3_files.test.ts`)
+
+- `tests/phase3_files.test.ts` 213 L → **entry de 33 L**: conserva el banner, el orden de los seis bloques y el ciclo de vida de los dos pipelines (`dispose` al final).
+- Parciales en `tests/suites/phase3Files/`, todos < 200 L: `kit` (7 L, el `assert` con el formato `ASSERTION FAILED:`), `part01` (50 L: PKZIP writer/reader + convenciones de `parseSampleFilenameByName`), `part02` (66 L: `by-name` con fusión de velocidades y `samples` con `smpl`/`INST`; **devuelve** el `WebAudioPipeline`), `part03` (17 L: `.nmsession.json` export/restore), `part04` (54 L: export `.zip` dual-target y re-importación en un pipeline nuevo, que devuelve) y `part05` (34 L: modelo real de NeuronDB si está en disco).
+- El estado compartido cruza la frontera como parámetro (`part02 → core`, `part04(core) → core2`), nunca como variable de módulo. Las aserciones se movieron literales (incluidas las 256 comparaciones byte a byte del payload binario) y la ejecución imprime los mismos seis bloques: el modelo real `#511 "sinew"` se sigue importando cuando existe en disco.
+- Allowlist: fila `tests/phase3_files.test.ts` (213, 3E) borrada → **25 filas** y `LEGACY_ROW_BUDGET` 26 → **25** *(cifras de entonces; hoy 22 y plan `3Ax8 3Bx3 3Cx3 3Dx3 3Ex5`, ver sección 0)*; el plan de oleadas queda `3Ax9 3Bx4 3Cx3 3Dx4 3Ex5`. `TESTS_LINE_BUDGET` = **27422** (entry + parciales = 261 L frente a 213: cabeceras e imports). Para `run_all` sigue siendo **una** suite (103 entonces; hoy 104).
+
+### P2.29 Oleada 2Z (`app/import/triageOps.ts`)
+
+- `src/app/import/triageOps.ts` 402 L → fachada de **15 L** que re-exporta `maybeOpenTriageGate`, `expandNestedZipBuffer`, `readMixedDirectoryHandleForTriage`, `ZipExpansionBudgetError` y el tipo `ZipExpansionBudget` desde `src/app/import/triage/index.ts`. Los tres consumidores (`app/import/handlers/contexts.ts`, `app/import/mixedImport.ts` y `tests/suites/securityHardening/part14.ts`) no se tocaron: importan del mismo especificador.
+- Módulos (todos < 200 L y sin `any`): `gate` (50 L: apertura del `MultiAssetTriageModal` con sus tres callbacks y el log de detección), `single` (59 L: despacho audio / SF2 / SFZ / preset), `sf2Single` (45 L: presets de un `.sf2` con `importSf2Buffer` o entrada mixta), `sfzSingle` (81 L: tope `MAX_SFZ_TEXT_BYTES`, normalización del audio compañero y `includeResolver`), `definitionSingle` (51 L: `applyPreflightImportAdaptations` + carga de sesión y parameter set), `batch` (72 L: SF2 + audio + presets a candidatos de lote), `zipExpansion` (60 L: `ZipExpansionBudget`/`ZipExpansionBudgetError` y el tope acumulado S6.7o), `directoryHandle` (63 L: barrido de carpetas mixtas con expansión de `.zip`) e `index` (11 L).
+- El corte es una mudanza literal: ni una declaración ni un mensaje se reescribieron (las ramas SF2/SFZ/preset y el lote salen del original tal cual); `single` solo gana el despacho a los tres módulos. El sentido de las dependencias es `index → gate|zipExpansion|directoryHandle`, `gate → single|batch` y `single → sf2Single|sfzSingle|definitionSingle`; la suite verifica que ningún módulo vuelve a importar `triageOps.ts`.
+- Suite nueva `tests/p2_modular_oleada2z.test.ts` (124 L): 9 módulos < 200 L sin `any` ni ciclo a la fachada, fachada de solo re-exports, superficie pública (3 flujos + el error del presupuesto, `instanceof Error`), **expansión ZIP real** con `createZipArchive` (anidado honesto con prefijo intacto y presupuesto agotado `400 MB` que lanza `ZipExpansionBudgetError` en vez de tragarse el fichero), `readMixedDirectoryHandleForTriage` sobre handles falsos (carpeta sin contenedor → `null`; `.zip` con 2 ficheros → `pack/a.wav` + `pack/b.wav`), cortocircuito de la puerta con un solo fichero, barrel cubierto y registrado (**40 barrels / 357 módulos / 212 líneas de re-export** entonces; hoy **41 / 364 / 219**, ver sección 0) y los **16** techos `>= 500` comprobados en 0 **sin tocarlos** (el backlog sigue vacío). `TESTS_LINE_BUDGET` = **27375**; `run_all` pasa a **103 suites**.
+
+### P2.28 Oleada 2Y (`NeuronAssetStore`)
+
+- `src/core/storage/NeuronAssetStore.ts` 503 L → fachada de **162 L**. La clase `NeuronAssetStore` conserva sus **27 métodos públicos**, los tres tipos (`LegacyOriginalSampleRecord`, `LegacyOriginalSlotBundle`, `StoredTimeCapsuleRecord`) y la constante `DEFAULT_IDB_OPEN_TIMEOUT_MS` se siguen exportando desde el mismo módulo; las capas viven en `src/core/storage/neuronAsset/`.
+- Módulos: `types` (45 L: tres interfaces y nombres/versión de las stores), `state` (49 L: caches write-through, alias promovido→raw y estado de la conexión), `idb` (167 L: apertura con plazo, `onblocked`, upgrade de las cuatro stores, `put`, `clear` y cursor), `hydrate` (57 L), `rawSources` (72 L), `legacyOriginals` (63 L, con los clones de binarios y `structuredClone` de zonas), `enhancedAudio` (47 L), `capsules` (37 L), `diagnostics` (95 L: reset de sesión, `clearAll`, cuota y contadores) e `index` (11 L). Todos `< 200` L y sin `any`.
+- Paridad verificada contra el fichero anterior: los 27 métodos, la validación del `openTimeoutMs` (positivo y finito, si no 3000 ms), los clones de entrada (raw/enhanced/legacy), la cadena de alias promovido→raw, los contadores y bytes de `getDiagnostics`, y el reparto de `clearSessionAudioLayers` (borra raw/enhanced y conserva cápsulas y bundles legacy) frente a `clearAll`.
+- Con un IndexedDB falso (`tests/support/fakeIdb.ts`, 107 L) se comprueba el ciclo real de write-through: `saveRawSource`/`saveEnhancedAudio`/`saveCapsuleRecord` + alta legacy → `hydrateFromIndexedDb` en una instancia nueva restaura las cuatro capas → `clearSessionAudioLayers` borra raw del store y conserva cápsulas → `clearAll` vacía todo.
+- Suite nueva `tests/p2_modular_oleada2y.test.ts` (150 L) y techos 1 → **0** en `MAX_LEGACY_OVER_500` (2E), `MAX_OVER_500` (2J) y `BACKLOG_CEILING` (2L–2Y). Barrel registrado: **39 barrels / 348 módulos / 209 líneas de re-export**. `TESTS_LINE_BUDGET` = **27119**. Con esto el backlog `>= 500` L queda a cero y el guard 2E/2J/2L–2Y se queda en el mínimo.
+
+### P2.27 Oleada 2X (`importHandlers`)
+
+- `src/app/importHandlers.ts` 509 L → fachada de **160 L**. La clase `ImportHandlers` conserva sus **18 métodos públicos** y el tipo `ImportContext` se sigue exportando desde el mismo módulo; los flujos viven en `src/app/import/handlers/`.
+- Módulos: `types` (39 L: `ImportContext`, fuente NeuronDB y tipos de puerto), `sampleLoad` (80 L: carga en zona/región con el mismo decodificado y logs), `sessionOpen` (45 L), `fileTriggers` (49 L: los tres `<input type="file">` con los `accept` originales byte a byte), `folderPickers` (153 L: picker nativo, fallback `webkitdirectory`, drag & drop y configuración NeuronDB), `library` (31 L: rescaneo sin picker), `contexts` (75 L: puertos `DirectoryImportContext`/`WebkitImportContext`/`TriageOpsContext`/`MixedImportContext`) e `index` (31 L). Todos `< 200` L y sin `any`.
+- Paridad verificada contra una copia del fichero anterior: misma superficie (18 métodos y los mismos campos de instancia), mismos resultados en `loadSampleFileIntoZone`/`IntoRegion` (logs y `updateZone`), drag & drop con portada, **11 escenarios de disparador** (audio samples/by-name, sampler, modelo, sesión, carpeta audio/modelo/NeuronDB en ruta nativa y en fallback webkit) comparando `accept`/`multiple`/`webkitdirectory` y los argumentos entregados al flujo mixto, más rescaneo sin fuente y entradas de librería. El `AbortError` del picker se sigue silenciando.
+- Suite nueva `tests/p2_modular_oleada2x.test.ts` (108 L); techos 2 → **1** en `MAX_LEGACY_OVER_500` (2E), `MAX_OVER_500` (2J) y `BACKLOG_CEILING` (2L–2X). Barrel registrado: **38 barrels / 338 módulos / 200 líneas de re-export**. `TESTS_LINE_BUDGET` = **26765**.
+
+### P2.26 Oleada 2W (`drumMapParser`)
+
+- `src/core/autoSampler/drumMapParser.ts` 513 L → fachada de **17 L** con `export * from './drumMap/index.ts'`. La API pública no cambia: `resolveMidiNoteToken`, `parseDrumHitMapFile`, `extractDrumMapFromManualTextDeterministic`, `FACTORY_DRUM_MAP_PRESETS` y `getDrumMapFormatSpecificationHelpText`, más los tipos `DrumMapHitEntry`/`ParsedDrumHitMap`.
+- Módulos en `src/core/autoSampler/drumMap/`: `types` (22 L), `noteTokens` (51 L: regex, tabla de pitch classes y resolución de notas), `hits` (19 L: dedupe/orden + `unquote`), `json` (82 L), `yaml` (90 L), `txt` (76 L), `manual` (52 L: extractor determinista con choke de hi-hats), `parseFile` (54 L: detección por extensión/contenido), `presets` (79 L: TR-808/909, MPC, Elektron y los tres perfiles de contrato), `helpText` (39 L) e `index` (9 L). Todos `< 200` L y sin `any`.
+- El barrel interno re-exporta solo la superficie pública; `hits`, `json`, `txt` y `yaml` quedan declarados internos en el contrato de barrels. Los cinco importadores (`session/configTypes`, `session/scheduleAndCoherence`, `recorder/deck/bindDeckDrumAndPostEvents`, `deckTemplateMidiAndRangeHtml`, `deckTemplatePanelsAndFooterHtml`, `recorder/render/shell` y `tests/suites/phase37Autosampler/part02`) siguen entrando por `drumMapParser.ts`.
+- Paridad verificada contra una copia de la versión anterior: **7 parseos de fichero** (TXT con opciones y línea inválida, CSV, vacío, JSON por lista, JSON por diccionario, JSON corrupto, YAML), tokens de nota, extractor de manuales (con `muteGroup` 1 en hi-hats), los 6 presets, el texto de ayuda y la **superficie de export idéntica**.
+- Suite nueva `tests/p2_modular_oleada2w.test.ts` (129 L) y techos 3 → **2** en `MAX_LEGACY_OVER_500` (2E), `MAX_OVER_500` (2J) y `BACKLOG_CEILING` (2L–2W). Barrel registrado: **37 barrels / 330 módulos / 193 líneas de re-export**. `TESTS_LINE_BUDGET` = **26467**.
+
+### P2.25 Oleada 2V (`preflightGateView`)
+
+- `src/ui/preflightGateView.ts` 527 L → fachada de **17 L** que solo hace `export * from './preflightGate/index.ts'`: la API pública (términos musicales, los tres adaptadores, el renderizador y todos los tipos) queda igual y los 14 consumidores de `src/ui/` no cambian ni una línea.
+- Módulos en `src/ui/preflightGate/`: `types` (53 L: los 7 tipos públicos), `terms` (40 L: `MUSICIAN_TERMS` con sus 6 getters bilingües), `importGate` (168 L), `exportGate` (100 L), `batchGate` (137 L), `render` (60 L: markup de `.preflight-status`/`.preflight-issues`) e `index` (10 L). Todos `< 200` L y sin `any`.
+- Los cuerpos se cortaron por marcadores `export function`/`export interface`, sin retipear ni reordenar nada. Paridad verificada contra una copia de la versión anterior: **36 comparaciones modelo + markup idénticas** cubriendo 3 combinaciones de `selections` × 2 modos de importación, exportación exportable/bloqueada y lote, en `es` y `en`.
+- Orden de los handlers intacto: el componente no registra listeners (es markup puro); los `onclick` los siguen sellando `batchPreflightView`, `preflightView` y `RawSamplerExportModal` sobre el HTML devuelto.
+- Barrel interno `src/ui/preflightGate/index.ts` registrado (**36 barrels / 319 módulos / 187 líneas de re-export**). Suite nueva `tests/p2_modular_oleada2v.test.ts` (123 L): módulos < 200 L sin `any`, fachada sin lógica, superficie pública completa, términos en ambos idiomas, modelo y markup del lote, firmas de los adaptadores, barrel y techos. `TESTS_LINE_BUDGET` = **26337**.
+- Techos 4 → **3** en `MAX_LEGACY_OVER_500` (2E), `MAX_OVER_500` (2J) y `BACKLOG_CEILING` (2L–2V).
+
+### P2.24 Oleada 2U (`neuronManualKb`)
+
+- `src/core/ai/copilot/neuronManualKb.ts` 544 L → fachada de **14 L** con los tres símbolos públicos intactos (`CANONICAL_UI_TARGETS`, `getNeuronKnowledgeBase`, `buildNeuronSystemPrompt`). Los artículos viven en `src/core/ai/copilot/manualKb/`.
+- Módulos: `targets` (35 L, 28 ids canónicos), `articlesBasics` (94 L: flujo de trabajo, asistente, sesiones e importación), `articlesLibrary` (90 L: modelos existentes, NeuronDB y modos), `articlesSynthesis` (74 L: parameter sets, complejidad, algoritmo y `.scape`/`.sphere`), `articlesTools` (89 L: loop editor, chopper, grabador, master wave y vista espectral), `articlesExport` (90 L: teclado/sequencer, metadatos, portadas, lote y AxionikDB), `articlesSupport` (74 L: temas/idioma, bridge local, atajos y límites), `systemPrompt` (59 L) e `index` (33 L, compone los 28 artículos en orden). Todos `< 200` L y sin `any`.
+- El texto se movió tal cual (cortes por los comentarios `// N.`), sin retipear artículos: verificado con una copia de la versión anterior, `deepEqual` de los 28 artículos en `es` y `en`, de `CANONICAL_UI_TARGETS` y de ambos prompts de sistema.
+- Barrel interno `src/core/ai/copilot/manualKb/index.ts` registrado en el contrato project-wide (**35 barrels / 312 módulos / 181 líneas de re-export**). `DOCS/I18N_STRING_INVENTORY.md` se regeneró: el prompt de sistema y sus cadenas se inventarían ahora en `manualKb/systemPrompt.ts`.
+- Suite nueva `tests/p2_modular_oleada2u.test.ts` (93 L): módulos < 200 L sin `any`, fachada sin lógica, 28 artículos en orden con ids únicos y textos bilingües, 28 targets canónicos con todos los `uiTargets` resolviendo, prompts con sus directrices y la lista completa, más barrel y sincronía de techos. `TESTS_LINE_BUDGET` = **26213**.
+- Techos `MAX_LEGACY_OVER_500` (2E), `MAX_OVER_500` (2J) y `BACKLOG_CEILING` (2L/2M/2N/2O/2P/2Q/2R/2S/2T/2U) → **4**, igualdad exacta con el recuento real.
+
+### P2.23 Oleada 2S (`rawSamplerParsers`)
+
+- El split ya estaba en el árbol desde la oleada 2N: `src/core/import/rawSamplerParsers.ts` es hoy un orquestador de **14 L** y el trabajo vive en `src/core/import/rawSampler/` — `gates` (138 L), `inflate` (55 L), `nested` (73 L), `sweep` (166 L), `listing` (63 L) y `parse` (130 L), más el barrel `index` (8 L). Todos `< 200` L y sin `any`; la API pública no cambió (`MAX_SAMPLER_DEFINITION_TEXT_BYTES`, `MAX_SAMPLER_PRESET_REGIONS`, `listZipSamplerProgramsCapped`, `parseUniversalSamplerCapped`) y el `export *` del vendor sigue en la fachada.
+- Faltaba la suite propia de la oleada: `tests/p2_modular_oleada2s.test.ts` (104 L) fija módulos < 200 L sin `any`, el orquestador sin lógica, los topes 8 MB/16384, el rechazo pre-vendor por tamaño (`too large`) y por pre-conteo (`>16384 `<sample` occurrences, pre-parse`) sin intervenir por debajo del tope, el listado acotado de un buffer ajeno y el barrel registrado.
+- Techos: se quedan en **5** (bajaron en 2T); subirlos a 6 volvería a admitir un monolito que ya no existe.
+
+### P2.22 Oleada 2T (`neuronBankImporter`)
+
+- `src/core/import/neuronBankImporter.ts` 546 L → fachada de **24 L** con la API pública intacta (`isNeuronBankOrModelInput`, `listNeuronBankModels`, `parseNeuronBankOrModelToPreset` y el tipo `NeuronBankModelSummary`). Detección, agrupación ZIP, listado, buffers/resíntesis y regiones pasan a `src/core/import/neuronBank/`.
+- Módulos: `types` (28 L, contratos del banco + alias `NeuronParsedModel`/`NeuronCapsule`), `detect` (110 L, extensión, `MName`/`map.script`, magias `csAN`/`psAN`, JSON neuronik y estructura ZIP), `groups` (89 L, cápsula, carpetas `<NNN>.model/`, modelos sueltos y fallback raíz), `list` (95 L, nombre de `MName`, zonas de `map.script` y `.nmmodel`), `presetBuffers` (53 L, WAVs de la cápsula + resíntesis `.scape`/`.sphere` y tono de respaldo), `presetRegions` (92 L, regiones extendidas o una por capa de velocidad) y `preset` (133 L, ensamblado del `ParsedSamplerPreset`). Todos `< 200` L y sin `any`.
+- Los topes de seguridad no se relajan: el grupo elegido sigue pasando por `assertZipIndexWithinCaps` + `extractZipEntryCapped`, y un contenedor anidado `.zip`/`.nmpack` sigue abortando antes del vendor.
+- Barrel interno `src/core/import/neuronBank/index.ts` registrado en el contrato project-wide (**34 barrels / 303 módulos / 173 líneas de re-export**).
+- Suite nueva `tests/p2_modular_oleada2t.test.ts` (126 L): módulos < 200 L y sin `any`, fachada sin lógica, detección por extensión/`MName`/binario ajeno, listado de un ZIP de un modelo (nombre, slot y zonas) y extracción a preset (región, WAV resuelto > 44 bytes, nombre classic y `description`), más barrel y sincronía de techos. `TESTS_LINE_BUDGET` = **26111** (incluye la suite de 2S).
+- Techos `MAX_LEGACY_OVER_500` (2E), `MAX_OVER_500` (2J) y `BACKLOG_CEILING` (2L/2M/2N/2O/2P/2Q/2R/2T) → **5**, igualdad exacta con el recuento real.
+- `DOCS/I18N_STRING_INVENTORY.md` regenerado (`node scripts/i18n-inventory.mjs`): la puerta `check:i18n` fallaba en `verify` porque el inventario iba una cadena por detrás del fuente; ahora `verify` cierra con 95/95.
+
+### P2.21 Oleada 2R (`ZoneRibbon`)
+
+- `src/ui/ZoneRibbon.ts` 594 L → fachada de **156 L** con la API pública intacta (`setZones`, `setActiveZone`, `setAuditionSpan`) y los 8 símbolos del barrel sin cambios (`ZoneRibbonHandlers`, `ZoneRibbonWaveforms`, los 4 formateadores, `midiNoteToString`/`midiToNoteName`). El estado y el ciclo de vida siguen en la clase; la vista y el cableado pasan a `src/ui/zoneRibbon/` (10 módulos).
+- Módulos: `types` (38 L, contrato público + `RibbonHost`), `format` (26 L, detune/volumen/pan sobre un único `signed()`), `watermark` (25 L, SVG de picos), `overlaps` (113 L, solapes clásicos, intersecciones extendidas y píldora de cabecera), `zoneBlock` (116 L, bloque con bandas de velocidad, root pin y resizer), `ruler` (26 L, 11 octavas + 127), `split` (24 L, división en la tecla del puntero), `audition` (37 L, overlay tecla × velocidad), `ribbonHtml` (79 L, composición de la tarjeta) y `events` (159 L, onda, bloques, drag & drop y fronteras). Todos `< 200` L y sin `any`.
+- **Frontera `CoreService` intacta:** ningún módulo importa `@abdsynths/shared`; la única dependencia DSP es el helper puro `core/dsp/audioSlicer/SlicerTypes` (`midiToNoteName`/`midiNoteToString`), el mismo que ya usaba el original y que la suite declara como re-export externo del barrel. Los datos de waveform siguen llegando por `handlers.getWaveforms` (cableado a `ctx.core.getZoneRibbonWaveforms` en `wireWorkspacePanels`), no por llamada directa.
+- Markup y cableado verificados por anclajes en la suite: `data-ai-target="workspace-zone-ribbon"`, `#ribbon-track`, 2 bloques para 2 zonas, 12 marcas de regla, píldora y overlay de solape en zonas que comparten teclas, y ausencia de `undefined`/`NaN`.
+- Suite nueva `tests/p2_modular_oleada2r.test.ts` (176 L): módulos < 200 L, sin `any`, shell/fachada, re-exports públicos, solapes, markup, bloques, `splitZoneAtMouse` y sincronía de techos. Barrel registrado en el contrato project-wide con 8 módulos privados y el re-export externo de `SlicerTypes`. `TESTS_LINE_BUDGET` = **25434**.
+- Techos `MAX_LEGACY_OVER_500` (2E), `MAX_OVER_500` (2J) y `BACKLOG_CEILING` (2L/2M/2N/2O/2P/2Q/2R) → **7**, igualdad exacta con el recuento real.
+
+### P2.20 Oleada 2Q (`03-knob-process.css`)
+
+- `src/styles/03-knob-process.css` 555 L → orquestador de **11 L** + 5 parciales en `src/styles/knob-process/`, en el orden de cascada original: `01-knob-cells-sample-slots` (156 L: celda canónica de knob, estado colapsado compartido, tarjetas de sample slot, `form-group`, inputs con nota/prefijo y `val-display`), `02-process-panel-forms` (84 L: `process-form`, filas duales, grid de complejidad y núcleo compartido de botones de opción), `03-param-set-buttons` (122 L: grid de parameter sets, paleta canónica `cat-0..9` y etiquetas activas), `04-target-format-inputs` (98 L: target format / working mode, `mode-soon-tag`, prefijos y inputs de texto compartidos) y `05-param-info-cta-validation` (100 L: tarjeta de parameter set, CTA de proceso y barra de validación inline).
+- El corte se hizo por rangos de líneas exactos (1-155, 156-238, 239-359, 360-456, 457-555) con comprobación de reconstrucción: la concatenación de los cinco cuerpos reproduce el original **byte a byte**, así que no se reescribió ninguna declaración ni se movió ninguna regla de sitio. `src/style.css` sigue importando `./styles/03-knob-process.css` una sola vez y ningún otro fichero importa los parciales.
+- Registrado en el contrato project-wide como orquestador CSS (`ext: '.css'`, `assertBarrelCoverage` sobre `src/styles/knob-process`). Suite `tests/p2_modular_oleada2q.test.ts`: parciales < 200 L con cabecera y llaves equilibradas, cinco anclas únicas, orquestador sin reglas con imports en orden, entrada única, barrel registrado y techos sincronizados.
+- **Revisión 2026-11-24 — contrato de placement.** `tests/support/cssOrderKnobProcess.ts` (`KNOB_PROCESS_ORDER`) fija la secuencia real de reglas de los cinco parciales: **95 reglas** (18 + 11 + 39 + 12 + 15), en el orden exacto del fichero, extraídas con `ruleSelectors`. La suite 2Q la valida con `assertSectionOrder('src/styles/knob-process', KNOB_PROCESS_ORDER)` del soporte compartido `tests/support/cssSections.ts` —el mismo que usan 2D (`cssOrderPanelsConfig`), 2E (`cssOrderAudioLab`) y 2F (`cssOrderSettingsModal`)—, así que además de la secuencia se comprueba que ningún selector vive en dos parciales y que la lista de parciales coincide con el directorio. `PARTIALS` en la suite ya se deriva del contrato: una sola fuente de verdad para imports y placement. Los pasos de `@keyframes` no cuentan como selectores. `TESTS_LINE_BUDGET` = **27248** (27119 + 129 L del contrato).
+- Techos `MAX_LEGACY_OVER_500` (2E), `MAX_OVER_500` (2J) y `BACKLOG_CEILING` (2L/2M/2N/2O/2P) → **8**, igualdad exacta con el recuento real; `run_all` pasa a **93 suites**.
+
+### P2.19 Oleada 2P (`ProcessPanel`: rail + HUD)
+
+- `src/ui/ProcessPanel.ts` 608 L → fachada de **150 L** con la API pública intacta (6 métodos) y sus 2 tipos re-exportados. Las vistas puras y el cableado viven en `src/ui/process/` (11 módulos): `types` (36 L), `constants` (4 L), `viewData` (50 L, identidad/motor/tags/estado IA compartidos por rail y HUD), `status` (63 L, `resolveSufficientDataStatus` sin DOM y con el orden original de guardas), `railView` (107 L) + `railEvents` (41 L), `expandedHeader` (70 L, cabecera + CTA fija), `hudIdentityEngine` (55 L, bloque 1), `hudMetaArtwork` (77 L, bloques 2-3), `expandedView` (23 L, composición) y `expandedEvents` (50 L).
+- **Markup verificado, no prometido:** se renderizó el `HEAD` y se comparó el bundle pre-split de `dist/`. El rail coincide en todo el markup estático; el HUD coincide salvo las dos ternarias redundantes (`Fmt:`/`Tags`) que ya estaban en el árbol de trabajo antes del corte, más una línea en blanco. Ningún id, icono ni texto cambió, así que el cableado (`wireWorkspacePanels`, `coreEventsAndRefresh`, `main.ts`, `appContext`) sigue sin tocar.
+- Barrel registrado en el contrato project-wide (`B('src/ui/ProcessPanel.ts', 'src/ui/process')` con los 10 módulos internos como `private`), **30 barrels** en total.
+- Suite `tests/p2_modular_oleada2p.test.ts`: 11 módulos < 200 L sin `any` ni imports DSP, fachada con sus 6 métodos y sus delegaciones, contrato funcional de la regla de suficiencia (listo / sin zonas / muestras ausentes / errores de cobertura / nombre en blanco), anclajes de rail y HUD (7 iconos, ids, cero `undefined`/`NaN`), cobertura y registro del barrel y techos sincronizados.
+- Techos 2E `MAX_LEGACY_OVER_500`, 2J `MAX_OVER_500` y `BACKLOG_CEILING` de 2L/2M/2N/2O → **9**, igualdad exacta con el recuento real. `TESTS_LINE_BUDGET` = **24523**; `run_all` pasa a **91 suites**.
+
+### P2.14 Split de `phase6_units` (suites legacy)
+
+- `tests/phase6_units.test.ts` 1734 L → entry de **68 L** que conserva el banner inicial y final, importa **17** módulos de `tests/suites/phase6Units/` y los ejecuta en el orden original. **Revisión 2026-11-23:** las seis secciones que vivían en ficheros de 19–51 L se agruparon por afinidad (`part01` = 1–4 DspMath/SessionHistory/sampleNaming/sessionFactory, `part05` = 5–6 waveforms/audioPreview, `part09` = 9–10 workingMode/history guard); `kit.ts` (12 L, un solo consumidor) se inlineó en `part01`. De 21 partes + kit a 17 módulos (−35 L), con los 20 `[PASS]` y los **409** `assert.*` intactos y en el mismo orden. Las 20 secciones se extrajeron por sus marcadores `// ──` sin tocar una sola aserción: 409 `assert.*` y los mismos `console.log`. Las dos secciones de más de 200 L se partieron por sus sub-bloques: `15a`/`15b` (Time Capsule: store + packaging / linaje legacy) y `16a`/`16b` (overlaps / regiones extendidas + espectros A/B/C). `15a` devuelve el ZIP ya parseado y `15b` lo recibe tipado (`ReadonlyArray<{ path: string; data: Uint8Array }>`), de modo que el estado compartido cruza la frontera como parámetro y no como variable de módulo.
+- Todos los ficheros quedan **< 200 L** (máximo `part17.ts`, 170 L) y sin `any`; `testConfig()` vive en `part01`, su único consumidor. Los imports de cada parte se derivaron del uso real, así que `noUnusedLocals` sigue en verde sin supresiones; los `await import('../src/...')` se reescribieron a `../../../src/...` y `15b`/`16b` reimportan solo los símbolos que usan (módulo ya cacheado).
+- Verificación: typecheck del proyecto vía API de TypeScript con `tsconfig.tests.json` (**0 diagnósticos** en `src` + `tests`), `security-grep` y `check-dist-assets` en verde, y el entry bundleado ejecutado con Node: las 20 secciones imprimen `[PASS]` y termina en `ALL PHASE 6 … PASSED` (exit 0). `run_all` sigue viendo una única suite (83 ficheros `.test.ts`).
+
+### P2.13 Oleada 2M (`05-drawers.css`)
+
+- `src/styles/05-drawers.css` 627 L → orquestador de 14 L + 7 parciales en `src/styles/drawers/`, en el orden de cascada original: `01-modal-shell` (118 L: helpers `is-hidden`, header/body, barra de progreso, métricas, banners y consolas), `02-drawer-panels` (37 L: los tres paneles fijos, anchos del drawer de zona y media queries), `03-drawer-tabs` (179 L: pestañas, sub-pills, grids, container queries e inputs), `04-switch-controls` (103 L: tarjetas de articulación y switch unificado 40/30 px), `05-acoustic-intel` (76 L: grid acústico, chips, banner de rationale y la regla `is-closed` de los paneles, que conserva su puesto original entre ambas secciones), `06-telemetry-audit` (81 L: resumen de auditoría, badge y minimapa MIDI) y `07-bank-lists` (35 L: pestañas de banco, búsqueda y borde de foco unificado).
+- El corte se hizo por líneas exactas (2-625) con verificación de cobertura sin huecos ni solapes contra el original, así que no se reescribió ninguna declaración; el comentario de NeuronDB que vivía al final pasa a la cabecera del orquestador. `src/style.css` sigue importando `./styles/05-drawers.css` una sola vez y ningún otro fichero importa los parciales.
+- Registrado en el contrato project-wide como cuarto orquestador CSS (`ext: '.css'`, `assertBarrelCoverage` sobre `src/styles/drawers`), con la allowlist de orquestadores CSS ampliada; el contrato pasa a 27 barrels / 246 módulos.
+- Suite `tests/p2_modular_oleada2m.test.ts`: 7 parciales < 200 L con cabecera y llaves balanceadas (detecta un corte a mitad de bloque), 6 declaraciones ancla presentes exactamente una vez, orquestador < 20 L sin reglas propias, entrada única desde `src/style.css`, cobertura del barrel y guard del backlog.
+
+### P2.11 Oleada 2K (frontera `CoreService` del DSP de tomas)
+
+- `src/core/pipeline/takeDspFacade.ts` (65 L) declara `CoreTakeDspBoundary` (15 funciones tipadas con `typeof` del paquete, sin reimplementar nada) y `createCoreTakeDspBoundary()`, que congela la superficie real. `CoreService` gana `readonly takes: CoreTakeDspBoundary` y `WebAudioPipelineBase` lo instancia junto a `media`/`slicer`/`loopTools`/`importers`. `CoreService.ts` actúa de barrel del directorio `core/pipeline`, así que el contrato project-wide lo cubre con una sola linea de re-export.
+- **Recorder:** `src/ui/recorder/takeBoundary.ts` (16 L) es el unico accesor (`takeDsp(ctx)`), y falla con `CoreService take DSP boundary not wired` si el shell no cableó la facade. Los 8 modulos de `takes/` (`takeCore`, `takeFinish`, `takeNoise`, `takeTrim`, `takeDenoise`, `takeDspDenoise`, `takeNormalize`, `takeAiDenoise`) y los 4 puntos restantes del recorder (`renderOps` para `detectSilenceRanges`, `sweepOps` para `midiNoteToStandardName`/`createMidiAutoSampleManifest`, `deckOps` + `deck/deckTemplateVelocityHtml` + `deck/gridModelAndHtml` para `computeVelocityLayers`/`midiNoteToStandardName`) ya no importan el paquete: los dos builders de deck reciben `CoreTakeDspBoundary` por parametro, de modo que siguen siendo funciones puras sin contexto.
+- **Chopper:** `AudioChopperContext` recibe `takes: CoreTakeDspBoundary` (obligatorio) y `actionEventOps`/`eventsOps` usan `ui.state.context.takes` para `reduceNoiseWithProfile`/`captureNoisePrintFromRegion`.
+- **Cableado:** `wireModalsMedia.ts` pasa `takes: ctx.core.takes` a los contextos del recorder y del chopper; `AudioRecorderContext.takes` es opcional, como `media`, para no romper contextos de test ya existentes (que ahora lo declaran explícitamente).
+- Suite `tests/p2_modular_oleada2k.test.ts` (148 L): **cero imports por valor** de `@abdsynths/shared/dsp/take/*` en `src/ui/**` (solo se admiten `import type`), identidad exacta entre `core.takes` y el DSP compartido (no hay envoltorios que puedan divergir), contrato funcional a través de la facade (RIFF de `encodeWav16`, DC block, normalize a -1 dBFS, detección/recorte de silencio, huella de ruido, reducción espectral, clasificación y helpers de teclado/velocidad), guard del accesor y exactamente dos cableados desde el bootstrap.
+- Deuda restante en ficheros legacy > 200 L tocados por necesidad del cableado (`renderOps.ts`, `sweepOps.ts`, `chopper/eventsOps.ts`, `chopper/actionEventOps.ts`): son objetivos de oleadas posteriores, no se han ampliado.
+
+### P2.6 Contrato de barrels (project-wide)
+
+- La invariante que la 2F aplicaba solo a `core/types` cubre ahora **22 barrels/orquestadores**: `core/types`, `ui/cover`, `core/timeCapsule` + `core/capsule`, `wizard/musicianWizard` + `engine`, `ui/UniversalImportModal` + `import/universal`, `core/i18n` + `i18n/`, `ai/aiHonesty`, `ai/ModelArtworkGenerator`, `autoSampler/MidiAutoSampleSession`, `bankService`, `bridge/BridgeClient`, `CoreService`, `dsp/MasterWaveEnhancer`, `dsp/PipelineConditioningSteps`, `dsp/UnifiedSpectralSurface`, `expandedModelWriter`, `import/modelImportService`, `sessionSchema`, `ui/modelConfig/events`, `ui/zoneInspector/zoneTemplates` y los dos orquestadores CSS (`10-settings-modal`, `12-audio-lab`): 209 módulos, 108 líneas de re-export y 212 símbolos de consumidor.
+- **Regla:** cada módulo del directorio aparece en **exactamente una** línea de re-export; los que no son API pública se declaran en `private` con nombre explícito, así que añadir un módulo a un directorio partido obliga a decidir si se exporta o se documenta como interno. También falla un re-export duplicado, un destino inexistente, uno que se escapa del directorio (salvo `external` declarado, p. ej. `UniversalImportModal` → `core/import/presetPropagation`) o un módulo declarado privado que ya no existe.
+- **Escaneo de consumidores normalizado:** `tests/support/sourceScan.ts` resuelve cada especificador contra su importador y le quita `.ts`/`.css`, así que `../core/i18n`, `../core/i18n.ts` y `./types` son el mismo barrel; además ignora comentarios con un escáner que respeta strings (un `./conditioning/*` dentro de un comentario abría un comentario fantasma y borraba los `export` reales) y descarta auto-imports. 2F y 2G delegan ya en este helper en lugar de mantener copias del escaneo.
+- **Tres barrels se unificaron** porque re-exportaban el mismo módulo en dos sentencias (valor + tipos): `core/timeCapsule.ts` (`capsule/types`), `core/bankService.ts` (`bank/bankLoadPlan`) y `core/bridge/BridgeClient.ts` (`bridge/bridgeTypes`), ahora con `type` inline en una sola línea y sin cambios de API.
+- **Guarda de barrels sin registrar:** cualquier fichero de `src/` que re-exporte dos o más módulos de un mismo directorio y no esté en el registro hace fallar la suite (`src/core/index.ts` queda declarado como agregador de paquete). Helpers en `tests/support/{sourceScan,barrels}.ts` (115 y 160 L); suite `tests/p2_barrels_contract.test.ts` (134 L).
+
+### Deuda de tipado de `tests/` saldada
+
+Al incluir `tests` en el typecheck (`test:types:all`, `tsconfig.tests.json`) aparecieron 94 errores preexistentes en 20 suites que nunca se habían compilado: 0 en `src/` y 0 en la Oleada 2F. Todos quedaron en 0 sin tocar código de producción. Patrones corregidos:
+
+- **Fixtures con el modelo antiguo.** `phase32_formats_block2b` declaraba su instrumento como `UniversalSamplerInstrument` pero le pasaba `modelName`/`audioFiles`/`groups[].regions`; ahora el fixture tiene su propia interfaz (`SynthTestFixture`, documentada como forma histórica que los builders consumen como objeto plano) y sus regiones se tipan `ExtendedRegion[]`. Igual en `block2a` (`workingMode` eliminado) y `unifiedSpectralSurface` (`slot`, `detuneCents`/`volumeDb`, `tuneCents`, campos obligatorios de región).
+- **API renombradas en el paquete vendor:** `MpcSourceRegion.sampleEnd` → `sampleFrames`; `RegionFilterConfig.resonance` → `resonanceDb`; `MpcSourceRegion` exige `volumeDb/pan/tuneCents/loopStart/loopEnd/loopEnabled`; `PilotNoteRecommendation.rationaleEn`/`rationale`; `AutoSamplerConfig.customDrumMap` → `drumMap`; `BatchComplexityStrategy` `'fixed-2'` → `2`; `encodeWavPcm24` tercer parámetro es `Partial<AiffInstrumentInfo>`, no el nombre.
+- **Bugs reales que el typecheck destapó:** `clusterTraces` recibe un `Float32Array` plano y `p2_shared_dry` le pasaba un array de `Float32Array` (assert vacuo); `phase45` importaba `parseSessionJson`, que no existe; `phase31` importaba `rawSamplerExporter.ts` con caja distinta del fichero real (`RawSamplerExporter.ts`, rompería en Linux); `security_hardening` usaba `-child.pid as number`, donde la negación se aplicaba antes del cast.
+- `phase11` conserva `roundRobinGroup`/`roundRobinIndex`: son campos reales del modelo expandido que mapea `regionMapper.ts`, así que se amplió el tipo de `makeRegion` en lugar de renombrarlos.
+
+**Nota de alcance (corregida):** estas suites legacy superaban el límite de 200 L cuando se escribieron. Aquel reparto **no** era la oleada 2G: la 2G fue `core/i18n` (ver P2.5). **Hoy siguen 21 suites en ≥200 L**, exactamente las 21 entradas de la allowlist de `tests/p2_tests_size_guard.test.ts`, con su tamaño actual congelado como techo (comprobado con el mismo `lineCount` del guard: 22 medidas, 22 permitidas, 0 fuera de lista). `phase11_expanded_model` (**736 L**) ya se ha partido en `tests/suites/phase11/` (kit 153 L + 6 parciales, todos < 200 L) y `phase32_formats_block1` (**711 L**) en `tests/suites/phase32FormatsBlock1/` (entry 31 L, kit 172 L, 3 parciales ≤180 L) `unifiedSpectralSurface` (**600 L**) en `tests/suites/unifiedSpectralSurface/` (entry 33 L, kit 131 L, 5 parciales ≤156 L, los 9 `[PASS]` y sus aserciones intactos) y `phase37_autosampler` (**566 L**) en `tests/suites/phase37Autosampler/` (entry 48 L, 4 parciales ≤160 L, 86 `assert.*` y los 8 bloques intactos, sin kit: cada test conserva su propio `{ }`); las cuatro filas salieron también del backlog ≥500, que queda vacío. La mayor es ahora `phase25_batch_autoslicer` (486) y el resto baja hasta `zoneTemplates` (220). En la revisión 3E (2026-11-24) `phase3_files` (**213 L**) pasó a `tests/suites/phase3Files/` (entry 33 L + kit + 5 parciales ≤ 66 L), la quinta fila que sale del backlog, y en la 3A `phase31_mpc_xpm` (**491 L**) pasó a `tests/suites/phase31MpcXpm/` (entry 31 L + kit/corpus/fixtures + 7 parciales ≤ 83 L), la sexta. En la revisión 3D (2026-11-24) `phase47_copilot` (**493 L**) pasó a `tests/suites/phase47Copilot/` (entry 34 L + kit 44 L + 7 parciales de 41–116 L, con los 51 `assert.*` y los 3 `console.log` intactos), la séptima fila que sale. `TESTS_LINE_BUDGET` = **25888** *(cifra de entonces; hoy **29000**, ver sección 0)* (los splits de phase11, bloque1 y unifiedSpectralSurface suman cabeceras e imports: 736 → 800, 711 → 726, 600 → 722 y 566 → 605, más 195 L del guard, el contrato anti-reloj de `security_perf_opt_in`, 1 L del registro del barrel de `rawSampler` y 44 L de los dos abortos tempranos deterministas de la suite de seguridad: 20a intercepta `RegExp.exec` para fijar que el pre-conteo SFZ para en MAX+1 de 20000 opcodes, y 16e intercepta `DataView.getUint32` para fijar que el índice ZIP corta en `MAX_ZIP_ENTRIES` sin leer las 1000 cabeceras centrales restantes). Son deuda de oleadas posteriores: el guard impide que crezcan y obliga a borrar su entrada al partirlas.
+
+**Split de `security_hardening` (2421 L → 21 ficheros):** `tests/security_hardening.test.ts` queda como entry de **118 L** que importa y lanza las 24 partes alojadas en `tests/suites/securityHardening/`, en el orden en que se extrajeron. El directorio contiene 15 `partNN.ts` (el mayor es `part02`, **174 L**) y 5 módulos de apoyo (`builders` 153 L, `bridgeAttacks` 129 L, `bridgeGuards` 107 L, `kit` 31 L, `fixtures` 24 L), **2432 L** en total; el original medía 2421 L y la diferencia son las cabeceras e imports de cada parcial. El entry las lanza todas en secuencia y **acumula los fallos** (`{part, name, reason}`) en lugar de cortar en el primero: al final imprime `SECURITY SUITE FAILURES: N/24 parts` con cada parte fallida y sale con 1, de modo que una sola pasada muestra todas las regresiones. El runner sigue descubriendo **una sola** suite (`tests/run_all.ts` la ejecuta una vez); añadir una parte nueva exige su import y su launcher en el entry. La secuencia se mantuvo al extraer, pero **sin el monolito original ya no es verificable** que sea idéntica al orden de asserts del fichero de 2421 L: el entry no puede demostrarlo por sí solo.
+
+---
+
+## 5. Verificación estándar
+
+Ejecutar siempre tras cualquier cambio:
+
+```cmd
+npm run verify
 ```
-ABDNeuModMakr/
-Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ index.html
-Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ package.json
-Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ tsconfig.json
-Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ vite.config.ts
-Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ start.bat                   <- Lanzador maestro: arranca Bridge en background + Vite
-Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ run_bridge.bat              <- Lanzador independiente del servidor Python
-Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ .gitignore
-Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ README.md                   <- Documentacion principal de arquitectura y uso
-Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ roadmap.md                  <- Estado de fases y plan maestro
-Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ handoff.md                  <- Documento de traspaso y contexto de sesion
-Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ bridge/
-Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ server.py               <- Companion Bridge local (FastAPI / PyTorch CUDA)
-Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ README.md               <- Especificacion de endpoints y arranque
-Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ DOCS/
-Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ NEURON_MM_SPEC.md       <- Especificacion de ingenieria inversa Neuron original
-Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ ARCHITECTURE_DUAL_TARGET.md <- Diseno Dual-Target (legacy-neuron vs modern-neural)
-Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ NASANALYSIS_DECOMPILATION.md <- Descompilacion completa de NASAnalysis.dll (Ghidra REA)
-Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ NEXTGEN_ARCHITECTURE_AND_SPEC.md <- Especificacion maestra de fases avanzadas
-Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ tests/
-Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ run_all.ts              <- Runner unificado de pruebas
-Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ phase1_pipeline.test.ts <- Tests de pipeline DSP y FFT
-Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ phase2_formats.test.ts  <- Tests de formatos binarios .scape, .sphere, .sound
-Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ phase3_files.test.ts    <- Tests de empaquetado ZIP y sesiones
-Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ phase4_spectral.test.ts <- Tests de analizador espectral 2D y parciales
-Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ phase5_ux.test.ts       <- Tests de Undo/Redo y atajos
-Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ phase6_units.test.ts    <- Tests de SF2, SFZ, MasterWave, Time Capsule y Cloud BYOK
-Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ phase13_loop_editor.test.ts <- Tests del editor visual interactivo de loops
-Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ src/
-Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ main.ts                 <- Orquestacion de eventos y ciclo de vida de la aplicacion
-Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ style.css               <- Master stylesheet responsivo con container queries y tokens
-Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ core/
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ CoreService.ts      <- Contrato abstracto UI <-> Engine
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ types.ts            <- Definiciones de dominio (Zone, Region, Session, Model)
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ WebAudioPipeline.ts <- Implementacion principal de CoreService
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ MockCore.ts         <- Mock de referencia
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ extendedAdapter.ts  <- Compilador bidireccional Classic <-> Extended
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ sessionSchema.ts    <- Esquema y validacion de sesiones .nmsession
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ bridge/
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ BridgeClient.ts     <- Cliente HTTP/SSE para Companion Bridge local (7860) y escaneo de disco
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ ai/
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ WebNeuralEngine.ts  <- Deteccion WebGPU / SIMD y andamiaje de conectividad
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ CloudByokClient.ts  <- Cliente BYOK para inferencia serverless en la nube (Replicate/HF/Gemini)
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ cache/
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ HashCache.ts        <- Dirty tracking y cache por huella SHA-256
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ storage/
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ NeuronAssetStore.ts <- Almacenamiento binario IndexedDB
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ dsp/
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ WavDecoder.ts           <- Decodificador/Codificador WAV/AIFF PCM 16/24/32 y Float
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ FftEngine.ts            <- FFT Radix-2 Cooley-Tukey + ventanas + STFT
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ SpectralAnalyzer.ts     <- Detector F0 + 64 parciales + sub-rejilla
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ LayerClustering.ts      <- Agrupamiento espectral en hasta 4 capas
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ GridIndicator.ts        <- Metricas de residuo y calidad espectral
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ ScapeSphereGenerator.ts <- Serializacion binaria .scape y .sphere
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ AcousticIntelligence.ts <- Detector YIN/MPM y clasificador de 10 Parameter Sets
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ MasterWaveEnhancer.ts   <- Upsampling 24b/96k, expansion de loops y surround
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ PipelineRunner.ts       <- Coordinador DSP multi-zona
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ worker/
-Ã¢ÂÂ   Ã¢ÂÂ       Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ analysisWorker.ts       <- Web Worker no bloqueante para analisis espectral
-Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ formats/
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ ModelFormat.ts      <- Parser/Writer .scape, .sphere, map.script, MName, ModelNames
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ SoundFormat.ts      <- Parser/Writer sound.script (445 params) y sound.stickrec
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ ZipArchive.ts       <- Lector/Escritor PKZIP puro sin dependencias externas
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ Sf2Parser.ts        <- Parser SoundFont 2 con fusion automatica de pares estereo
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ SfzParser.ts        <- Parser de definiciones SFZ y mapeo de opcodes
-Ã¢ÂÂ   Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ coverArtwork.ts     <- Procesador Canvas WebP 512x512 para artwork de modelos
-Ã¢ÂÂ   Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ ui/
-Ã¢ÂÂ       Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ Navbar.ts               <- Barra de navegacion con selector de skin y pills de estado
-Ã¢ÂÂ       Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ ZoneRibbon.ts           <- Cinta visual de zonas del teclado MIDI 0..127
-Ã¢ÂÂ       Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ ZoneInspector.ts        <- Editor de zona/region con pestanas General y Extended
-Ã¢ÂÂ       Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ WaveformLoopEditor.ts   <- Editor visual interactivo de bucles con zoom y snap ZC
-Ã¢ÂÂ       Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ SpectralView.ts         <- Monitor espectral 2D, parciales y comparacion A/B/C
-Ã¢ÂÂ       Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ ProcessPanel.ts         <- Panel de parametros de modelo y exportacion
-Ã¢ÂÂ       Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ KeyboardStrip.ts        <- Teclado de piano virtual interactivo
-Ã¢ÂÂ       Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ ProcessModal.ts         <- Dialogo de progreso de resintesis y descarga de modelos
-Ã¢ÂÂ       Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ TelemetryDrawer.ts      <- Panel de auditoria de cobertura y diagnostico
-Ã¢ÂÂ       Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ BankDrawer.ts           <- Biblioteca de modelos, presets y exportacion
-Ã¢ÂÂ       Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ icons.ts                <- Libreria SVG vectorial (currentColor, zero emojis)
-```
 
----
+Incluye `tsc --noEmit -p tsconfig.tests.json` (cubre `src` **y** `tests`), `scripts/security-grep.mjs`, `scripts/check-dist-assets.mjs` y toda la batería `tests/run_all.ts` (111 suites, descubiertas automáticamente). La suite de tiempos `tests/security_perf_opt_in.test.ts` **se ejecuta dentro de `verify`**: `tests/support/suiteRunner.ts` le pasa `ABD_SECURITY_PERF=1`, así que el presupuesto relativo de las compuertas y la detección del pre-fix corren en la puerta (~2,4 s) y no solo a mano; `ABD_SECURITY_PERF=0` la desactiva y lanzarla directamente sin la variable la salta (su contrato anti-reloj corre igual). Ese cableado lo fija `tests/suiteRunnerEnv.test.ts` de forma determinista (sin procesos hijos ni relojes): `suiteEnv` inyecta `1` solo para esa suite, deja pasar un valor explícito (`0` incluido) y el spawn no puede decidir la variable en otro sitio.
 
-## 4. Que ESTA hecho
+**CI (`.github/workflows/ci.yml`):** instala, corre un paso **Typecheck (src + tests)** con `npm run test:types:all`, luego un único paso de **gates + batería** (`npm run lint:security && npm run check:assets && npm run check:i18n && npx tsx tests/run_all.ts`) y finalmente `npx vite build` (nunca `npm run build`). No se invoca `npm test`/`verify` en CI a propósito: `verify` ya incluye `test:types:all`, así que usarlo tras el paso dedicado compilaba `tests/` dos veces. **`build` sigue siendo `tsc && vite build` (decisión 2026-11-25):** en CI no se usa porque ese `tsc` solo recompila `src` (el `tsconfig.json` base incluye únicamente `src` y es `noEmit`), pero fuera de CI es la única compuerta de tipos del despliegue — Vercel compila con `buildCommand: npm run build`, y `build.bat`/`build:all` la usan sin pasar por `verify`, así que dejarla en `vite build` haría que el bundle de producción se emitiera sin comprobar tipos. Mantenerla no cuesta nada en CI precisamente porque el workflow invoca Vite directamente; el contrato de `tests/p2_ci_typecheck_gate.test.ts` no fija ese paso, esta nota es la fuente de la decisión. `test:types:all` sigue siendo el único typecheck que cubre `tests/` (`tsx tests/run_all.ts` ejecuta las suites sin compilarlas) y se conserva dentro de `verify` para la verificación local con un solo comando. La suite `tests/p2_ci_typecheck_gate.test.ts` (108 L) fija ese contrato: exactamente un paso de typecheck, que invoca `test:types:all` (nunca `test:types`), y la cadena `package.json` → `tsconfig.tests.json` con `include: [src, tests]`. Lee el YAML como texto, sin dependencias ni relojes; `run_all` la descubre sola (**111 suites**).
 
-- [x] **Arquitectura y UI**:
-  - [x] 11 componentes de interfaz conectados reactivamente a `WebAudioPipeline`.
-  - [x] Selector dual de skins de hardware con modo claro y oscuro para 6 familias: Hartmann Neuron (`neuron-light` por defecto, `neuron-dark`), Moog Voyager, Roland Jupiter-8, Sequential Prophet-5, Oberheim OB-Xa y Korg MS-2000.
-  - [x] Politica estricta de Cero Emojis en toda la aplicacion y documentacion.
-- [x] **Fase 1 -- Pipeline de audio TypeScript (`WebAudioPipeline`)**:
-  - [x] Decodificador WAV/AIFF nativo, FFT Radix-2 Cooley-Tukey, detector F0 HPS + Least-Squares.
-  - [x] Peak-picking de 64 parciales, sub-rejilla entrelazada f0/2 y clustering de 4 capas.
-  - [x] Serializacion binaria `.scape` (`csAN`) y `.sphere` (`psAN`) con banco aditivo Phase Vocoder.
-  - [x] Web Worker no bloqueante (`analysisWorker.ts`) y resintesis aditiva de verificacion.
-- [x] **Fase 2 -- Formatos binarios `.model` y `.sound` + Descompilacion NASAnalysis.dll**:
-  - [x] Descompilacion al 100% de `NASAnalysis.dll` con REA/Ghidra 12.1.4 (constantes, direccionamiento y algoritmos).
-  - [x] Lector/Escritor de `map.script` (1027 lineas canonicas), `MName`, `ModelNames` y `SoundNames`.
-  - [x] Esquema completo de 445 parametros de `sound.script`, clamping `FUN_100014c0` y `sound.stickrec`.
-- [x] **Fase 3 -- Gestion de archivos, empaquetado PKZIP y sesiones**:
-  - [x] Lector/Escritor PKZIP puro (`ZipArchive.ts`) sin dependencias externas.
-  - [x] `Import by Name` (`Ctrl+N`) con division inteligente de notas y velocidades vs `Import Samples` (`Ctrl+I`).
-  - [x] Importacion directa de `.model` / `.zip` con resintesis a PCM reproducible y sesiones `.nmsession.json`.
-- [x] **Fase 4 -- Monitor Espectral 2D y comparador A/B**:
-  - [x] Espectrograma STFT 37x96 en Canvas 2D con overlay de parciales por capa.
-  - [x] Comparacion de audicion A (original) vs B (resintesis) con vumetro dBFS en tiempo real.
-- [x] **Fase 5 -- UX avanzada y atajos**:
-  - [x] Pila Undo/Redo con coalescencia automatica de sliders (450 ms).
-  - [x] Auto-reparacion de cobertura MIDI 0..127 (`autoRepairCoverage()`) en un solo clic.
-- [x] **Fase 6 -- Modo Dual Classic / Extended e importadores SF2 / SFZ**:
-  - [x] Conmutacion libre `workingMode: 'classic' | 'extended'` con adaptacion automatica bidireccional.
-  - [x] Parser SF2 (`Sf2Parser.ts`) con emparejamiento estÃÂ©reo automatico, captura de envolventes DAHDSR, filtro y LFO.
-  - [x] Parser SFZ (`SfzParser.ts`) y compilador de reduccion a formato clasico con compensacion de ganancia.
-- [x] **Fase 7 -- Inteligencia acustica y Classic Enhanced**:
-  - [x] Detector F0 YIN/MPM en dominio temporal + ajuste Least-Squares espectral.
-  - [x] Descriptores acusticos (ataque, inarmonicidad B, centroide, flatness, ZCR, armonicidad).
-  - [x] Clasificacion automatica de Tipo de Instrumento y seleccion de los 10 Parameter Sets oficiales (0..9).
-  - [x] Algoritmo `Classic Enhanced` con supresion de ruido y comparador de audicion A/B/C.
-- [x] **Fase 8 -- Master Wave 24-bit / 96 kHz, expansion de loops y surround**:
-  - [x] Estandar maestro de audio a 24-bit PCM / 96.000 Hz en `WavDecoder.ts` y `MasterWaveEnhancer.ts`.
-  - [x] Expansion inteligente de loops cortos con desenrollado organico y busqueda de cruce por cero optimo.
-  - [x] Espacializacion estÃÂ©reo / quad surround y downmixing determinista.
-- [x] **Fase 9 -- Capsula del tiempo de 5 capas (`.nmpack` / ZIP unificado)**:
-  - [x] Estructura multiformato: `01_raw_source`, `02_legacy_original`, `03_enhanced_audio`, `04_classic_enhanced`, `05_extended_model` y `provenance.json` anti-degradacion acumulativa.
-  - [x] Almacenamiento binario persistente en `IndexedDB` (`NeuronAssetStore`).
-- [x] **Fase 10 -- Despliegue en la nube, PWA y Companion Bridge**:
-  - [x] Despliegue como Single Page Application en Vercel (`https://abd-neumodmakr.vercel.app/`).
-  - [x] Manifiesto PWA y Service Worker para uso completo sin conexion.
-  - [x] Script `vendor:sync` para sincronizar dependencias de `@abdsynths/shared` sin rutas externas rotas en CI.
-- [x] **Fase 13 -- Waveform Loop Editor**:
-  - [x] Editor visual en Canvas con zoom continuo (1x a 32x) y marcadores arrastrables `L-START`, `L-END` y crossfade.
-  - [x] Ajuste automatico a cruces por cero (Snap to Zero-Crossing) y lupa de empalme con curva fantasma.
-  - [x] 4 algoritmos de autoloop: `pitch_periodic`, `ncc_zc`, `min_seam_energy` y `equal_power_xfade`.
-  - [x] Modos de bucle `ping_pong` y `loop_backward`, mas audicion unificada por fila (`.btn-row-play`).
-- [x] **Fase 14 -- Portada / Artwork del Modelo (`cover.webp`)**:
-  - [x] Normalizacion a WebP 512x512 via Canvas con recorte centrado.
-  - [x] Dialogo modal de inspeccion en alta definicion y empaquetado en la capa `05_extended_model`.
-- [x] **Fase 15 -- Arquitectura de Inferencia HÃÂ­brida de 3 Niveles y Dirty Tracking**:
-  - [x] Nivel 1: `WebNeuralEngine` con detecciÃÂ³n WebGPU y andamiaje de fallbacks WASM SIMD en cliente.
-  - [x] Nivel 2: `CloudByokClient` con Bring-Your-Own-Key directo a proveedores y claves solo en `localStorage`.
-  - [x] Nivel 3: `BridgeClient` conectado al Companion Bridge local (`http://127.0.0.1:7860`) con descarga en background de modelos neuronales pesados y acceso directo a disco.
-  - [x] Dirty Tracking y Hash Caching con SHA-256 (`HashCache.ts`) para evitar reprocesamientos innecesarios.
+El recuento de suites es una cifra viva y cada sección de oleada guarda el suyo: **71** al cerrar 2E, **72** en 2F, **73** en 2G, **81** en 2K, **89** en 2N y **91** en 2P (todas cifras de entonces, no la vigente); **111** es la cifra viva con las oleadas 2S–2Z y las de suites 3A–3E (111 ficheros `*.test.ts` bajo `tests/`; el `run_all` completo da `Total: 111/111`, exit 0 — últimas pasadas: 269,31 s y 379,35 s según la carga de la máquina, el recuento no varía). Los números entre paréntesis dentro de las secciones históricas describen el estado de ese momento; solo la cifra de este apartado y la del resumen P1 & P2 describen el estado actual.
 
-- [x] **Fase 11 -- Arquitectura AxionikDB, Slugs SemÃÂ¡nticos y BankManager Extendido**:
-  - [x] Repositorio fÃÂ­sico `AxionikDB` con almacenamiento de CÃÂ¡psulas del Tiempo de 5 capas.
-  - [x] Identificadores de modelo por **Slug SemÃÂ¡ntico** (`slugifyModelName`, `createUniqueModelSlug`) liberando el yugo del lÃÂ­mite 0..511.
-  - [x] PestaÃÂ±as duales en `BankDrawer.ts` (`AxionikDB` y `NeuronDB`) con selecciÃÂ³n de ranura y duplicaciÃÂ³n "Guardar como...".
-  - [x] TaxonomÃÂ­a ampliada de 14 categorÃÂ­as acÃÂºsticas con mapeo automÃÂ¡tico retrocompatible a los 10 Parameter Sets oficiales de Hartmann.
-- [x] **Seguridad, Robustez de ImportaciÃÂ³n y EstandarizaciÃÂ³n (`DOCS/SECURITY_STANDARDS.md`)**:
-  - [x] SanitizaciÃÂ³n estricta de metadatos (`escHtml`, `escAttr`) en todos los puntos de inyecciÃÂ³n de nombres (`NeuronDbModal`, `BankDrawer`, `ProcessPanel`, `ZoneInspector`, etc.).
-  - [x] Topes de contenciÃÂ³n anti-bombas y DoS: `MAX_ZIP_ENTRIES` (2000), `MAX_ZIP_ENTRY_BYTES` (100MB), `MAX_ZIP_TOTAL_BYTES` (300MB), `MAX_SF2_PRESETS` (512), `MAX_SF2_SHDRS` (10000), `MAX_SFZ_TEXT_BYTES` (2MB).
-  - [x] CorrecciÃÂ³n de clasificaciÃÂ³n heurÃÂ­stica 14-categorÃÂ­as en `Sf2Parser.ts` para evitar solapes de nombres (e.g. SaxofÃÂ³n BarÃÂ­tono clasificado como viento en lugar de coro).
-  - [x] Suite de pruebas `phase7_import_robustness.test.ts` con runner continuo `run_all.ts` ejecutando 9 suites sin abortar ante primer fallo.
-- [x] **Rendimiento Real y GestiÃÂ³n de Memoria**:
-  - [x] PrevenciÃÂ³n de fugas de `AudioNode` con desconexiÃÂ³n estricta en `source.onended` y `stopAudition()`.
-  - [x] Purgado y recolecciÃÂ³n de basura de buffers de audio huÃÂ©rfanos (`pruneOrphanBuffers()`) tras undo/redo y cambio de sesiÃÂ³n.
-  - [x] OptimizaciÃÂ³n de resÃÂ­ntesis aditiva (`resynthesizeModelToPcm`) mediante cachÃÂ© de tramas y envolvimiento de fase en radianes.
-  - [x] Monitor de cuota de almacenamiento en navegador (`navigator.storage.estimate()`) con aviso al superar el 80%.
-- [x] **Fase 12 Ã¢ÂÂ Procesador por Lotes (`Batch Processor`)**:
-  - [x] Extractor multi-preset de SoundFonts 2 (`Sf2BatchExtractor.ts`) con extracciÃÂ³n desglosada por bancos/presets.
-  - [x] Extractor de carpetas de muestras (`FolderBatchExtractor.ts`) por estructura de directorios y prefijos de instrumento.
-  - [x] InspecciÃÂ³n Preflight obligatoria previa al arranque (`preflight.ts`) con desglose de quÃÂ© va a hacer, cÃÂ³mo lo va a hacer (heredando configuraciÃÂ³n activa de IA, DSP clÃÂ¡sico/mejorado y modo de trabajo) y quÃÂ© ficheros se procesarÃÂ¡n.
-  - [x] Cola secuencial asÃÂ­ncrona (`BatchQueue.ts`) tolerante a fallos (errores individuales no abortan el lote), con controles de inicio, pausa, reanudaciÃÂ³n y cancelaciÃÂ³n.
-  - [x] Destino dual: ExportaciÃÂ³n a paquete maestro PKZIP o sincronizaciÃÂ³n directa con `AxionikDB` vÃÂ­a Companion Bridge.
-  - [x] Interfaz de usuario (`BatchProcessorModal.ts`), botÃÂ³n en Navbar y atajo de teclado `Ctrl+Shift+B`.
-  - [x] Suite de pruebas automatizadas `phase12_batch.test.ts` con 11/11 suites pasando en el runner continuo `run_all.ts`.
-
-- [x] **Fase 16 Ã¢ÂÂ Utilidad Universal de ExportaciÃÂ³n Multi-Formato Raw (`RawSamplerExporter.ts`)**:
-  - [x] ExportaciÃÂ³n pura de muestras y mapeos intactos (`01_raw_source`) sin resÃÂ­ntesis Scape/Sphere.
-  - [x] 7 formatos: SoundFont 2 (`.sf2` RIFF sfbk binario), SFZ Format (`.sfz.zip`), Decent Sampler (`.dspreset.zip`), Bitwig Studio Multisample (`.multisample`), Kontakt (`.nki.zip`), HALion (`.vstpreset.zip`), y Linear Sample Chains con RIFF `cue ` markers (`.wav`).
-  - [x] Compuerta de Preflight interactiva (`rawSamplerPreflight.ts`) con clamps automÃÂ¡ticos (16-bit PCM en SF2, ADSR, loops) y modal dedicado (`RawSamplerExportModal.ts` con atajo `Ctrl+Shift+E`).
-- [x] **Fase 17 Ã¢ÂÂ EvoluciÃÂ³n Conjunta con ABDAxionikVS (Metadatos Ricos y Doble Nomenclatura)**:
-  - [x] Doble denominaciÃÂ³n bidireccional no destructiva: `modelName` (11 caracteres clÃÂ¡sicos) vs `expandedName` (ilimitado moderno).
-  - [x] Metadatos ricos de procedencia, licencia, autorÃÂ­a y tags libres (`customAttributes`).
-  - [x] ReubicaciÃÂ³n UX de ediciÃÂ³n completa a la pestaÃÂ±a *Metadata & Tags* de `ModelConfigModal.ts` con visor compacto en `ProcessPanel.ts`.
-- [x] **Fase 18 Ã¢ÂÂ Troceador de Audio Interactivo (Audio Chopper / AutoSlicer Core)**:
-  - [x] Algoritmos SuperFlux (transitorios) y OpenVPI Silence Valley (vocal/frases) con trimming de silencio dinÃÂ¡mico.
-  - [x] ManipulaciÃÂ³n interactiva en forma de onda, lupa de ajuste fino de cortes (ÃÂ±256 samples), micro-nudge (ÃÂ±1 sample) y snap a cruce por cero (0-X).
-  - [x] InserciÃÂ³n de cortes manuales, menÃÂº contextual de borrado y silenciamiento/muteo individual de rebanadas con preservaciÃÂ³n ante cambios de sensibilidad.
-  - [x] Mapeo automÃÂ¡tico a GM Drum Map (C1..B2) y Modo CromÃÂ¡tico equidistante continuo 0..127 sin huecos.
-  - [x] Parser recursivo IFF para archivos ReCycle 2.0 y 1.x (`.rx2`, `.rex`, `.rcy`), pistas CUE/Audacity y bloques WAV `cue `/`smpl`.
-  - [x] Generador de patrones Standard MIDI (`.mid` Type 0) con timing original y botÃÂ³n arrastrable al DAW.
-- [x] **Fase 18.8 - Universal Smart Import (Multi-Format Sampler Import + Preflight)**:
-  - [x] Parsers nativos: Decent Sampler (`.dspreset`), Kontakt XML (`.nki` sin encriptar + deteccion de NI encriptado), HALion (`.vstpreset`), Bitwig (`.multisample`), Sample Chains (audio lineal con grid slicing).
-  - [x] Dispatcher universal `parseUniversalSampler()` con auto-deteccion por cabecera binaria y extension.
-  - [x] Motor Preflight (`importPreflight.ts`): huecos de teclado, solapamientos, capas de velocidad incompatibles, audio faltante; adaptaciones automaticas.
-  - [x] Modal UI `UniversalImportModal.ts` con zona drag-drop, vista Preflight interactiva y checkboxes de adaptacion.
-  - [x] Menu File reorganizado: `Universal Smart Import (Ctrl+I)` entrada principal; opciones individuales en submenu `Advanced Import`. Entrada duplicada en Edit.
-  - [x] Suite de tests `phase18_universal_import.test.ts` (8/8 PASS).
-- [x] **Fase 20 Ã¢ÂÂ AutocarÃÂ¡tula Asistida por IA (Model Cover Artwork Generator)**:
-  - [x] GeneraciÃÂ³n de carÃÂ¡tulas cuadradas 512ÃÂ512 en formato WebP con 6 estilos artÃÂ­sticos pre-diseÃÂ±ados.
-  - [x] 3 vÃÂ­as de generaciÃÂ³n: Procedural Espectral (100% offline y gratis), Companion Bridge local (FastAPI 7860), y Cloud BYOK para 9 proveedores (Gemini, DALL-E 3, Claude, OpenRouter, DeepSeek, Groq, Mistral, HuggingFace FLUX, Replicate).
-  - [x] ExtracciÃÂ³n semÃÂ¡ntica de motivos acÃÂºsticos instrumentales (`extractAcousticInstrumentMotif`) a partir de nombres de modelo y muestras.
-  - [x] IntegraciÃÂ³n en `ProcessConfig.coverArtwork` y empaquetado en la capa `05_extended_model/cover.webp` de la CÃÂ¡psula del Tiempo.
-- [x] **Fase 21 Ã¢ÂÂ DiagnÃÂ³stico de Salud del Sistema y Onboarding (`ConfigHealthModal.ts`)**:
-  - [x] ComprobaciÃÂ³n automÃÂ¡tica de entorno en arranque: librerÃÂ­as locales (NeuronDB/AxionikDB), Companion Bridge local (7860) y claves BYOK.
-  - [x] DistinciÃÂ³n visual entre elementos obligatorios y opcionales con enlaces directos para resolver cada uno.
-  - [x] Indicador de salud dinamico en barra de navegacion y compuertas de seguridad (`isFeatureGated`).
-- [x] **Fase 26 - Descompresion de Audio REX2 (.rx2) Dual (TypeScript Puro + Companion Bridge)**:
-  - [x] Motor nativo en TypeScript puro (`src/core/dsp/DwopDecompressor.ts`): descompresor DWOP adaptativo de 5 estados 100% en el navegador del cliente (cero backend, cero latencia de red, listo para Vercel).
-  - [x] Implementacion en Python (`bridge/dwop_decompress.py`) y endpoint `POST /api/decode-rx2` en el Companion Bridge como motor opcional de respaldo. (`bridge/dwop_decompress.py`) del descompresor del flujo de audio DWOP con predictor adaptativo de 5 estados (mono y estereo).
-  - [x] Endpoint `POST /api/decode-rx2` en el Companion Bridge (puerto 7860) con respuesta JSON que incluye buffer PCM WAV limpio en Base64, metadatos y frames decodificados.
-  - [x] Anuncio de capacidad 'decode-rx2' en el endpoint `/api/health`.
-  - [x] Metodo `decodeRx2Audio(rx2Buffer, filename)` en `BridgeClient.ts` con conversion binaria Base64 automatica.
-  - [x] Integracion en `AudioChopperModal.ts`: decodificacion automatica transparente de archivos `.rx2`, `.rex` y `.rcy` abriendo el audio real con sus cortes originales.
-  - [x] Asistente de Emparejamiento REX2 (`showRx2PairingAssistantModal`): ventana interactiva en modo desconectado con 3 opciones (emparejar con WAV/AIFF existente, reintentar conexion con el bridge, o previsualizacion con impulsos acusticos sinteticos).
-  - [x] Integracion en Universal Smart Import (`rawSamplerParsers.ts` y `UniversalImportModal.ts`) con generacion de regiones cortadas y preflight adaptativo.
-  - [x] Suite de pruebas automatizadas `tests/phase26_rex2_decode.test.ts` anadida al runner unificado (17/17 suites PASS).
-- [x] **Fase 27 - Ampliacion de Proveedores BYOK (Claude, OpenRouter, ChatGPT) y Estandarizacion UI en Pills**:
-  - [x] Conectores directos de texto y razonamiento en `CloudByokClient`:
-    - Anthropic Claude (`v1/messages` con `claude-3-5-haiku-20241022`, headers `dangerously-allow-browser: true`).
-    - OpenRouter (gateway multi-modelo OpenAI-compatible con atribucion de cabeceras).
-    - OpenAI ChatGPT (`v1/chat/completions` con `gpt-4o-mini`).
-    - Gemini (`generateContent`), Groq LPU, DeepSeek (`deepseek-chat`) y Mistral AI.
-  - [x] Metodos de dominio acustico de alto nivel:
-    - `generateAcousticTimbreDescription(...)` para analisis timbrico y descriptores sonoros de presets.
-    - `generatePresetTagsAndNotes(...)` para etiquetado semantico.
-    - `enhancePromptWithByokLlm(...)` para enriquecimiento de prompts de artwork con metaforas sensoriales.
-  - [x] Estandarizacion visual en Pills:
-    - Selector de proveedores en `SettingsModal.ts` redisenado con chips/pills interactivas, badges de especialidad (`AudioSR GPU`, `Serverless`, `Multimodal`, `GPT-4o & DALL-E`, `Sonnet & Haiku`, `Multi-Model`, etc.) y estado seleccionado coherente con los tokens del sistema.
-    - Boton rapido de enriquecimiento con LLM (`#btn-enhance-prompt-llm`) en `AiCoverGeneratorModal.ts`.
-  - [x] Catalogo modular del Companion Bridge:
-    - Actualizacion de `MODEL_REGISTRY` en `bridge/server.py` y `BridgeModelInfo` en `BridgeClient.ts` conforme a `MODULAR_PACKAGES_STANDARD.md` con campos `package` (`@abdsynths/*`), `category`, `runtime`, `min_vram_mb` y version de estandar modular `1.0.0` en `/api/models`.
-  - [x] Suite de pruebas automatizadas `tests/phase27_byok_text.test.ts` (6/6 verificaciones) anadida al runner unificado (18/18 suites PASS).
-- [x] **Fase 24 — Segmentacion y Corte Semantico de Audio con IA (AI Semantic Slicing & Stem Separation)**:
-  - [x] Alineacion fonetica vocal con Whisper-tiny: endpoint `POST /api/align-phonemes` en `bridge/server.py`, cliente `bridgeClient.alignPhonemes()` y deteccion de limites foneticos/silabicos.
-  - [x] Separacion de stems previa al corte con Demucs: endpoint `POST /api/separate-stems` en `bridge/server.py`, cliente `bridgeClient.separateStems()` para aislar voz, base ritmica, bajo e instrumental con fallback DSP Mid/Side de alta fidelidad.
-  - [x] Integracion en `AudioSlicerEngine.ts`: mapeo fonetico `buildSlicesFromPhoneticWords` y soporte de `phoneticWords` en `sliceAudioBuffer`.
-  - [x] Interfaz interactiva en `AudioChopperModal.ts`: botones de pildora `#btn-chopper-whisper-align` y `#btn-chopper-demucs-split`, con dialogo interactivo de stems y carga inmediata al lienzo de corte.
-  - [x] Politica de gestion de memoria: documentada politica `Single-Active Heavy Model con Auto-Offload` y pipeline `Batch-by-Stage Staging` para salvaguarda de VRAM.
-  - [x] Suite de pruebas automatizadas `tests/phase24_semantic_slicing.test.ts` anadida al runner unificado (19/19 suites PASS).
-
----
-- [x] **Fase 18 & Fase 25 - Procesador por Lotes para AutoSlicer / Audio Chopper (Batch AutoSlicer & Memory Safety)** [COMPLETADA]:
-  - [x] Extraccion masiva de loops en FolderBatchExtractor.ts: nuevo metodo extractFolderLoopsToCandidates() para convertir cada archivo .wav, .aif, .rx2, .rex en un candidato individual de kit cortado con perfiles Drums GM Map, Chromatic, Vocals o Grid.
-  - [x] Integracion en BatchQueue.ts: metodo sliceCandidateAudio() que decodifica audio mono, soporta REX2 nativo (decompressRx2Audio), ejecuta sliceAudioBuffer(), genera muestras WAV de 16-bit por corte, empaqueta zonas mapeadas y genera patron Standard MIDI Type 0 (.mid) adjuntado a cada modelo.
-  - [x] Salvaguarda de Memoria VRAM y Garbage Collection por etapas (Batch-by-Stage): endpoints GET /api/memory/status y POST /api/memory/clear_cache en ridge/server.py, metodos getMemoryStatus() y clearMemoryCache() en BridgeClient.ts, y purga automatica de cache CUDA entre modelos en la cola batch.
-  - [x] Interfaz interactiva en BatchProcessorModal.ts: conmutador de estrategia de ingesta (Multisample vs Batch AutoSlicer), selector de perfil de slicing, checkboxes de exportacion MIDI y purga VRAM, e integracion en tabla Preflight.
-  - [x] Suite de pruebas automatizadas 	ests/phase25_batch_autoslicer.test.ts (9/9 verificaciones) anadida al runner unificado (21/21 suites PASS).
-
-
-- [x] **Fase 32 — Paridad Total de Formatos de Sampler (Bloques 1, 2A, 2B, 3 y 4) [COMPLETADA]**:
-  - [x] **Bloque 1**: Ableton .adv, Logic EXS24 .exs, TAL-Sampler .talsmpl, TX16Wx .txprog, Korg Trinity/Triton .kmp/.ksf/.ksc, MMA DLS Level 2 .dls.
-  - [x] **Bloque 2**: Polyend .pti, Waldorf .qpat, Teenage Engineering OP-XY, Elektron Tonverk, Disting EX, Prophet X, Isla S2400, Korg Modern .korgmultisample, Groove Synthesis 3rd Wave, Roland Zen-Core .svz.
-  - [x] **Bloque 3**: Akai S-Series (S1000/S3000/S900/S950), Akai S5000/S6000/Z4/Z8 (.akp), Akai MPC Clásico (MPC60, MPC2000, MPC1000), Kurzweil (K2000/K2500/K2600 .krz), Roland S-5xx/S-7xx, Casio FZ-1, Yamaha YSFC (Motif/Montage), Synclavier II/V/Regen (.synx, .sflc), Fairlight CMI Series IIx/III (.cmi, .vc), IsoFormatIdentifier unificado para imágenes de disco.
-  - [x] **Bloque 4 & MESA**: Akai MESA / MESA II (.s3p), Reason NN-XT (.sxt), FL Studio DirectWave (.dwp), Audiomodern Soundbox (.sbpack, .sbx), Spectrasonics Omnisphere (.zmap), NI Maschine (.mxsnd, .mxgrp, .nicnt), y decodificación de audio ampliada (.mpa, .mp4, .ogg, .flac, .caf, .opus, .m4a).
-  - [x] 31 suites de pruebas ejecutadas con éxito continuo (100% pass rate).
-
-## 5. Que FALTA por hacer (Siguientes Fases y Tareas Pendientes)
-
-### 5.2 Formatos de Sampler Avanzados y Compatibilidad Kontakt / Decent Sampler
-2. **Fase 28 — Estudio en Profundidad de Decent Sampler y Compatibilidad de Librerias Kontakt (Encriptadas vs Sin Encriptar)**:
-   - **Paridad integral con `.dspreset`**: Round-Robin multinivel (`seqMode="round_robin"|"random"`), Release Triggers con `pitchKeyTrack="0"`, `releaseDecay`, controles UI, filtros y efectos.
-   - **Kontakt sin encriptar**: parser binario legado (v1..v4) y descompresion de audio `.ncw` a WAV PCM.
-   - **Kontakt encriptado**: deteccion temprana en Preflight de contenedores monoliticos cifrados por DRM de Native Instruments con diagnostico explicativo y vias de conversion.
-3. **Fase 22 — Suite de Funcionalidades Avanzadas de Sampler Profesional (Estandar Kontakt / HALion / Falcon)**:
-   - Round-Robin (alternancia de muestras para evitar efecto ametralladora).
-   - Release Triggers / Key-Off (muestras disparadas al soltar tecla: apagadores, ruidos de traste).
-   - Auto-Mapping por expresiones regulares en nombres de fichero (ej. `Violin_C3_mf_rr1.wav`).
-   - Matriz de Modulacion MIDI (CC1, CC11, Aftertouch).
-   - Soporte de Microtuning / Escalas Scala (`.scl`).
-
-### 5.3 Organizacion, IA Semantica y Sintesis en Tiempo Real
-4. ~~**Fase 23 — Organizacion Jerarquica de Bancos y Sublibrerias de Modelos Extendidos** [COMPLETADA]~~:
-   - Sublibrerias fisicas en disco bajo `/banks/<SublibraryName>/...`.
-   - Asignacion de modelos a subbancos en el dialogo de configuracion y en el Batch Processor.
-   - Regla de seguridad estricta para impedir borrado de sublibrerias que contengan modelos.
-   - Reordenacion manual jerarquica con recalculo dinamico de posiciones.
-   - 15 tests unitarios en `tests/phase23_sublibraries.test.ts` (15/15 PASS).
-   - Conectado en `src/main.ts`: `sublibraries[]`, refresh en `refreshAxionikModels()`, 5 handlers en `BankDrawer`, 2 callbacks en `ModelConfigModal`.
-5. **Fase 29 — Equivalencia Transparente .ZIP como Carpeta e Importacion Inteligente Polimorfica Mixta con Triaje Batch**:
-   - Tratamiento de cualquier archivo `.zip` como carpeta fisica transparente (Virtual Zip Filesystem).
-   - Descubrimiento polimorfico recursivo de colecciones mixtas heterogeneas (SoundFonts, SFZ, Decent Sampler, Kontakt, Bitwig, REX2, Sample Chains, WAVs sueltos).
-   - Compuerta Preflight de triaje interactivo: cuando se detecta mas de un instrumento/formato mixto, avisa al usuario, muestra el desglose y permite seleccionar con checkboxes que procesar por lotes (Batch Processor).
-6. **Fase 11.4 & Fase 19 — Motor de Sintesis en Tiempo Real ABDAxionikVS (C++ / JUCE 9)**:
-   - Motor software de reproduccion en tiempo real en plugin VST3/CLAP/AU.
-   - **Modo Rompler Puro (Fase 19)**: Reproduccion directa de audio PCM de la capa `01_raw_source` (o `03_enhanced_audio` en 24b/96k) sin procesar por Scape/Sphere, con filtros analogicos modelados y capas hibridas Rompler + Resintesis Neuronal.
-   - Resynators con morphing vectorial 2D en joysticks Scape/Sphere.
-   - Modos de salida Surround 4.0 / 5.1.
-7. **Revision final — NeuronDB Bank Browser**:
-   - Revision del panel de navegacion de librerias segun las capturas historicas de localhost:5320 para confirmar si se requieren ajustes o si la UI actual de BankDrawer/BankManager ya lo cubre de forma superior.
-
----
-
-## 6. Convenciones y reglas del proyecto
-
-1. **Toda logica DSP pasa por `CoreService`** -- la UI nunca manipula directamente buffers crudos de audio.
-2. **Zero Emojis estricto** -- Prohibido el uso de emojis tanto en la interfaz grafica como en la documentacion tecnica. Solo iconos SVG vectoriales `currentColor`.
-3. **Tema por defecto**: Hartmann Neuron Claro (`neuron-light`).
-4. **Privacidad BYOK**: Las claves API del usuario se guardan unicamente en el `localStorage` del navegador. Jamas se transmiten a servidores intermediarios propios.
-5. **Colores y tipografia**: Siempre derivados de `@abdsynths/shared/styles/tokens.css` y las paletas tematicas.
-6. **TypeScript strict**: Sin `any`, sin variables no utilizadas (prefijo `_`).
-7. **Vite puerto fijo `8388`** con `strictPort: true`.
-8. **Companion Bridge puerto `7860`** en `127.0.0.1`.
-9. **start.bat** auto-arranca el Bridge en segundo plano si Python esta disponible y limpia procesos huerfanos.
+`tests/run_all.ts` (147 L) no mantiene lista manual ni mecanismo de exclusión: recorre `tests/**` y ejecuta toda suite `*.test.ts` en orden alfabético determinista, así que una suite nueva entra sola. Dos guardas abortan antes de ejecutar nada: (a) un fichero con forma de suite y extensión distinta de `.test.ts` (nunca se ejecutaría) y (b) cero suites descubiertas. El antiguo `EXCLUDED_SUITES` se retiró: con 78 suites nunca tuvo una entrada, así que sus ramas eran código muerto; sacar una suite del runner se resuelve renombrándola/borrándola o condicionándola dentro de la propia suite, no con una lista aparte que puede quedarse obsoleta. El descubrimiento ya destapó un huérfano real: `tests/unifiedSpectralSurface.test.ts` (Fase 38, 9 asserts) existía y pasaba, pero nunca estuvo registrado y llevaba fuera de `verify`.

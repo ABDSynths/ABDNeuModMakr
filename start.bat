@@ -1,5 +1,6 @@
 @echo off
 setlocal
+cd /d "%~dp0"
 REM ============================================================
 REM start.bat — Servidor de desarrollo local para ABDNeuModMakr
 REM (Hartmann Neuron Model Maker Modern Web Edition)
@@ -30,28 +31,50 @@ for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":%BRIDGE_PORT%" ^| findstr "
 )
 
 if "%BRIDGE_RUNNING%"=="0" (
-    where python >nul 2>&1
+    set "PY_CMD="
+    python --version >nul 2>&1
     if %ERRORLEVEL% EQU 0 (
-        echo [INFO] Arrancando Companion Bridge en segundo plano...
-        start "ABD Neural Bridge" /min python bridge\server.py
+        set "PY_CMD=python"
     ) else (
-        echo [WARN] Python no detectado en PATH. Companion Bridge no arrancado.
+        py -3 --version >nul 2>&1
+        if %ERRORLEVEL% EQU 0 (
+            set "PY_CMD=py -3"
+        )
+    )
+    if defined PY_CMD (
+        echo [INFO] Arrancando Companion Bridge en segundo plano ^(%PY_CMD%^)...
+        start "ABD Neural Bridge" /min %PY_CMD% "%~dp0bridge\server.py"
+    ) else (
+        echo [WARN] Python 3 real no detectado ^(se ignora stub Microsoft Store^). Companion Bridge no arrancado.
     )
 )
 
-REM 3. Abrir navegador
-echo [3/4] Abriendo navegador en %URL%...
-start "" "%URL%"
+REM 3. Verificar dependencias Node / Vite locales
+echo [3/4] Verificando instalacion local de Vite / node_modules...
+set "VITE_CMD="
+if exist "%~dp0node_modules\.bin\vite.cmd" (
+    set "VITE_CMD=%~dp0node_modules\.bin\vite.cmd"
+) else if exist "%~dp0..\node_modules\.bin\vite.cmd" (
+    set "VITE_CMD=%~dp0..\node_modules\.bin\vite.cmd"
+)
+if not defined VITE_CMD (
+    echo [ERROR] No se encontro node_modules\.bin\vite.cmd en el proyecto ni en el workspace.
+    echo Ejecuta "npm install" o "pnpm install" antes de lanzar start.bat.
+    pause
+    exit /b 1
+)
 
-REM 4. Iniciar Vite dev server
-echo [4/4] Iniciando Vite Dev Server...
+REM 4. Esperar a que el puerto 8388 responda antes de abrir el navegador e iniciar Vite
+echo [4/4] Esperando al puerto %PORT% para abrir navegador e iniciando Vite Dev Server...
 echo ============================================================
 echo   Web: %URL%
 echo   Bridge: http://127.0.0.1:%BRIDGE_PORT%
 echo   Pulsa Ctrl+C para detener el servidor
 echo ============================================================
 
-call npx -y vite --port %PORT%
+start "" /b powershell -NoProfile -WindowStyle Hidden -Command "for ($i = 0; $i -lt 240; $i++) { try { $c = New-Object System.Net.Sockets.TcpClient('127.0.0.1', %PORT%); $c.Close(); Start-Process '%URL%'; break } catch { Start-Sleep -Milliseconds 250 } }"
+
+call "%VITE_CMD%" --port %PORT%
 if %ERRORLEVEL% NEQ 0 (
     echo.
     echo [ERROR] El servidor se ha detenido o no se pudo iniciar.

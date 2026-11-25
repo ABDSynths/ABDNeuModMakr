@@ -5,7 +5,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="ABDSynths NEURON MODELmaker — Web-based Hartmann Neuron model maker, resynthesis & spectral sound designer" />
-    <meta name="theme-color" content="#0d0f12" />
+    <meta name="theme-color" content="" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -13,6 +13,22 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/favicon.svg" />
     <title>NEURON MODELmaker — ABDSynths</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      html,
+      body {
+        margin: 0;
+        background-color: var(--color-bg-base, hsl(38 14% 85%));
+      }
+      @media (prefers-color-scheme: dark) {
+        html:not([data-theme]),
+        html:not([data-theme]) body {
+          background-color: var(--color-bg-base, hsl(220 18% 7%));
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="app"></div>

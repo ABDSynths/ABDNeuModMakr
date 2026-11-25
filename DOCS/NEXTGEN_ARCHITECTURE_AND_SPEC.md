@@ -100,17 +100,18 @@ Cuando una sesión con regiones extendidas se compila hacia el formato Clásico 
 Para no tener que clasificar nunca los sonidos ni los bancos a mano, el analizador (combinando descriptores acústicos DSP, modelos de clasificación de audio por IA como YAMNet / CLAP / AST en ONNX o Python, y metadatos GM cuando existan) detecta automáticamente tanto la **Familia/Tipo de Instrumento** entre las categorías disponibles del ecosistema (`@abdsynths/shared` `bankCategories`) como el **`Parameter Set (0..9)`**:
 
 1. **Detección del Tipo de Instrumento y Categoría del Banco**:
-  - Clasifica automáticamente el sonido dentro del catálogo canónico del sintetizador y del `BankDrawer`:
-   - **`Strings / Bowed / Solo` (`cat-1`)**: Violín, Cello, Cuerdas orquestales, Synth Strings.
-   - **`Bells / Mallet / World Percussion` (`cat-2`)**: Campanas, Vibráfono, Marimba, Kalimba, Gongs.
-   - **`Bass / Plucked / Guitar` (`cat-3`)**: Bajo eléctrico/acústico, Synth Bass, Guitarra acústica/eléctrica, Arpa, Pizzicato.
-   - **`Pads / Orchestral / Ambient` (`cat-4`)**: Warm Pad, Glass Pad, Lush Strings Pad, Ensemble.
-   - **`Keys / Piano / Organ` (`cat-5`)**: Piano acústico, Rhodes / Wurlitzer / FM E-Piano, Clavinet, Órgano Hammond / Litúrgico.
-   - **`Winds / Brass / Vocal / Choir` (`cat-6`)**: Flauta, Oboe, Clarinete, Saxo, Trompeta, Brass Section, Coros, Voz solista.
-   - **`Textures / Drones / FX` (`cat-7`)**: Drones oscuros, Atmósferas de cine, Sci-Fi FX, Ruido evolutivo.
-   - **`Arp / Loops / Sequenced` (`cat-8`)**: Bucles rítmicos, Arpegios sincronizados, Slicers.
-   - **`Drums / Rhythm / Corpus` (`cat-9`)**: Baterías, Kicks, Snares, Hi-Hats, Percusión seca y efectos de cuerpo acústico.
-   - **`General / Neutral Synth` (`cat-0`)**: Formas de onda puras, Leads genéricos.
+  - Clasifica automáticamente el sonido dentro del catálogo canónico del sintetizador y del `BankDrawer`, usando los **Parameter Sets inmutables 0..9 de Hartmann Neuron** y su multiliteral (`CATEGORY_0_9` en `@abdsynths/shared`):
+   - **`Default Set / Synth & Leads` (`cat-0`)**: Formas de onda puras, Leads genéricos.
+   - **`Stringed / Bowed / Strings & Ensemble` (`cat-1`)**: Violín, Cello, Cuerdas orquestales, Synth Strings.
+   - **`Plucked & Bells / Bells & Mallets` (`cat-2`)**: Campanas, Vibráfono, Marimba, Kalimba, Gongs.
+   - **`Plucked & Picked / Bass & Plucked` (`cat-3`)**: Bajo eléctrico/acústico, Synth Bass, Guitarra acústica/eléctrica, Arpa, Pizzicato.
+   - **`Carpet Shop / Warm Pads & Choirs` (`cat-4`)**: Warm Pad, Glass Pad, Coros, Voz solista, Ensemble.
+   - **`Piano etc. / Keys, Pianos & Organs` (`cat-5`)**: Piano acústico, Rhodes / Wurlitzer / FM E-Piano, Clavinet, Órgano Hammond / Litúrgico.
+   - **`Woodwinds / Winds & Brass` (`cat-6`)**: Flauta, Oboe, Clarinete, Saxo, Trompeta, Brass Section.
+   - **`Extreme Pads / Motion Pads & Atmos` (`cat-7`)**: Pads evolutivos, atmósferas en movimiento, texturas shimmer.
+   - **`Loop Factory / Drums, Perc & Loops` (`cat-8`)**: Baterías, Kicks, Snares, Hi-Hats, percusión, bucles rítmicos, arpegios y slicers.
+   - **`Multipurpose / SFX, Drones & Exp.` (`cat-9`)**: Drones oscuros, FX de cine, Sci-Fi, ruido evolutivo, body shaping.
+  - El eje es ortogonal: `playMode: chromatic | drum_map`. Un kit TR-909 es `drum_map` + `cat-8`; un banco de FX percutivos es `drum_map` + `cat-9`; un loop melódico es `chromatic` + `cat-8`.
 
 2. **Matriz de Descriptores Acústicos para Parameter Set (`0..9`) y Familia**:
 
@@ -118,7 +119,7 @@ Para no tener que clasificar nunca los sonidos ni los bancos a mano, el analizad
 | :--- | :--- | :--- |
 | **Log-Attack Time (LAT) & Attack Slope** | Tiempo desde el inicio hasta el pico de energía ($\log_{10}(t_{\text{peak}} - t_{\text{onset}})$) | Ataques rápidos ($< 20\text{ ms}$): `2 (Plucked & Bells)`, `3 (Plucked & Picked)`, `5 (Piano)` vs. Ataques lentos ($> 120\text{ ms}$): `1 (Bowed)`, `4 (Carpet Shop)`, `7 (Extreme Pads)` |
 | **Coeficiente de Inarmonicidad ($\beta$)** | Estiramiento de parciales superiores $f_n = n f_0 \sqrt{1 + \beta n^2}$ | Alta inarmonicidad/rigidez: `2 (Bells)`, `4 (Glass/Stiffness)`, `5 (Piano)` vs. Armónicos puros ($\beta \approx 0$): `1 (Strings)`, `6 (Woodwinds)` |
-| **Relación Armónico-Ruido (HNR) & ZCR** | Proporción de energía periódica frente a soplido/turbulencia | Ruido de soplido modulado + predominio impar: `6 (Woodwinds)` / Percusión inarmónica: `9 (Drums/Rhythm)` |
+| **Relación Armónico-Ruido (HNR) & ZCR** | Proporción de energía periódica frente a soplido/turbulencia | Ruido de soplido modulado + predominio impar: `6 (Woodwinds)` / Percusión inarmónica: `8 (Loop Factory / Drums)` / Textura de ruido: `9 (Multipurpose / SFX)` |
 | **Flujo Espectral (Spectral Flux) & Modulación** | Variación del espectro frame a frame | Alta evolución tímbrica en sostén: `7 (Extreme Pads / Textures)` vs. Estacionario denso: `4 (Carpet Shop)` |
 | **Densidad de Onsets Temporales** | Número de picos transitorios distintos a lo largo de la muestra | Múltiples ataques rítmicos ($\ge 3$ onsets): `8 (Loop Factory)` |
 | **Balance Cuerpo / Resonancia Acústica** | Energía de formantes graves/medios en decaimiento | `9 (Multipurpose / Body)` y `0 (Default Neutral)` |
@@ -201,8 +202,8 @@ Para evitar el **efecto fotocopia** (degradación acumulativa al reprocesar algo
   - En desarrollo local dentro de `D:\desarrollos\ABDSynths`, trabajamos cómodamente con `ABDShared`.
   - Mediante un script automatizado (`npm run vendor:sync`), sincronizamos una copia local autocontenida dentro del repositorio de `ABDNeuModMakr` para que al hacer `git push` a GitHub, **Vercel** pueda clonar y desplegar la aplicación de forma 100% autónoma sin depender de carpetas externas fuera del repo.
 2. **Arquitectura Híbrida para la IA (Cero coste de servidores)**:
-  - **Frontend estático en Vercel / GitHub**: Ejecuta en el navegador del usuario toda la app, Web Workers DSP, importadores SF2/SFZ, generación a 96 kHz e inferencia ligera con **WebGPU / ONNX Runtime Web**.
-  - **Puente IA Local Opcional (`Local AI Companion` en `http://127.0.0.1:7860`)**: Un ligero servidor local en Python (FastAPI) que el usuario puede arrancar en su PC cuando quiera procesar modelos con AudioSR, Demucs o BigVGAN sobre su propia GPU (CUDA / Apple MPS) sin límites ni costes en la nube. La web (incluso abierta desde Vercel) detecta automáticamente si el puente local está activo.
+  - **Frontend estático en Vercel / GitHub**: Ejecuta en el navegador del usuario toda la app, Web Workers DSP, importadores SF2/SFZ, generación a 96 kHz y análisis acústico determinista en tiempo real.
+  - **Puente IA Local Opcional (`Local AI Companion` en `http://127.0.0.1:7860`)**: Un ligero servidor local en Python (`ThreadingHTTPServer` en `bridge/server.py`) que el usuario puede arrancar en su PC cuando quiera procesar modelos con AudioSR, Demucs o BigVGAN sobre su propia GPU (CUDA / Apple MPS) sin límites ni costes en la nube. La web (incluso abierta desde Vercel) detecta automáticamente si el puente local está activo.
 
 ---
 
@@ -244,20 +245,19 @@ Cuando abordemos la expansión de los *Resynators* en el sintetizador C++ / JUCE
 
 Para conciliar la maxima accesibilidad web sin costes de servidor con la potencia bruta de GPUs locales y modelos de vanguardia:
 
-1. **Nivel 1: Motor Web Integrado (WebGPU + WebAssembly SIMD)**:
-  - Implementado en src/core/ai/WebNeuralEngine.ts.
-  - Se ejecuta 100% en el navegador del usuario. Detecta WebGPU en hardware moderno (ej. Direct3D12/Vulkan) para acelerar inferencia de modelos ONNX ligeros.
-  - En navegadores o maquinas sin WebGPU, conmuta limpiamente a WebAssembly SIMD multihilo y algoritmos DSP analiticos sin bloquear la interfaz.
-  - Cero instalacion, cero coste de servidores y 100% privado/offline.
+1. **Nivel 1: Motor Web Integrado (DSP Acústico Determinista)**:
+  - Implementado en `src/core/ai/WebNeuralEngine.ts`.
+  - Se ejecuta 100% en el navegador del usuario mediante algoritmos DSP deterministas (YIN/MPM, Harmonic Product Spectrum y descriptores espectrales 24-Bark) sin bloquear la interfaz.
+  - Cero instalación, cero coste de servidores y 100% privado/offline.
 
 2. **Nivel 2: Cloud In-Browser BYOK (Bring-Your-Own-Key)**:
-  - Implementado en src/core/ai/CloudByokClient.ts.
-  - Permite al usuario conectar sus propias claves de APIs en la nube (Replicate, Hugging Face Inference API o Google Gemini) para modelos pesados (AudioSR 96k, HTDemucs, MusicGen).
-  - **Garantia de Privacidad Estricta**: La clave API reside unicamente en localStorage del cliente; las peticiones se realizan directamente desde el navegador hacia el endpoint oficial del proveedor sin pasar jamas por ningun servidor intermediario propio.
+  - Implementado en `src/core/ai/CloudByokClient.ts`.
+  - Permite al usuario conectar sus propias claves de APIs en la nube (Replicate, Hugging Face Inference API, Google Gemini, OpenAI, Claude, OpenRouter, DeepSeek, Groq o Mistral) para modelos pesados (AudioSR 96k, HTDemucs, MusicGen, generación de carátulas).
+  - **Garantía de Privacidad Estricta**: La clave API reside únicamente en `localStorage` del cliente; las peticiones se realizan directamente desde el navegador hacia el endpoint oficial del proveedor sin pasar jamás por ningún servidor intermediario propio.
 
 3. **Nivel 3: Companion Bridge Local (Aceleracion GPU Dedicada)**:
-  - Implementado en src/core/ai/AiBridgeClient.ts y ridge/server.py (http://127.0.0.1:7860).
-  - Servidor FastAPI que corre sobre la maquina local con acceso directo a tarjetas graficas dedicadas (NVIDIA RTX series con CUDA o Apple Silicon MPS).
+  - Implementado en src/core/bridge/BridgeClient.ts y bridge/server.py (http://127.0.0.1:7860).
+  - Servidor Python (ThreadingHTTPServer) que corre sobre la maquina local con acceso directo a tarjetas graficas dedicadas (NVIDIA RTX series con CUDA o Apple Silicon MPS).
   - Incluye un gestor asincrono de descarga automatica de modelos (/api/models/download, /api/models/progress) con barras de progreso en la UI para AudioSR, HTDemucs y BasicPitch.
   - Se lanza automaticamente en segundo plano con start.bat.
 
@@ -265,3 +265,14 @@ Para conciliar la maxima accesibilidad web sin costes de servidor con la potenci
   - Implementado en src/core/cache/HashCache.ts.
   - Calcula el hash SHA-256 de los buffers de audio y parametros de procesamiento de cada zona.
   - Si una zona ya fue procesada a 24-bit / 96 kHz o analizada y sus parametros no han variado, omite el reprocesamiento, ahorrando ciclos de CPU/GPU y evitando clics o degradaciones accidentales.
+
+---
+
+## 12. Ecosistema ROMpler de 4 Niveles (`.abdbank` / `.abdpreset`) y Contrato CLI + MCP
+
+Toda exportación de instrumentos o baterías hacia **ABDMCX0X** / **StructuredRompler** desde **ABDNeuModMakr** (WebUI actual, futuro binario CLI `neumod-cli` y futuro servidor MCP `abd-neumod-mcp`) sigue la especificación normativa [`ABD_STRUCTURED_ROMPLER_AND_ABDBANK_SPEC.md`](file:///D:/desarrollos/ABDSynths/ABDShared/Docs/specs/ABD_STRUCTURED_ROMPLER_AND_ABDBANK_SPEC.md):
+
+1. **Separación estricta de 4 niveles**: `Banco (.abdbank, inmutable)` → `Sub-banco opcional (subBank)` → `Preset cromático / DrumKit (lo único seleccionable en pista)` → `Onda PCM inmutable (wavePool[] sin ADSR ni filtro)`.
+2. **Parciales y envolventes explícitos**: Todo generador que emita `tones[]` debe poblar `categoryId (0..9)`, `subBank` (si aplica), `cutoffHz`, `resonance`, `ampEnv4T4L`, `filterEnv4T4L` y `pitchEnv4T4L` (con fallback automático por categoría y loop en el motor C++ si se omiten).
+3. **Presets de Usuario portables (`.abdpreset` v1.1.0)**: Viven fuera del `.abdbank`, con CRUD completo y reasignación cruzada de PCMs (`bankId` → `waveId` → `waveName` → fallback) entre bancos y proyectos diferentes.
+4. **Superficie CLI / MCP unificada**: Expone `abdbank.inspect`, `abdbank.build`, `abdbank.add_presets`, `abdbank.extract_pcm`, `abdpreset.export` y `abdpreset.remap` bajo el esquema [`Contracts/abd_structured_rompler.schema.json`](file:///D:/desarrollos/ABDSynths/ABDShared/Contracts/abd_structured_rompler.schema.json).
