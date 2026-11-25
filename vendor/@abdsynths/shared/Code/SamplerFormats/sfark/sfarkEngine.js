@@ -1,13 +1,11 @@
 import { createRequire } from 'node:module';
 // Node-only: in the browser `node:module` is shimmed to {} and calling
 // createRequire there aborts the whole module graph at import time.
-const isNodeRuntime =
-  typeof process === 'object' && process !== null && typeof process.versions?.node === 'string';
-const require = isNodeRuntime
-  ? createRequire(import.meta.url)
-  : () => {
-      throw new Error('sfArk engine is not available in the browser');
-    };
+// Every `require` below sits in a Node-only branch, so `undefined` is enough.
+const require =
+  typeof globalThis.process?.versions?.node === 'string'
+    ? createRequire(import.meta.url)
+    : undefined;
 export function createSfArkModule(Module = {}) {
 
 
