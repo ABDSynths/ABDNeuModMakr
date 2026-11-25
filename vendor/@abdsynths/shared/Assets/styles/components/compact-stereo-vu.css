@@ -1,0 +1,6 @@
+/**
+ * ABDShared -- compact-stereo-vu.css
+ * Barrel index preserving exact cascade order across compact-stereo-vu partials (< 200 lines each).
+ */
+@import './compact-stereo-vu/meter.css';
+@import './compact-stereo-vu/modal.css';

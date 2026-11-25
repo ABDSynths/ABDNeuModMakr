@@ -140,6 +140,11 @@ export function identifyAkaiDisk(buffer: ArrayBuffer | Uint8Array): AkaiDiskType
   // Reject ZIP files (PK\x03\x04 or PK\x05\x06) immediately
   if (bytes[0] === 0x50 && bytes[1] === 0x4b) return 'none';
 
+  // Reject IFF (FORM), RIFF (RIFF), and E-mu (EMU3) containers immediately
+  if (bytes[0] === 0x46 && bytes[1] === 0x4f && bytes[2] === 0x52 && bytes[3] === 0x4d) return 'none';
+  if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) return 'none';
+  if (bytes[0] === 0x45 && bytes[1] === 0x4d && bytes[2] === 0x55 && bytes[3] === 0x33) return 'none';
+
   // S3000 CD/SCSI magic tag check at offset 17920 (0x4600)
   if (bytes.length >= 17924) {
     const tag = String.fromCharCode(bytes[17920], bytes[17921], bytes[17922], bytes[17923]);
@@ -169,7 +174,7 @@ export function identifyAkaiDisk(buffer: ArrayBuffer | Uint8Array): AkaiDiskType
       }
     }
   }
-  if (s900Score >= 1) {
+  if (s900Score >= 2) {
     return 's900';
   }
 

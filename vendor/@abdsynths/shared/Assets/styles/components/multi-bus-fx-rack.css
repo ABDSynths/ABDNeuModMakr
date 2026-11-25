@@ -1,0 +1,6 @@
+/**
+ * ABDShared -- multi-bus-fx-rack.css
+ * Barrel index preserving exact cascade order across Multi-Bus FX Rack partials (< 200 lines each).
+ */
+@import './multi-bus-fx-rack/shell-lcd.css';
+@import './multi-bus-fx-rack/slots-footer.css';

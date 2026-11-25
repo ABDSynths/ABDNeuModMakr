@@ -1,0 +1,7 @@
+/**
+ * ABDShared -- global-lfo-modal.css
+ * Barrel index preserving exact cascade order across Global LFO modal partials (< 200 lines each).
+ */
+@import './global-lfo-modal/shell.css';
+@import './global-lfo-modal/card-header.css';
+@import './global-lfo-modal/controls-targets.css';

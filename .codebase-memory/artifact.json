@@ -1,11 +1,11 @@
 {
     "schema_version": 2,
-    "commit": "c6d90a1feeaa7559f9b9b95c004123f93e37a974",
-    "indexed_at": "2026-11-12T13:23:36Z",
+    "commit": "2f34789d6d7667c0c7a13049ac7b27e3add1b084",
+    "indexed_at": "2026-11-22T21:41:59Z",
     "project": "D-desarrollos-ABDSynths-ABDNeuModMakr",
-    "nodes": 4111,
-    "edges": 16314,
-    "original_size": 15204352,
-    "compressed_size": 3550584,
+    "nodes": 6445,
+    "edges": 25388,
+    "original_size": 19726336,
+    "compressed_size": 4319995,
     "compression_level": 9
 }
