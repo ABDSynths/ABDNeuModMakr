@@ -6,10 +6,11 @@
 // right-side sliding drawer for Zone Metadata editing.
 // ─────────────────────────────────────────────────────────
 
+import type { CoreLoopToolsBoundary } from '../core/CoreService';
 import type { AcousticClassificationResult, AssetStoreDiagnostics, CommonPlaybackDefaults, ExtendedModelMetadata, ExtendedRegion, MasterWaveConfig, ModelProvenance, SynthArticulationConfig, WorkingMode, KeyMappingMode, Zone, ZoneLoopEditorData } from '../core/types';
 import { Knob } from '@abdsynths/shared/components';
 
-export function getThemeColor(tokenName: string, fallback: string): string {
+export function getThemeColor(tokenName: string, fallback = ''): string {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return fallback;
   }
@@ -127,6 +128,7 @@ export interface ZoneInspectorHandlers {
   /** Tempo / BPM (30..300, por defecto 120) para audición de Resinator v2, REX slices y secuencias cromáticas */
   getAuditionBpm?: () => number;
   onUpdateAuditionBpm?: (bpm: number) => void;
+  computeZoomedWaveformEnvelope?: CoreLoopToolsBoundary['computeZoomedWaveformEnvelope'];
 }
 
 

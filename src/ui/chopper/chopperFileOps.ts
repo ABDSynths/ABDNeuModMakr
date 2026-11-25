@@ -6,10 +6,6 @@
 
 import { extractManifestFromWavBytes } from '../../core/autoSampler/MidiAutoSampleSession.ts';
 import { bridgeClient } from '../../core/bridge/BridgeClient.ts';
-import { buildSlicesFromBoundaries, buildSlicesFromMidiManifest, extractBoundaryFrames, normalizePeakPcm } from '../../core/dsp/AudioSlicerEngine.ts';
-import { decompressRx2AudioCapped, isRx2Buffer } from '../../core/dsp/DwopDecompressor.ts';
-import { parseSliceFileCapped as parseSliceFile } from '../../core/dsp/SliceFileParser.ts';
-import { decodeWav, decodeAiff, transcodeAnyAudioToWavBuffer } from '../../core/dsp/WavDecoder.ts';
 import { bindChopperKeyboard } from '../chopper/a11yKeyboard.ts';
 import type { ChopperContext } from '../chopper/types.ts';
 import { escHtml } from '../escape.ts';
@@ -36,7 +32,7 @@ export function open(ctx: ChopperContext, pcm: Float32Array, sampleRate: number,
 
     if (sliceFrames && sliceFrames.length > 1) {
       ctx.state.manualCutFrames = new Set(sliceFrames.filter((f) => f > 0 && f < ctx.state.pcm.length));
-      ctx.state.currentResult = buildSlicesFromBoundaries(
+      ctx.state.currentResult = ctx.state.context.slicer.buildSlicesFromBoundaries(
         ctx.state.pcm,
         ctx.state.sampleRate,
         sliceFrames,
@@ -78,7 +74,7 @@ export function openWithAudioBuffer(ctx: ChopperContext, arrayBuf: ArrayBuffer, 
       return;
     }
     const isAif = lower.endsWith('.aif') || lower.endsWith('.aiff');
-    const decoded = isAif ? decodeAiff(arrayBuf) : decodeWav(arrayBuf);
+    const decoded = isAif ? ctx.state.context.media.decodeAiff(arrayBuf) : ctx.state.context.media.decodeWav(arrayBuf);
     let mono: Float32Array;
     if (decoded.channels.length === 1) {
       mono = decoded.channels[0];
@@ -94,8 +90,8 @@ export function openWithAudioBuffer(ctx: ChopperContext, arrayBuf: ArrayBuffer, 
       const autoManifest = extractManifestFromWavBytes(arrayBuf);
       if (autoManifest && autoManifest.events.length > 0) {
         open(ctx, mono, decoded.sampleRate, filename);
-        ctx.state.currentResult = buildSlicesFromMidiManifest(mono, decoded.sampleRate, autoManifest);
-        const boundaries = extractBoundaryFrames(ctx.state.currentResult, mono.length);
+        ctx.state.currentResult = ctx.state.context.slicer.buildSlicesFromMidiManifest(mono, decoded.sampleRate, autoManifest);
+        const boundaries = ctx.state.context.slicer.extractBoundaryFrames(ctx.state.currentResult, mono.length);
         ctx.state.manualCutFrames = new Set(boundaries.filter((f) => f > 0 && f < mono.length));
         ctx.state.selectedSliceId = ctx.state.currentResult.slices[0]?.id ?? null;
         ctx.render();
@@ -123,7 +119,7 @@ export async function loadAudioFile(ctx: ChopperContext, file: File): Promise<vo
       // Check if it's a slice marker or CUE/SFZ file (.sfz, .cue, .txt)
       const isSliceFileExt = /\.(sfz|cue|txt)$/i.test(file.name);
       if (isSliceFileExt) {
-        const parsed = parseSliceFile(arrayBuf, file.name, ctx.state.sampleRate);
+        const parsed = ctx.state.context.media.parseSliceFileCapped(arrayBuf, file.name, ctx.state.sampleRate);
         if (parsed && parsed.sliceFrames.length > 0) {
           if (parsed.pcm && parsed.pcm.length > 0) {
             ctx.state.pcm = parsed.pcm;
@@ -148,7 +144,7 @@ export async function loadAudioFile(ctx: ChopperContext, file: File): Promise<vo
             ctx.state.manualCutFrames = new Set(parsed.sliceFrames.filter((f) => f > 0 && f < ctx.state.pcm.length));
             ctx.state.manualSilenceRanges = [];
             ctx.state.manualCutsPolicy = 'prompt';
-            ctx.state.currentResult = buildSlicesFromBoundaries(
+            ctx.state.currentResult = ctx.state.context.slicer.buildSlicesFromBoundaries(
               ctx.state.pcm,
               ctx.state.sampleRate,
               parsed.sliceFrames,
@@ -167,8 +163,8 @@ export async function loadAudioFile(ctx: ChopperContext, file: File): Promise<vo
       }
 
       // Universal Audio Decode (WAV, AIFF/AIFC, FLAC, CAF, MP3, OGG, M4A/AAC, Opus)
-      const wavBuf = await transcodeAnyAudioToWavBuffer(arrayBuf, file.name);
-      const decWav = decodeWav(wavBuf);
+      const wavBuf = await ctx.state.context.media.transcodeAnyAudioToWavBuffer(arrayBuf, file.name);
+      const decWav = ctx.state.context.media.decodeWav(wavBuf);
       ctx.state.pcm = decWav.mono;
       ctx.state.sampleRate = decWav.sampleRate;
       ctx.state.sourceFilename = file.name;
@@ -180,12 +176,12 @@ export async function loadAudioFile(ctx: ChopperContext, file: File): Promise<vo
       ctx.state.context.onRegisterSampleBuffer?.(file.name, wavBuf);
 
       // Check if standard WAV / AIFF contains embedded slice cues
-      const embedded = parseSliceFile(arrayBuf, file.name, ctx.state.sampleRate);
+      const embedded = ctx.state.context.media.parseSliceFileCapped(arrayBuf, file.name, ctx.state.sampleRate);
       if (embedded && embedded.sliceFrames.length > 1) {
         ctx.state.manualCutFrames = new Set(embedded.sliceFrames.filter((f) => f > 0 && f < ctx.state.pcm.length));
         ctx.state.manualSilenceRanges = [];
         ctx.state.manualCutsPolicy = 'prompt';
-        ctx.state.currentResult = buildSlicesFromBoundaries(
+        ctx.state.currentResult = ctx.state.context.slicer.buildSlicesFromBoundaries(
           ctx.state.pcm,
           ctx.state.sampleRate,
           embedded.sliceFrames,
@@ -221,7 +217,7 @@ export async function importSliceMarkersFile(ctx: ChopperContext, file: File): P
     }
     try {
       const arrayBuf = await file.arrayBuffer();
-      const parsed = parseSliceFile(arrayBuf, file.name, ctx.state.sampleRate);
+      const parsed = ctx.state.context.media.parseSliceFileCapped(arrayBuf, file.name, ctx.state.sampleRate);
       if (!parsed || parsed.sliceFrames.length === 0) {
         toast(`Could not find valid slice markers in "${file.name}".`, 'error');
         return;
@@ -230,7 +226,7 @@ export async function importSliceMarkersFile(ctx: ChopperContext, file: File): P
       ctx.state.manualCutFrames = new Set(parsed.sliceFrames.filter((f) => f > 0 && f < ctx.state.pcm.length));
       ctx.state.manualSilenceRanges = [];
       ctx.state.manualCutsPolicy = 'prompt';
-      ctx.state.currentResult = buildSlicesFromBoundaries(
+      ctx.state.currentResult = ctx.state.context.slicer.buildSlicesFromBoundaries(
         ctx.state.pcm,
         ctx.state.sampleRate,
         parsed.sliceFrames,
@@ -286,20 +282,20 @@ export function setWorkingAudio(ctx: ChopperContext, pcm: Float32Array): void {
 
 export function applyNormalize(ctx: ChopperContext, pcm: Float32Array): Float32Array {
     if (!ctx.state.normalizeEnabled || pcm.length === 0) return pcm;
-    return normalizePeakPcm(pcm).pcm;
+    return ctx.state.context.slicer.normalizePeakPcm(pcm).pcm;
   }
 
 export async function _handleRx2Buffer(ctx: ChopperContext, arrayBuf: ArrayBuffer, filename: string, providedSliceFrames?: number[]): Promise<void> {
-    const parsed = parseSliceFile(arrayBuf, filename, ctx.state.sampleRate);
+    const parsed = ctx.state.context.media.parseSliceFileCapped(arrayBuf, filename, ctx.state.sampleRate);
     const sliceFrames =
       providedSliceFrames && providedSliceFrames.length > 0
         ? providedSliceFrames
         : (parsed?.sliceFrames ?? []);
 
     // 1. Direct in-browser client-side TypeScript decompression (100% offline, Vercel-ready)
-    if (isRx2Buffer(arrayBuf)) {
+    if (ctx.state.context.media.isRx2Buffer(arrayBuf)) {
       try {
-        const decompressed = decompressRx2AudioCapped(arrayBuf, filename);
+        const decompressed = ctx.state.context.media.decompressRx2AudioCapped(arrayBuf, filename);
         const wavName = filename.replace(/\.(rx2|rex|rcy)$/i, '.wav');
         ctx.state.context.onRegisterSampleBuffer?.(wavName, decompressed.wavBuffer);
 
@@ -333,7 +329,7 @@ export async function _handleRx2Buffer(ctx: ChopperContext, arrayBuf: ArrayBuffe
         const wavName = filename.replace(/\.(rx2|rex|rcy)$/i, '.wav');
         ctx.state.context.onRegisterSampleBuffer?.(wavName, wavBuffer);
 
-        const decoded = decodeWav(wavBuffer);
+        const decoded = ctx.state.context.media.decodeWav(wavBuffer);
         let mono: Float32Array;
         if (decoded.channels.length === 1) {
           mono = decoded.channels[0];

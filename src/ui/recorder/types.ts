@@ -2,6 +2,7 @@ import type { MidiAutoSampleManifest, MidiCapturedNoteEvent } from '@abdsynths/s
 import type { FinalizedTake } from '@abdsynths/shared/dsp/take/recordingEngine.ts';
 import type { NoiseProfile, PilotNoteRecommendation, SilenceRange } from '@abdsynths/shared/dsp/take/takeDsp.ts';
 import { AudioCaptureService } from '../../core/AudioCaptureService.ts';
+import type { CoreMediaBoundary, CoreTakeDspBoundary } from '../../core/CoreService.ts';
 import type { AiActionContext } from '../../core/ai/aiHonesty.ts';
 import { LiveMidiCaptureTracker, type AutoSamplerConfig, type AutoSamplerProcessedOutput } from '../../core/autoSampler/MidiAutoSampleSession.ts';
 import { WebMidiAutoSamplerService, type MidiPortDescriptor } from '../../core/midi/WebMidiAutoSamplerService.ts';
@@ -10,6 +11,9 @@ import type { FocusTrap } from '../modalFocusTrap.ts';
 import type { ConfirmOptions } from '../notify.ts';
 
 export interface AudioRecorderContext {
+  media?: CoreMediaBoundary;
+  /** DSP de tomas detrás de `core.takes` (frontera CoreService, P2.11). */
+  takes?: CoreTakeDspBoundary;
   getAiConfig?: () => AiAssistanceConfig | undefined;
   /**
    * Diálogo de confirmación inyectable (por defecto `confirmDialog`).

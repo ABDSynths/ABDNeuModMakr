@@ -1,0 +1,81 @@
+/* ── 05-drawers / 06-telemetry-audit.css — Telemetry audit summary, status badge and MIDI minimap ── */
+.audit-summary-box {
+  background: var(--color-panel-surface);
+  border: 1px solid var(--color-panel-border-dim);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+}
+
+.audit-status-badge {
+  font-weight: 700;
+  font-size: var(--text-base);
+  margin-bottom: var(--space-3);
+}
+
+.audit-status-badge.is-ok {
+  color: var(--color-success);
+}
+
+.audit-status-badge.has-error {
+  color: var(--color-danger);
+}
+
+.audit-minimap-container {
+  margin-bottom: var(--space-3);
+  background: var(--color-panel-surface-elevated);
+  border: 1px solid var(--color-panel-border-dim);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+}
+
+.minimap-header-label {
+  font-size: var(--text-xs);
+  color: var(--color-text-dim);
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin-bottom: var(--space-2);
+}
+
+.telemetry-minimap {
+  display: flex;
+  height: 14px;
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-panel-border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  box-shadow: var(--shadow-inset-soft);
+}
+
+.minimap-segment {
+  height: 100%;
+  transition: opacity var(--transition-fast);
+}
+
+.minimap-segment.is-ok {
+  background: var(--color-success);
+}
+
+.minimap-segment.is-gap {
+  background: var(--color-danger);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 3px,
+    var(--overlay-stripe-dark) 3px,
+    var(--overlay-stripe-dark) 6px
+  );
+}
+
+.minimap-segment.is-overlap {
+  background: var(--color-warning);
+}
+
+.telemetry-minimap-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--color-text-dim);
+}
+

@@ -1,0 +1,54 @@
+/* 7. Table / List Titles & Hints */
+.nmm-audio-table-title,
+.chopper-table-title,
+.nmm-recorder-takes-head {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+}
+
+.nmm-audio-table-hint,
+.nmm-recorder-takes-hint {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 400;
+  text-transform: none;
+  color: var(--color-text-dim);
+}
+
+/* AutoLoop-Specific Extensions */
+.loop-seam-quality-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  background: var(--color-panel-surface-elevated);
+  border: 1px solid var(--color-panel-border);
+  color: var(--color-text-muted);
+}
+
+.loop-seam-quality-badge strong,
+.chopper-magnifier-title-box strong,
+.sample-tech-spec-box .spec-value.is-highlight {
+  color: var(--color-accent);
+}
+
+.loop-algo-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.loop-algo-group label {
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+

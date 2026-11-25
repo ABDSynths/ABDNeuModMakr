@@ -29,6 +29,7 @@ export async function browseLocalFolder(core: BridgeCore,
     });
     clearTimeout(timer);
     if (!res.ok) {
+      if (res.status === 401) core.notifyUnauthorized?.();
       throw new Error(`HTTP ${res.status}`);
     }
     return (await res.json()) as { status: string; path: string; cancelled: boolean; error?: string };
@@ -55,6 +56,7 @@ export async function scanAxionikDb(core: BridgeCore, libraryPath: string, timeo
     });
     clearTimeout(timer);
     if (!res.ok) {
+      if (res.status === 401) core.notifyUnauthorized?.();
       throw new Error(`HTTP ${res.status}`);
     }
     const data = (await res.json()) as { models?: AxionikDbModelEntry[] };
@@ -97,6 +99,7 @@ export async function saveAxionikModel(core: BridgeCore,
     });
     clearTimeout(timer);
     if (!res.ok) {
+      if (res.status === 401) core.notifyUnauthorized?.();
       const errData = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(errData.error || `HTTP ${res.status}`);
     }
@@ -124,6 +127,7 @@ export async function listSublibraries(core: BridgeCore, libraryPath: string, ti
     });
     clearTimeout(timer);
     if (!res.ok) {
+      if (res.status === 401) core.notifyUnauthorized?.();
       throw new Error(`HTTP ${res.status}`);
     }
     const data = (await res.json()) as { sublibraries?: SublibraryInfo[] };
@@ -166,6 +170,7 @@ export async function createSublibrary(core: BridgeCore,
     });
     clearTimeout(timer);
     if (!res.ok) {
+      if (res.status === 401) core.notifyUnauthorized?.();
       const errData = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(errData.error || `HTTP ${res.status}`);
     }
@@ -204,6 +209,7 @@ export async function deleteSublibrary(core: BridgeCore,
     });
     clearTimeout(timer);
     if (!res.ok) {
+      if (res.status === 401) core.notifyUnauthorized?.();
       const errData = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(errData.error || `HTTP ${res.status}`);
     }
@@ -246,6 +252,7 @@ export async function moveAxionikModel(core: BridgeCore,
     });
     clearTimeout(timer);
     if (!res.ok) {
+      if (res.status === 401) core.notifyUnauthorized?.();
       const errData = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(errData.error || `HTTP ${res.status}`);
     }
@@ -286,6 +293,7 @@ export async function reorderSublibrary(core: BridgeCore,
     });
     clearTimeout(timer);
     if (!res.ok) {
+      if (res.status === 401) core.notifyUnauthorized?.();
       const errData = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(errData.error || `HTTP ${res.status}`);
     }
@@ -328,6 +336,7 @@ export async function duplicateAxionikModel(core: BridgeCore,
     });
     clearTimeout(timer);
     if (!res.ok) {
+      if (res.status === 401) core.notifyUnauthorized?.();
       const errData = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(errData.error || `HTTP ${res.status}`);
     }
@@ -370,6 +379,7 @@ export async function renameAxionikModel(core: BridgeCore,
     });
     clearTimeout(timer);
     if (!res.ok) {
+      if (res.status === 401) core.notifyUnauthorized?.();
       const errData = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(errData.error || `HTTP ${res.status}`);
     }

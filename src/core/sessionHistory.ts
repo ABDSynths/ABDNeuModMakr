@@ -12,6 +12,7 @@ import type {
   ExtendedRegion,
   HistoryState,
   ProcessConfig,
+  SfzIntrospectionReport,
   SynthArticulationConfig,
   Zone,
 } from './types.ts';
@@ -23,6 +24,7 @@ export interface HistoryDocument {
   zones: Zone[];
   extendedRegions?: ExtendedRegion[];
   articulation?: SynthArticulationConfig;
+  sfzIntrospection?: SfzIntrospectionReport;
   detectedInstrumentCategory?: string;
   processConfig: ProcessConfig;
 }
@@ -31,6 +33,18 @@ interface HistoryEntry extends HistoryDocument {
   label: string;
   coalesceKey?: string;
   timestampMs: number;
+}
+
+function cloneHistoryDoc(doc: HistoryDocument): HistoryDocument {
+  return {
+    sessionName: doc.sessionName,
+    zones: structuredClone(doc.zones),
+    extendedRegions: doc.extendedRegions ? structuredClone(doc.extendedRegions) : undefined,
+    articulation: doc.articulation ? structuredClone(doc.articulation) : undefined,
+    sfzIntrospection: doc.sfzIntrospection ? structuredClone(doc.sfzIntrospection) : undefined,
+    detectedInstrumentCategory: doc.detectedInstrumentCategory,
+    processConfig: structuredClone(doc.processConfig),
+  };
 }
 
 export class SessionHistory {
@@ -103,12 +117,7 @@ export class SessionHistory {
     }
     this.undoStack.push({
       label,
-      sessionName: doc.sessionName,
-      zones: structuredClone(doc.zones),
-      extendedRegions: doc.extendedRegions ? structuredClone(doc.extendedRegions) : undefined,
-      articulation: doc.articulation ? structuredClone(doc.articulation) : undefined,
-      detectedInstrumentCategory: doc.detectedInstrumentCategory,
-      processConfig: structuredClone(doc.processConfig),
+      ...cloneHistoryDoc(doc),
       coalesceKey,
       timestampMs: now,
     });
@@ -125,22 +134,12 @@ export class SessionHistory {
     const entry = this.undoStack.pop()!;
     this.redoStack.push({
       label: entry.label,
-      sessionName: current.sessionName,
-      zones: structuredClone(current.zones),
-      extendedRegions: current.extendedRegions ? structuredClone(current.extendedRegions) : undefined,
-      articulation: current.articulation ? structuredClone(current.articulation) : undefined,
-      detectedInstrumentCategory: current.detectedInstrumentCategory,
-      processConfig: structuredClone(current.processConfig),
+      ...cloneHistoryDoc(current),
       timestampMs: Date.now(),
     });
     return {
       label: entry.label,
-      sessionName: entry.sessionName,
-      zones: structuredClone(entry.zones),
-      extendedRegions: entry.extendedRegions ? structuredClone(entry.extendedRegions) : undefined,
-      articulation: entry.articulation ? structuredClone(entry.articulation) : undefined,
-      detectedInstrumentCategory: entry.detectedInstrumentCategory,
-      processConfig: structuredClone(entry.processConfig),
+      ...cloneHistoryDoc(entry),
     };
   }
 
@@ -150,22 +149,12 @@ export class SessionHistory {
     const entry = this.redoStack.pop()!;
     this.undoStack.push({
       label: entry.label,
-      sessionName: current.sessionName,
-      zones: structuredClone(current.zones),
-      extendedRegions: current.extendedRegions ? structuredClone(current.extendedRegions) : undefined,
-      articulation: current.articulation ? structuredClone(current.articulation) : undefined,
-      detectedInstrumentCategory: current.detectedInstrumentCategory,
-      processConfig: structuredClone(current.processConfig),
+      ...cloneHistoryDoc(current),
       timestampMs: Date.now(),
     });
     return {
       label: entry.label,
-      sessionName: entry.sessionName,
-      zones: structuredClone(entry.zones),
-      extendedRegions: entry.extendedRegions ? structuredClone(entry.extendedRegions) : undefined,
-      articulation: entry.articulation ? structuredClone(entry.articulation) : undefined,
-      detectedInstrumentCategory: entry.detectedInstrumentCategory,
-      processConfig: structuredClone(entry.processConfig),
+      ...cloneHistoryDoc(entry),
     };
   }
 }

@@ -1,12 +1,9 @@
 import type { ChopperContext } from './types.ts';
-import { extractBoundaryFrames, deleteSlice } from '../../core/dsp/AudioSlicerEngine.ts';
 import { toast, confirmDialog } from '../notify.ts';
 import { clamp } from '../../core/dsp/DspMath.ts';
 import { downloadBlob } from '../download.ts';
-import { reduceNoiseWithProfile } from '../../../vendor/@abdsynths/shared/Code/DspCore/TakeDsp/index.ts';
 import { bridgeClient } from '../../core/bridge/BridgeClient.ts';
 import { resolveAiActionDeclaration } from '../../core/ai/aiHonesty.ts';
-import { encodePcm16Wav, decodeWav } from '../../core/dsp/WavDecoder.ts';
 
 export function bindChopperActionEvents(ui: ChopperContext): void {
   if (!ui.state.backdropEl) return;
@@ -43,7 +40,7 @@ export function bindChopperActionEvents(ui: ChopperContext): void {
 
   ui.state.backdropEl.querySelector('#btn-mag-del-boundary')?.addEventListener('click', () => {
     if (ui.state.currentResult) {
-      const boundaries = extractBoundaryFrames(ui.state.currentResult, ui.state.pcm.length);
+      const boundaries = ui.state.context.slicer.extractBoundaryFrames(ui.state.currentResult, ui.state.pcm.length);
       if (boundaries.length <= 2) return;
       const bIdx = clamp(ui.state.activeBoundaryIndex, 1, boundaries.length - 2);
       const bFrame = boundaries[bIdx];
@@ -52,7 +49,7 @@ export function bindChopperActionEvents(ui: ChopperContext): void {
       // Find slice starting at this boundary and delete it
       const slice = ui.state.currentResult.slices[bIdx];
       if (slice) {
-        ui.state.currentResult = deleteSlice(ui.state.currentResult, ui.state.pcm, ui.state.sampleRate, slice.id, ui.state.options);
+        ui.state.currentResult = ui.state.context.slicer.deleteSlice(ui.state.currentResult, ui.state.pcm, ui.state.sampleRate, slice.id, ui.state.options);
         ui.state.activeBoundaryIndex = Math.max(1, bIdx - 1);
         ui.render();
         toast(`Removed cut boundary #${bIdx}.`, 'info');
@@ -112,7 +109,7 @@ export function bindChopperActionEvents(ui: ChopperContext): void {
         hum50HzDb: -80,
         hum60HzDb: -80,
       };
-      const cleaned = reduceNoiseWithProfile(ui.state.pcm, ui.state.sampleRate, profile, {
+      const cleaned = ui.state.context.takes.reduceNoiseWithProfile(ui.state.pcm, ui.state.sampleRate, profile, {
         reductionDb: 15,
         removeHum: true,
       });
@@ -145,7 +142,7 @@ export function bindChopperActionEvents(ui: ChopperContext): void {
         hum50HzDb: -80,
         hum60HzDb: -80,
       };
-      ui.state.pcm = reduceNoiseWithProfile(ui.state.pcm, ui.state.sampleRate, profile, {
+      ui.state.pcm = ui.state.context.takes.reduceNoiseWithProfile(ui.state.pcm, ui.state.sampleRate, profile, {
         reductionDb: 15,
         removeHum: true,
       });
@@ -156,14 +153,14 @@ export function bindChopperActionEvents(ui: ChopperContext): void {
     }
 
     try {
-      const wavBytes = encodePcm16Wav(ui.state.pcm, ui.state.sampleRate);
+      const wavBytes = ui.state.context.media.encodePcm16Wav(ui.state.pcm, ui.state.sampleRate);
       toast('Sending audio to AI Bridge with noise profile removal...', 'info');
       const enhancedBytes = await bridgeClient.enhanceAudio(wavBytes, {
         targetSampleRate: 96000,
         capabilities: ['resample-96k', 'harmonic-bwe', 'spectral-denoise'],
         noiseProfile: ui.state.capturedNoiseProfile || undefined,
       });
-      const decoded = decodeWav(
+      const decoded = ui.state.context.media.decodeWav(
         enhancedBytes.buffer.slice(
           enhancedBytes.byteOffset,
           enhancedBytes.byteOffset + enhancedBytes.byteLength

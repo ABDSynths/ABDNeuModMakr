@@ -1,0 +1,65 @@
+/* ── 18-modal-recorder / 02-lcd-meters-transport ─────────────────────────
+   LCD readout, meters and transport. Importado por 18-modal-recorder.css en orden de cascada.
+   ───────────────────────────────────────────────────────── */
+.nmm-recorder-lcdrow,
+.nmm-recorder-takes-head-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.nmm-recorder-lcd {
+  min-width: 128px;
+  background: var(--color-lcd-bg);
+  border: 1px solid var(--color-lcd-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-1) var(--space-3);
+  text-align: center;
+}
+
+.nmm-recorder-lcd span {
+  font-family: var(--font-lcd);
+  font-size: var(--text-2xl);
+  color: var(--color-lcd-text);
+  letter-spacing: 0.04em;
+}
+
+.nmm-recorder-meters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 180px;
+}
+
+.nmm-recorder-meter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.nmm-recorder-meter-track {
+  flex: 1;
+  height: var(--space-2);
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-panel-border-dim);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.nmm-recorder-meter-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--color-vu-gradient);
+  transition: width var(--transition-fast);
+}
+
+.nmm-recorder-transport {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}

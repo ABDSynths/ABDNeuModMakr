@@ -183,7 +183,7 @@ export class MusicianWizardModal {
   public render(): void {
     if (!this.backdropEl) {
       this.backdropEl = document.createElement('div');
-      this.backdropEl.className = 'nmm-modal-backdrop nmm-batch-backdrop';
+      this.backdropEl.className = 'nmm-modal-backdrop nmm-batch-backdrop nmm-wizard-backdrop';
       this.backdropEl.addEventListener('mousedown', (e) => {
         if (e.target === this.backdropEl && !this.isBusy && !this.isRecordingInline) {
           this.close();

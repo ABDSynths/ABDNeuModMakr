@@ -1,23 +1,10 @@
 /**
- * AudioCaptureService — adaptador de plataforma (vive en la app, NO en Shared).
- * ============================================================================
- * Une `getUserMedia` + AudioWorklet con el núcleo portable `RecordingEngine`
- * (`@abdsynths/shared/dsp/take/recordingEngine.ts`):
- *
- *   micrófono → MediaStreamSource → worklet tap → engine.pushSamples()
- *
- * Todo lo testeable (máquina de estados, takes, WAV, transporte) vive en
- * Shared; aquí solo hay APIs de plataforma: permisos, AudioContext, deviceId
- * y el mapeo `FinalizedTake` → contrato `RecordingTake`.
+ * AudioCaptureService — platform mic adapter (`getUserMedia` + `AudioWorklet` tap -> `RecordingEngine`).
+ * Shares the application `AudioContext` from `audioPreview.ts` and never closes it on capture stop.
  */
-import { RecordingEngine } from '@abdsynths/shared/dsp/take/recordingEngine.ts';
-import type {
-  AudioInputSource,
-  FinalizedTake,
-  RecorderState,
-  TakeDescriptors,
-} from '@abdsynths/shared/dsp/take/recordingEngine.ts';
+import { RecordingEngine, type AudioInputSource, type FinalizedTake, type RecorderState, type TakeDescriptors } from '@abdsynths/shared/dsp/take/recordingEngine.ts';
 import type { RecordingTake } from '@abdsynths/shared/contracts/recordingSession.ts';
+import { getSharedAudioContext } from './audioPreview.ts';
 
 export interface CaptureOpenOptions {
   deviceId?: string;
@@ -61,53 +48,47 @@ async function ensureTapProcessor(ctx: AudioContext): Promise<void> {
   }
 }
 
+interface WorkletResources {
+  stream: MediaStream;
+  ctx: AudioContext;
+  srcNode: MediaStreamAudioSourceNode;
+  tap: AudioWorkletNode;
+  sink: GainNode;
+  onBlock: (channels: Float32Array[]) => void;
+}
+
 class WorkletInputSource implements AudioInputSource {
   readonly sampleRate: number;
   readonly channels: number;
-  private readonly onBlock: (channels: Float32Array[]) => void;
-  private readonly stream: MediaStream;
-  private readonly ctx: AudioContext;
-  private readonly tap: AudioWorkletNode;
-  private readonly sink: GainNode;
+  private readonly res: WorkletResources;
 
-  constructor(
-    stream: MediaStream,
-    ctx: AudioContext,
-    tap: AudioWorkletNode,
-    sink: GainNode,
-    onBlock: (channels: Float32Array[]) => void
-  ) {
-    this.stream = stream;
-    this.ctx = ctx;
-    this.tap = tap;
-    this.sink = sink;
-    this.onBlock = onBlock;
-    this.sampleRate = ctx.sampleRate;
-    this.channels = tap.channelCount;
-    this.tap.port.onmessage = (ev: MessageEvent<Float32Array[][]>) => {
-      for (const block of ev.data) this.onBlock(block);
+  constructor(res: WorkletResources) {
+    this.res = res;
+    this.sampleRate = res.ctx.sampleRate;
+    this.channels = res.tap.channelCount;
+    res.tap.port.onmessage = (ev: MessageEvent<Float32Array[][]>) => {
+      for (const block of ev.data) res.onBlock(block);
     };
   }
 
   async start(): Promise<void> {
-    if (this.ctx.state === 'suspended') await this.ctx.resume();
+    if (this.res.ctx.state === 'suspended') await this.res.ctx.resume();
   }
 
   async stop(): Promise<void> {
-    this.tap.port.onmessage = null;
-    this.tap.disconnect();
-    this.sink.disconnect();
-    for (const track of this.stream.getTracks()) track.stop();
-    await this.ctx.close();
+    this.res.tap.port.onmessage = null;
+    for (const node of [this.res.srcNode, this.res.tap, this.res.sink]) {
+      try { node.disconnect(); } catch { /* ignore */ }
+    }
+    for (const track of this.res.stream.getTracks()) track.stop();
   }
 }
 
 export class AudioCaptureService {
-  // El ciclo de vida lo posee el motor: `engine.close()` → `source.stop()`
-  // cierra tracks + AudioContext. Aquí solo se conserva el engine.
+  // Lifecycle owned by engine; stopping disconnects capture nodes without closing shared AudioContext.
   private engine: RecordingEngine | null = null;
 
-  /** Dispositivos físicos de entrada disponibles (requiere permiso previo en algunos navegadores). */
+  /** Lists physical audio input devices (may require prior mic permission). */
   static async listDevices(): Promise<MediaDeviceInfo[]> {
     if (!navigator.mediaDevices?.enumerateDevices) return [];
     const all = await navigator.mediaDevices.enumerateDevices();
@@ -122,7 +103,7 @@ export class AudioCaptureService {
     return this.engine?.getState() ?? 'idle';
   }
 
-  /** Abre el micro y deja el motor en `monitoring`. Lanza si no hay captura disponible. */
+  /** Opens mic stream on the shared AudioContext and puts engine into `monitoring`. */
   async open(options: CaptureOpenOptions = {}): Promise<RecordingEngine> {
     if (this.engine) return this.engine;
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -136,59 +117,66 @@ export class AudioCaptureService {
         autoGainControl: options.autoGainControl ?? false,
       },
     });
-    const ctx = new AudioContext();
+    const ctx = getSharedAudioContext();
+    if (!ctx) {
+      for (const track of stream.getTracks()) track.stop();
+      throw new Error('AudioCaptureService.open() requires Web Audio AudioContext.');
+    }
+    let srcNode: MediaStreamAudioSourceNode | null = null;
+    let tap: AudioWorkletNode | null = null;
+    let sink: GainNode | null = null;
     try {
       await ensureTapProcessor(ctx);
-      const srcNode = ctx.createMediaStreamSource(stream);
+      srcNode = ctx.createMediaStreamSource(stream);
       const trackSettings = stream.getAudioTracks()[0]?.getSettings();
       const channels = Math.min(2, Math.max(1, trackSettings?.channelCount ?? srcNode.channelCount));
-      const tap = new AudioWorkletNode(ctx, TAP_PROCESSOR_NAME, {
+      tap = new AudioWorkletNode(ctx, TAP_PROCESSOR_NAME, {
         numberOfInputs: 1,
         numberOfOutputs: 1,
         outputChannelCount: [channels],
       });
-      const sink = ctx.createGain();
-      sink.gain.value = 0; // el tap solo observa; el grafo necesita estar "tirado" para procesar.
+      sink = ctx.createGain();
+      sink.gain.value = 0; // Silent sink so AudioWorklet graph pulls audio frames cleanly.
       srcNode.connect(tap).connect(sink).connect(ctx.destination);
 
       let engineRef: RecordingEngine | null = null;
-      const input = new WorkletInputSource(stream, ctx, tap, sink, (block) =>
-        engineRef?.pushSamples(block)
-      );
-      const engine = new RecordingEngine(
-        input,
-        {
-          ...(options.trimSilence !== undefined ? { trimSilence: options.trimSilence } : {}),
-          ...(options.minSilenceMs !== undefined ? { minSilenceMs: options.minSilenceMs } : {}),
-          ...(options.attachNoiseProfile !== undefined
-            ? { attachNoiseProfile: options.attachNoiseProfile }
-            : {}),
-          ...(options.descriptors ? { descriptors: options.descriptors } : {}),
-          autoClassify: options.autoClassify ?? true,
-        }
-      );
+      const input = new WorkletInputSource({
+        stream,
+        ctx,
+        srcNode,
+        tap,
+        sink,
+        onBlock: (block) => engineRef?.pushSamples(block),
+      });
+      const engine = new RecordingEngine(input, {
+        ...(options.trimSilence !== undefined ? { trimSilence: options.trimSilence } : {}),
+        ...(options.minSilenceMs !== undefined ? { minSilenceMs: options.minSilenceMs } : {}),
+        ...(options.attachNoiseProfile !== undefined ? { attachNoiseProfile: options.attachNoiseProfile } : {}),
+        ...(options.descriptors ? { descriptors: options.descriptors } : {}),
+        autoClassify: options.autoClassify ?? true,
+      });
       engineRef = engine;
       this.engine = engine;
       await engine.beginMonitoring();
       return engine;
     } catch (err) {
+      if (tap) tap.port.onmessage = null;
+      for (const node of [srcNode, tap, sink]) {
+        try { node?.disconnect(); } catch { /* ignore */ }
+      }
       for (const track of stream.getTracks()) track.stop();
-      await ctx.close().catch(() => undefined);
       throw err;
     }
   }
 
-  /** Cierra micro + contexto y vuelve a `idle`. */
+  /** Stops capture nodes and mic tracks, returning engine to `idle`. */
   async close(): Promise<void> {
     const engine = this.engine;
     this.engine = null;
     if (engine && engine.getState() !== 'idle') await engine.close();
   }
 
-  /**
-   * Convierte un take finalizado al contrato `RecordingTake` (el motor no
-   * acuña ids: la política id/índice es de la app/sesión).
-   */
+  /** Converts a FinalizedTake into a persisted session RecordingTake. */
   static toRecordingTake(take: FinalizedTake, id: string, index: number): RecordingTake {
     return {
       id,

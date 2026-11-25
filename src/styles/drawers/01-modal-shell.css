@@ -1,0 +1,118 @@
+/* ── 05-drawers / 01-modal-shell.css — Modal shell primitives: hidden helpers, header/body, progress, metrics, banners and logs ── */
+.is-hidden,
+.is-hidden-file {
+  display: none !important;
+}
+
+.drawer-header {
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--color-panel-border);
+}
+
+.drawer-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: 700;
+  font-size: var(--text-base);
+  color: var(--color-accent);
+}
+
+.btn-close-modal,
+.btn-close-drawer {
+  background: transparent;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: var(--space-1);
+}
+
+.modal-body,
+.drawer-body {
+  padding: var(--space-5) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.drawer-body {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.progress-bar-container {
+  height: 8px;
+  background: var(--color-panel-surface);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--color-panel-border);
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: var(--color-accent);
+  transition: width var(--transition-normal);
+}
+
+.progress-metrics-grid,
+.audit-metrics-row {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  gap: var(--space-3);
+}
+
+.metric-card,
+.audit-stat {
+  background: var(--color-panel-surface-elevated);
+  border: 1px solid var(--color-panel-border-dim);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.metric-label,
+.stat-lbl {
+  font-size: var(--text-xs);
+  color: var(--color-text-dim);
+  font-weight: 600;
+}
+
+.metric-value,
+.stat-num {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--color-text-main);
+}
+
+.current-sample-banner {
+  background: var(--color-panel-surface);
+  border-left: 3px solid var(--color-accent);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-md);
+  display: flex;
+  gap: var(--space-2);
+  overflow: hidden;
+}
+
+.modal-console-log,
+.telemetry-log-stream {
+  background: var(--color-bg-base);
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
+  overflow-y: auto;
+  color: var(--color-text-muted);
+}
+
+.modal-console-log {
+  height: 90px;
+}
+
+.telemetry-log-stream {
+  flex: 1;
+}
+

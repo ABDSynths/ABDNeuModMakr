@@ -12,12 +12,14 @@ import type {
 } from '../../core/bridge/BridgeClient';
 import type { WebGpuDeviceStatus } from '../../core/ai/WebNeuralEngine';
 import type { FocusTrap } from '../modalFocusTrap';
+import type { StorageEstimateView } from './modal/storageEstimate.ts';
 
 export interface SettingsModalHandlers {
   onUpdateAiConfig: (config: AiAssistanceConfig) => void;
   onSelectThemeFamily: (family: string) => void;
   onSetThemeMode: (mode: 'light' | 'dark') => void;
   onSetWorkingMode?: (mode: WorkingMode) => void;
+  /** Notificación opcional, sin consumidores: la píldora ES/EN ya llama a `setAppLocale`. */
   onSetLocale?: (locale: AppLocale) => void;
   getCurrentThemeFamily?: () => string;
   getCurrentThemeMode?: () => 'light' | 'dark';
@@ -33,7 +35,7 @@ export type AiSubTab = 'web' | 'cloud' | 'bridge' | 'copilot';
 export interface SettingsModalState {
   backdropEl: HTMLElement | null;
   focusTrap: FocusTrap | null;
-  storageEstimate: { usage: number; quota: number; percent: number } | null;
+  storageEstimate: StorageEstimateView | null;
   currentConfig: AiAssistanceConfig;
   activeMainTab: SettingsMainTab;
   activeAiSubTab: AiSubTab;

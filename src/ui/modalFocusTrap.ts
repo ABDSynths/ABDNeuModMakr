@@ -1,21 +1,16 @@
 // ─────────────────────────────────────────────────────────
 // ABDNeuModMakr — Accessible Modal Keyboard Focus Trap
 // Thin wrapper around the shared overlay focus contract
-// (@abdsynths/shared/components / createOverlayFocus).
-//
-// Keeps the existing FocusTrap { activate, deactivate } surface and the
-// FocusTrapOptions { initialFocusSelector?, onEscape? } contract so the
-// 14 consuming modals do not need to change.
-//
-// Behaviour is intentionally kept close to the previous local trap:
-//   - Escape closes the dialog and preventDefault() is kept so the key is
-//     consumed by the dialog and does not leak to the browser/audio host.
-//   - Tab / Shift+Tab cycles within the modal's reachable controls.
-//   - On open, focus moves to the initial selector (if given) or to the
-//     first reachable control; on close, focus returns to the trigger.
+// (@abdsynths/shared/components / createOverlayFocus) paired
+// with the LIFO Escape overlay stack (overlayStack.ts).
 // ─────────────────────────────────────────────────────────
 
 import { createOverlayFocus, focusableWithin } from '@abdsynths/shared/components';
+import {
+  pushOverlayEscape,
+  removeOverlayEscape,
+  type OverlayStackToken,
+} from './overlayStack.ts';
 
 export interface FocusTrapOptions {
   initialFocusSelector?: string;
@@ -27,6 +22,8 @@ export interface FocusTrap {
   deactivate: () => void;
 }
 
+type ClosableDialogElement = HTMLElement & { close?: () => void };
+
 const dataModalBodySelector = '.nmm-modal-body, .modal-body, [data-modal-body]';
 
 export function createModalFocusTrap(
@@ -34,26 +31,29 @@ export function createModalFocusTrap(
   options?: FocusTrapOptions
 ): FocusTrap {
   let isActive = false;
+  let escapeToken: OverlayStackToken | null = null;
+
+  const invokeEscape = (): void => {
+    const onEscape = options?.onEscape;
+    if (onEscape) {
+      onEscape();
+      return;
+    }
+    if (typeof modalElement.closest === 'function') {
+      const dialog = modalElement.closest<ClosableDialogElement>(
+        '[role="dialog"][aria-modal="true"]'
+      );
+      if (dialog && typeof dialog.close === 'function') {
+        dialog.close();
+      }
+    }
+  };
 
   const overlay = createOverlayFocus({
     root: modalElement,
     body: modalElement.querySelector<HTMLElement>(dataModalBodySelector) ?? modalElement,
     isClosed: () => !isActive,
-    onEscape: () => {
-      const onEscape = options?.onEscape;
-      if (onEscape) {
-        onEscape();
-        return;
-      }
-      // Fallback: close the dialog through the same local contract the modals
-      // already use for Escape-driven closure.
-      if (typeof modalElement.closest === 'function') {
-        const dialog = modalElement.closest<HTMLElement>('[role="dialog"][aria-modal="true"]');
-        if (dialog && typeof (dialog as any).close === 'function') {
-          (dialog as any).close();
-        }
-      }
-    },
+    onEscape: undefined,
   });
 
   return {
@@ -64,6 +64,11 @@ export function createModalFocusTrap(
       overlay.rememberTrigger();
       overlay.releaseInert();
       overlay.attach();
+      escapeToken = pushOverlayEscape({
+        onEscape: invokeEscape,
+        isBlockingModal: true,
+        element: modalElement,
+      });
 
       requestAnimationFrame(() => {
         if (!isActive) return;
@@ -84,6 +89,8 @@ export function createModalFocusTrap(
       if (!isActive) return;
       isActive = false;
 
+      removeOverlayEscape(escapeToken);
+      escapeToken = null;
       overlay.detach();
       overlay.setInert();
       overlay.restoreFocus();
@@ -91,6 +98,4 @@ export function createModalFocusTrap(
   };
 }
 
-// Keep the old selector list available for any local code that inspected it
-// directly (none of the 14 consumers should depend on it, but be safe).
 export { focusableWithin };

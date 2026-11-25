@@ -22,6 +22,8 @@ export interface NoteTargets {
   layer?: ClassicVelocityLayer;
   /** Extended only: every region whose key AND velocity ranges contain the note */
   regionIds: string[];
+  /** Extended only: all triggered regions after layer/crossfade/round-robin resolution */
+  regions?: ExtendedRegion[];
   /** Sample that should sound for this note/velocity (first match) */
   sampleName?: string;
   /** Root key of that sample (for pitch shifting) */
@@ -92,28 +94,60 @@ export function resolveExtendedNoteTargets(
   engine?: SamplerArticulationEngine,
 ): NoteTargets {
   const hits = regions.filter(
-    (r) =>
-      note >= r.lowKey &&
-      note <= r.highKey &&
-      velocity127 >= r.lowVel &&
-      velocity127 <= r.highVel
+    (r) => note >= r.lowKey && note <= r.highKey && velocity127 >= r.lowVel && velocity127 <= r.highVel
   );
-
-  // Separate by trigger mode (attack vs release)
   const triggerMatches = hits.filter((r) => (r.trigger || 'attack') === trigger);
   const activePool = triggerMatches.length > 0 ? triggerMatches : (trigger === 'release' ? [] : hits);
 
-  const selected =
-    engine && activePool.length > 0
-      ? engine.selectRegionForNote(activePool, note, velocity127, trigger)
-      : (activePool.find((r) => r.sampleName) ?? activePool[0]);
+  const randValue = Math.random();
+  const rrGroups = new Map<string, ExtendedRegion[]>();
+  const chosenSet = new Set<ExtendedRegion>();
+
+  for (const r of activePool) {
+    if ((r.seqLength ?? 1) > 1) {
+      const rrKey = `${r.groupId ?? ''}|${r.lowKey}-${r.highKey}|${r.lowVel}-${r.highVel}|${r.seqLength}`;
+      const bucket = rrGroups.get(rrKey);
+      if (bucket) bucket.push(r);
+      else rrGroups.set(rrKey, [r]);
+    } else if (r.loRand !== undefined || r.hiRand !== undefined) {
+      const lo = r.loRand ?? 0;
+      const hi = r.hiRand ?? 1;
+      if (randValue >= lo && (randValue < hi || (hi >= 1 && randValue <= 1))) chosenSet.add(r);
+    } else {
+      chosenSet.add(r);
+    }
+  }
+
+  const chosenSeqByVelAndLen = new Map<string, number>();
+  for (const group of rrGroups.values()) {
+    const first = group[0];
+    const seqKey = `${first.lowVel}|${first.seqLength ?? 1}|${first.playLogic ?? 'round_robin'}`;
+    const lockedSeq = chosenSeqByVelAndLen.get(seqKey);
+    const picked =
+      lockedSeq !== undefined
+        ? (group.find((r) => (r.seqPosition ?? 1) === lockedSeq) ?? group.find((r) => r.sampleName) ?? first)
+        : (engine
+            ? engine.selectRegionForNote(group, note, velocity127, trigger, randValue)
+            : (group.find((r) => r.sampleName) ?? first));
+    if (picked) {
+      if (lockedSeq === undefined) chosenSeqByVelAndLen.set(seqKey, picked.seqPosition ?? 1);
+      chosenSet.add(picked);
+    }
+  }
+
+  let selectedRegions = activePool.filter((r) => chosenSet.has(r));
+  if (selectedRegions.length === 0 && activePool.length > 0) {
+    selectedRegions = [activePool.find((r) => r.sampleName) ?? activePool[0]];
+  }
+  const primary = selectedRegions.find((r) => r.sampleName) ?? selectedRegions[0];
 
   return {
     regionIds: hits.map((r) => r.id),
-    sampleName: selected?.sampleName || undefined,
-    rootKey: selected?.rootKey,
-    region: selected,
-    trigger: selected?.trigger || 'attack',
+    regions: selectedRegions,
+    sampleName: primary?.sampleName || undefined,
+    rootKey: primary?.rootKey,
+    region: primary,
+    trigger: primary?.trigger || 'attack',
   };
 }
 
@@ -128,12 +162,7 @@ export interface RowAuditionSpan {
   highVel: number;
 }
 
-/**
- * Resolves the key/velocity span of the row played with the table ▶ button.
- * Classic: the zone's keys and the velocity layer `auditionRow` plays
- *          (Low Vel, or High Vel when the zone only has a High sample).
- * Extended: the region's own key × velocity rectangle.
- */
+/** Resolves the key/velocity span of the row played with the table ▶ button. */
 export function resolveRowAuditionSpan(
   zones: Zone[],
   regions: ExtendedRegion[],
@@ -158,10 +187,6 @@ export function resolveRowAuditionSpan(
   if (!z) return null;
   const split = Math.max(2, Math.min(127, z.velSplit ?? 64));
   const playsHighOnly = !z.sampleLow && !!z.sampleHigh;
-  const [lowVel, highVel] = playsHighOnly
-    ? [split, 127]
-    : z.sampleHigh
-      ? [1, split - 1]
-      : [1, 127];
+  const [lowVel, highVel] = playsHighOnly ? [split, 127] : z.sampleHigh ? [1, split - 1] : [1, 127];
   return { zoneId: z.id, lowKey: z.lowKey, highKey: z.highKey, rootKey: z.rootKey, lowVel, highVel };
 }

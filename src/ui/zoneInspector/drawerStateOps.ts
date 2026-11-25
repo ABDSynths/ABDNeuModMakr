@@ -6,7 +6,6 @@ import type { InspectorContext } from './types.ts';
 import { midiToNoteName, detuneToString, panToString } from '../ZoneRibbon';
 import { basenameOf } from './zoneTemplates.ts';
 import { formatGmDrumLabel } from '../../core/gmDrumMap';
-import { computeZoomedWaveformEnvelope } from '../../core/dsp/LoopEditorTools';
 
 
 export function syncActiveDom(ui: InspectorContext): void {
@@ -199,12 +198,14 @@ export function drawDrawerPreviewWaveform(ui: InspectorContext): void {
   ctx.save();
   ctx.scale(dpr, dpr);
 
-  const themeBg = getThemeColor('--color-panel-surface', '#151f2e');
-  const themeMuted = getThemeColor('--color-text-muted', '#7e9bb5');
-  const themeAccent = getThemeColor('--color-accent', '#00c3ff');
-  const themeWarning = getThemeColor('--color-warning', '#ffaa00');
-  const themeAccentRgb = getThemeColor('--color-accent-rgb', '0, 195, 255');
+  const themeBg = getThemeColor('--color-panel-surface');
+  const themeMuted = getThemeColor('--color-text-muted');
+  const themeAccent = getThemeColor('--color-accent');
+  const themeWarning = getThemeColor('--color-warning');
+  const themeAccentRgb = getThemeColor('--color-accent-rgb');
   const themeMono = getThemeColor('--font-mono', 'monospace');
+  const accentRgba = (alpha: number): string =>
+    themeAccentRgb ? `rgba(${themeAccentRgb}, ${alpha})` : themeAccent;
 
   // Background
   ctx.fillStyle = themeBg;
@@ -220,7 +221,7 @@ export function drawDrawerPreviewWaveform(ui: InspectorContext): void {
 
   // Grid center line
   const centerY = height * 0.5;
-  ctx.strokeStyle = `rgba(${themeAccentRgb}, 0.15)`;
+  ctx.strokeStyle = accentRgba(0.15);
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(0, centerY);
@@ -231,7 +232,7 @@ export function drawDrawerPreviewWaveform(ui: InspectorContext): void {
   if (d.loopEnd > d.loopStart && d.totalFrames > 0) {
     const loopStartX = (d.loopStart / d.totalFrames) * width;
     const loopEndX = (d.loopEnd / d.totalFrames) * width;
-    ctx.fillStyle = `rgba(${themeAccentRgb}, 0.14)`;
+    ctx.fillStyle = accentRgba(0.14);
     ctx.fillRect(loopStartX, 0, loopEndX - loopStartX, height);
 
     // Loop start line
@@ -253,14 +254,18 @@ export function drawDrawerPreviewWaveform(ui: InspectorContext): void {
 
   // Waveform envelope
   const numPoints = Math.min(width, 400);
-  const env = computeZoomedWaveformEnvelope(d.monoPcm, 0, d.totalFrames, numPoints);
+  const env = ui.state.handlers.computeZoomedWaveformEnvelope?.(d.monoPcm, 0, d.totalFrames, numPoints);
+  if (!env) {
+    ctx.restore();
+    return;
+  }
   const ampScale = height * 0.44;
 
   // Draw gradient waveform bars / fill
   const grad = ctx.createLinearGradient(0, 0, 0, height);
-  grad.addColorStop(0, `rgba(${themeAccentRgb}, 0.45)`);
-  grad.addColorStop(0.5, `rgba(${themeAccentRgb}, 0.8)`);
-  grad.addColorStop(1, `rgba(${themeAccentRgb}, 1)`);
+  grad.addColorStop(0, accentRgba(0.45));
+  grad.addColorStop(0.5, accentRgba(0.8));
+  grad.addColorStop(1, accentRgba(1));
 
   ctx.fillStyle = grad;
   const stepX = width / numPoints;

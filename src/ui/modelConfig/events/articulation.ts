@@ -18,23 +18,32 @@ export function bindArticulationEvents(ctx: ModelConfigEventContext): void {
 
     const selLoop = ctx.element.querySelector<HTMLSelectElement>('#sel-cfg-loop-mode');
     selLoop?.addEventListener('change', () => {
-      cp.loopMode = selLoop.value as any;
-      config.commonPlayback = { ...cp };
-      ctx.handlers.onConfigChange({ ...config });
+      const v = selLoop.value;
+      if (v === 'no_loop' || v === 'loop_continuous' || v === 'ping_pong' || v === 'loop_sustain') {
+        cp.loopMode = v;
+        config.commonPlayback = { ...cp };
+        ctx.handlers.onConfigChange({ ...config });
+      }
     });
 
     const selTrigger = ctx.element.querySelector<HTMLSelectElement>('#sel-cfg-trigger');
     selTrigger?.addEventListener('change', () => {
-      cp.trigger = selTrigger.value as any;
-      config.commonPlayback = { ...cp };
-      ctx.handlers.onConfigChange({ ...config });
+      const v = selTrigger.value;
+      if (v === 'attack' || v === 'release' || v === 'first' || v === 'legato') {
+        cp.trigger = v;
+        config.commonPlayback = { ...cp };
+        ctx.handlers.onConfigChange({ ...config });
+      }
     });
 
     const selFade = ctx.element.querySelector<HTMLSelectElement>('#sel-cfg-fade-curve');
     selFade?.addEventListener('change', () => {
-      cp.fadeCurve = selFade.value as any;
-      config.commonPlayback = { ...cp };
-      ctx.handlers.onConfigChange({ ...config });
+      const v = selFade.value;
+      if (v === 'equal-power' || v === 'linear' || v === 'spectral-morph') {
+        cp.fadeCurve = v;
+        config.commonPlayback = { ...cp };
+        ctx.handlers.onConfigChange({ ...config });
+      }
     });
 
     const inpKeytrack = ctx.element.querySelector<HTMLInputElement>('#inp-cfg-keytrack');

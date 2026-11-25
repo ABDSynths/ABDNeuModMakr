@@ -1,0 +1,179 @@
+/* ── 05-drawers / 03-drawer-tabs.css — Zone drawer tabs, sub-pills, form grids and drawer inputs ── */
+.zone-drawer-body {
+  width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+  container-name: zone-drawer;
+}
+
+.drawer-tab-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: var(--color-panel-surface);
+  border: 1px solid var(--color-panel-border-dim);
+  border-radius: var(--radius-md);
+  padding: 3px;
+  margin: var(--space-2) var(--space-6) 0 var(--space-6);
+  align-self: flex-start;
+}
+
+.drawer-tab-pill {
+  appearance: none;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  padding: var(--space-1) var(--space-4);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.drawer-tab-pill:hover,
+.drawer-subtab-pill:hover {
+  color: var(--color-text-main);
+  background: var(--color-panel-surface-elevated);
+}
+
+.drawer-tab-pill.is-active,
+.drawer-subtab-pill.is-active {
+  background: var(--color-accent-dim);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  box-shadow: var(--shadow-inset-soft);
+}
+
+.drawer-subtab-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: var(--space-1);
+  background: var(--color-panel-surface);
+  border: 1px solid var(--color-panel-border-dim);
+  border-radius: var(--radius-md);
+  padding: 3px;
+  box-sizing: border-box;
+}
+
+.drawer-subtab-pill {
+  appearance: none;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  padding: var(--space-1) var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.drawer-tab-pane,
+.drawer-subtab-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.section-header-row,
+.articulation-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.drawer-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  min-width: 0;
+  align-items: end;
+}
+
+.drawer-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  min-width: 0;
+  align-items: end;
+}
+
+@container zone-drawer (max-width: 500px) {
+  .drawer-grid-4,
+  .drawer-subtab-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container zone-drawer (max-width: 380px) {
+  .drawer-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.drawer-pair-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+  align-items: end;
+}
+
+.drawer-input,
+.drawer-select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  background: var(--color-panel-surface-elevated);
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-main);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  padding: var(--space-1) var(--space-2);
+  height: 30px;
+  outline: none;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.drawer-select {
+  font-family: var(--font-ui);
+  cursor: pointer;
+}
+
+.drawer-input:focus,
+.drawer-select:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent-dim);
+}
+

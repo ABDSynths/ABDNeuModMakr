@@ -1,13 +1,44 @@
 // Fase 3: slicer contracts come straight from the shared SSOT.
+import type { CoreLoopToolsBoundary, CoreMediaBoundary, CoreSlicerBoundary, CoreTakeDspBoundary } from '../../core/CoreService.ts';
+import type { ExtendedRegion, UnifiedSurfaceUiConfig, WorkingMode, Zone } from '../../core/types.ts';
 import type {
   DetectedSlice,
   ManualSilenceRange,
   SlicerOptions,
   SlicerResult,
 } from '@abdsynths/shared/contracts/types/loopSlicer.ts';
-import type { NoiseProfile } from '../../../vendor/@abdsynths/shared/Code/DspCore/TakeDsp/index.ts';
+import type { NoiseProfile } from '@abdsynths/shared/dsp/take/index.ts';
 import type { FocusTrap } from '../modalFocusTrap.ts';
-import type { AudioChopperContext, ContextMenuItem } from '../AudioChopperModal.ts';
+
+/** Contrato del modal publicado a la app: CoreService mas callbacks de sesion. */
+export interface AudioChopperContext {
+  media: CoreMediaBoundary;
+  slicer: CoreSlicerBoundary;
+  loopTools: CoreLoopToolsBoundary;
+  takes: CoreTakeDspBoundary;
+  getCurrentWorkingMode: () => WorkingMode;
+  onInjectClassicZones?: (
+    zones: Zone[],
+    audioSamples: Array<{ name: string; buffer: ArrayBuffer }>
+  ) => void;
+  onInjectExtendedRegions?: (
+    regions: ExtendedRegion[],
+    audioSamples: Array<{ name: string; buffer: ArrayBuffer }>
+  ) => void;
+  onUpdateTempoSync?: (tempoSync: NonNullable<UnifiedSurfaceUiConfig['tempoSync']>) => void;
+  onAuditionPcm?: (pcm: Float32Array, sampleRate: number) => void;
+  onStopAudition?: () => void;
+  onRegisterSampleBuffer?: (name: string, buffer: ArrayBuffer) => void;
+}
+
+export interface ContextMenuItem {
+  label: string;
+  icon?: string;
+  isHeader?: boolean;
+  isDivider?: boolean;
+  isDanger?: boolean;
+  onClick?: () => void;
+}
 
 export interface ChopperState {
   backdropEl: HTMLElement | null;
@@ -41,7 +72,7 @@ export interface ChopperState {
   focusTrap: FocusTrap | null;
   nestedTrap: FocusTrap | null;
   activeConfirmModalEl: HTMLElement | null;
-  _chopperKeyboardHandler?: ((e: Event) => void) | undefined;
+  _chopperKeyboardHandler?: (e: Event) => void;
 }
 
 export interface ChopperContext {
@@ -82,7 +113,7 @@ export interface ChopperContext {
   syncActiveSliceFromBoundary: () => void;
   extractBoundaryFrames: (result: SlicerResult | null, length: number) => number[];
   deleteSlice: (result: SlicerResult, pcm: Float32Array, sampleRate: number, sliceId: string, options: SlicerOptions) => SlicerResult;
-  stopAudition?: () => void;
+  stopAudition: () => void;
   updateMagnifierHeader: () => void;
   closeContextMenu: () => void;
   // Fase 42.5: modulos chopperSessionOps (los invoca chopperFileOps via ctx).

@@ -14,6 +14,7 @@ import {
   type ConfigHealthReport,
 } from '../core/configHealth.ts';
 import { getAppLocale, onAppLocaleChange } from '../core/i18n.ts';
+import { safeStorageGet, safeStorageSet } from '../core/storage/safeStorage.ts';
 import type { SettingsModalTab } from './SettingsModal.ts';
 import { escHtml, escAttr } from './escape.ts';
 import { ICONS } from './icons.ts';
@@ -69,15 +70,10 @@ export class ConfigHealthModal {
       this.backdropEl.addEventListener('click', (e) => {
         if (e.target === this.backdropEl) this.close();
       });
-      window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && this.backdropEl) this.close();
-      });
     }
 
     const showOnBoot =
-      typeof localStorage !== 'undefined'
-        ? localStorage.getItem(STORAGE_KEY_CONFIG_HEALTH_ON_BOOT) !== 'false'
-        : true;
+      safeStorageGet(STORAGE_KEY_CONFIG_HEALTH_ON_BOOT) !== 'false';
 
     const mandatoryItems = this.report.items.filter((i) => i.category === 'mandatory');
     const optionalItems = this.report.items.filter((i) => i.category === 'optional');
@@ -265,9 +261,7 @@ export class ConfigHealthModal {
     // Checkbox for boot diagnostic
     const chkBoot = this.backdropEl.querySelector<HTMLInputElement>('#chk-health-boot');
     chkBoot?.addEventListener('change', () => {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(STORAGE_KEY_CONFIG_HEALTH_ON_BOOT, chkBoot.checked ? 'true' : 'false');
-      }
+      safeStorageSet(STORAGE_KEY_CONFIG_HEALTH_ON_BOOT, chkBoot.checked ? 'true' : 'false');
     });
 
     // Individual configure buttons

@@ -8,6 +8,9 @@
 import {
   bridgeClient,
 } from '../bridge/BridgeClient.ts';
+import {
+  safeStorageGet,
+} from '../storage/safeStorage.ts';
 import type {
   SublibraryInfo,
 } from '../types.ts';
@@ -15,16 +18,17 @@ import type {
   BankService,
 } from '../bankService.ts';
 
+function getConfiguredAxionikDbPath(): string {
+  return safeStorageGet('abd_axionikdb_path')?.trim() || '';
+}
+
 /**
  * Returns all available sub-libraries, including model counts and display ordering.
  */
 export async function listSublibraries(svc: BankService, ): Promise<SublibraryInfo[]> {
-  if (bridgeClient.isConnected()) {
+  const libPath = getConfiguredAxionikDbPath();
+  if (libPath && bridgeClient.isConnected()) {
     try {
-      const libPath =
-        (typeof localStorage !== 'undefined'
-          ? localStorage.getItem('abd_axionikdb_path')
-          : null) || 'd:\\desarrollos\\ABDSynths\\AxionikDB';
       const bridgeSubs = await bridgeClient.listSublibraries(libPath);
       if (bridgeSubs && bridgeSubs.length > 0) return bridgeSubs;
     } catch {
@@ -56,12 +60,9 @@ export async function createSublibrary(svc: BankService, name: string, descripti
     throw new Error('Invalid sub-library name (1-64 characters allowed).');
   }
 
-  if (bridgeClient.isConnected()) {
+  const libPath = getConfiguredAxionikDbPath();
+  if (libPath && bridgeClient.isConnected()) {
     try {
-      const libPath =
-        (typeof localStorage !== 'undefined'
-          ? localStorage.getItem('abd_axionikdb_path')
-          : null) || 'd:\\desarrollos\\ABDSynths\\AxionikDB';
       await bridgeClient.createSublibrary(libPath, cleanName, description, order);
     } catch (err) {
       console.warn('Bridge createSublibrary warning:', err);
@@ -103,11 +104,8 @@ export async function deleteSublibrary(svc: BankService, name: string): Promise<
     );
   }
 
-  if (bridgeClient.isConnected()) {
-    const libPath =
-      (typeof localStorage !== 'undefined'
-        ? localStorage.getItem('abd_axionikdb_path')
-        : null) || 'd:\\desarrollos\\ABDSynths\\AxionikDB';
+  const libPath = getConfiguredAxionikDbPath();
+  if (libPath && bridgeClient.isConnected()) {
     await bridgeClient.deleteSublibrary(libPath, cleanName);
   }
 
@@ -127,12 +125,9 @@ export async function moveModelToSublibrary(svc: BankService, slugOrSlot: string
   const sourceSub = model.sublibrary || 'Default';
   if (sourceSub === targetSub) return;
 
-  if (model.slug && bridgeClient.isConnected()) {
+  const libPath = getConfiguredAxionikDbPath();
+  if (libPath && model.slug && bridgeClient.isConnected()) {
     try {
-      const libPath =
-        (typeof localStorage !== 'undefined'
-          ? localStorage.getItem('abd_axionikdb_path')
-          : null) || 'd:\\desarrollos\\ABDSynths\\AxionikDB';
       await bridgeClient.moveAxionikModel(libPath, model.slug, targetSub, sourceSub);
     } catch (err) {
       console.warn('Bridge moveAxionikModel error:', err);
@@ -164,12 +159,9 @@ export async function reorderModelsInSublibrary(svc: BankService,
     }
   });
 
-  if (slugs.length > 0 && bridgeClient.isConnected()) {
+  const libPath = getConfiguredAxionikDbPath();
+  if (libPath && slugs.length > 0 && bridgeClient.isConnected()) {
     try {
-      const libPath =
-        (typeof localStorage !== 'undefined'
-          ? localStorage.getItem('abd_axionikdb_path')
-          : null) || 'd:\\desarrollos\\ABDSynths\\AxionikDB';
       await bridgeClient.reorderSublibrary(libPath, sub, slugs);
     } catch (err) {
       console.warn('Bridge reorderSublibrary error:', err);

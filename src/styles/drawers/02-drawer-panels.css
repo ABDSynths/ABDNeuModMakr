@@ -1,0 +1,37 @@
+/* ── 05-drawers / 02-drawer-panels.css — Fixed drawer panels and zone metadata widths ── */
+.telemetry-drawer-panel,
+.bank-drawer-panel,
+.zone-metadata-drawer-panel {
+  position: fixed;
+  top: var(--navbar-height);
+  right: 0;
+  bottom: 0;
+  width: min(460px, 94dvw);
+  background: var(--color-panel-bg);
+  border-left: 1px solid var(--color-panel-border-strong);
+  box-shadow: var(--shadow-elevation-3);
+  z-index: var(--z-drawer);
+  display: flex;
+  flex-direction: column;
+  transition: transform var(--transition-normal), width var(--transition-normal);
+}
+
+.zone-metadata-drawer-panel {
+  width: clamp(420px, 48dvw, 50dvw);
+  max-width: 50dvw;
+}
+
+@media (max-width: 960px) {
+  .zone-metadata-drawer-panel {
+    width: min(640px, 95dvw);
+    max-width: 95dvw;
+  }
+}
+
+@media (max-width: 600px) {
+  .zone-metadata-drawer-panel {
+    width: 100dvw;
+    max-width: 100dvw;
+  }
+}
+

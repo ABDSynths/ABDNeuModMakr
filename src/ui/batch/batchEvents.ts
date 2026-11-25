@@ -8,6 +8,7 @@ import { browseFilesystemFolder } from '../folderPicker.ts';
 import { confirmDialog, toast } from '../notify.ts';
 import type { PipelineChecklistSelection, PipelineStepId } from '../../core/types.ts';
 import { bridgeClient } from '../../core/bridge/BridgeClient.ts';
+import { safeStorageSet } from '../../core/storage/safeStorage.ts';
 import type { BatchModalCore } from './batchModalCore.ts';
 import { downloadBlob, handleLoopFiles, ingestBatchFiles, startQueue } from './batchQueueOps.ts';
 
@@ -33,7 +34,10 @@ export function bindEvents(modal: BatchModalCore): void {
 
     const profileSel = modal.backdropEl.querySelector('#sel-batch-slicer-profile') as HTMLSelectElement | null;
     profileSel?.addEventListener('change', () => {
-      modal.activeConfig.slicerProfile = profileSel.value as any;
+      const val = profileSel.value;
+      if (val === 'drums' || val === 'chromatic' || val === 'vocals' || val === 'grid' || val === 'auto') {
+        modal.activeConfig.slicerProfile = val;
+      }
     });
 
     const exportMidiChk = modal.backdropEl.querySelector('#chk-batch-export-midi') as HTMLInputElement | null;
@@ -223,9 +227,7 @@ export function bindEvents(modal: BatchModalCore): void {
       const val = destPathInput.value.trim();
       if (val) {
         modal.activeConfig.axionikDbPath = val;
-        if (typeof localStorage !== 'undefined') {
-          localStorage.setItem('abd_axionikdb_path', val);
-        }
+        safeStorageSet('abd_axionikdb_path', val);
       }
     });
 
@@ -237,9 +239,7 @@ export function bindEvents(modal: BatchModalCore): void {
       if (picked) {
         modal.activeConfig.axionikDbPath = picked;
         if (destPathInput) destPathInput.value = picked;
-        if (typeof localStorage !== 'undefined') {
-          localStorage.setItem('abd_axionikdb_path', picked);
-        }
+        safeStorageSet('abd_axionikdb_path', picked);
         toast(`Carpeta de destino actualizada: ${picked}`, 'info');
       }
     });

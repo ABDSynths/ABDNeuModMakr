@@ -1,5 +1,5 @@
 import type { ImportContext } from '../importHandlers.ts';
-import type { NeuronDbModelEntry } from '../../ui/NeuronDbModal';
+import type { NeuronDbModelEntry } from '../../ui/bank/types.ts';
 import type { TriageExpandedFile } from '../triageGate.ts';
 
 /** Host services the directory import flows need from ImportHandlers. */

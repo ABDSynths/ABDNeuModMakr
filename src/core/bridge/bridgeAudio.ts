@@ -26,6 +26,7 @@ export async function scanLocalFiles(core: BridgeCore, targetPath: string, timeo
     });
     clearTimeout(timer);
     if (!res.ok) {
+      if (res.status === 401) core.notifyUnauthorized?.();
       throw new Error(`Filesystem scan failed (HTTP ${res.status})`);
     }
     return (await res.json()) as BridgeScanResult;
@@ -73,6 +74,7 @@ export async function enhanceAudio(core: BridgeCore,
     clearTimeout(timer);
 
     if (!res.ok) {
+      if (res.status === 401) core.notifyUnauthorized?.();
       const errText = await res.text().catch(() => '');
       throw new Error(`Audio enhancement failed (HTTP ${res.status}): ${errText}`);
     }
@@ -84,6 +86,15 @@ export async function enhanceAudio(core: BridgeCore,
   }
 }
 
+export interface Rx2DecodeInfo {
+  channels: number;
+  sample_rate: number;
+  bit_depth: number;
+  total_frames: number;
+  slices: number[];
+  [key: string]: unknown;
+}
+
 /**
  * Decompresses a Reason Studios / Propellerhead ReCycle 2 (.rx2) audio stream
  * via the Companion Bridge's native DWOP decompressor and returns a pure PCM WAV ArrayBuffer.
@@ -92,7 +103,7 @@ export async function decodeRx2Audio(core: BridgeCore,
   rx2Buffer: ArrayBuffer,
   filename = 'loop.rx2',
   timeoutMs = 15000
-): Promise<{ wavBuffer: ArrayBuffer; info: any; decodedFrames: number }> {
+): Promise<{ wavBuffer: ArrayBuffer; info: Rx2DecodeInfo; decodedFrames: number }> {
   if (!core.isConnected()) {
     throw new Error('Local companion bridge is offline (port 7860). Start bridge/server.py or use the pure-TS DWOP fallback.');
   }
@@ -123,10 +134,15 @@ export async function decodeRx2Audio(core: BridgeCore,
     });
     clearTimeout(timer);
     if (!res.ok) {
+      if (res.status === 401) core.notifyUnauthorized?.();
       const errData = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(errData.error || `HTTP ${res.status} from /api/decode-rx2`);
     }
-    const data = await res.json();
+    const data = (await res.json()) as {
+      wav_base64: string;
+      info: Rx2DecodeInfo;
+      decoded_frames: number;
+    };
     // Decode wav_base64 back to ArrayBuffer
     const wavBinary = atob(data.wav_base64);
     const wavUint8 = new Uint8Array(wavBinary.length);
@@ -187,6 +203,7 @@ export async function separateStems(core: BridgeCore,
     clearTimeout(timer);
 
     if (!res.ok) {
+      if (res.status === 401) core.notifyUnauthorized?.();
       const errData = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(errData.error || `HTTP ${res.status} from /api/separate-stems`);
     }
@@ -262,6 +279,7 @@ export async function alignPhonemes(core: BridgeCore,
     clearTimeout(timer);
 
     if (!res.ok) {
+      if (res.status === 401) core.notifyUnauthorized?.();
       const errData = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(errData.error || `HTTP ${res.status} from /api/align-phonemes`);
     }

@@ -12,23 +12,11 @@
 
 export const EXPECTED_RESYNATOR_ABI = 1;
 
-/**
- * Tamaño de pila con el que se compila el artefacto (`-sSTACK_SIZE=4MB` en
- * `build-resynator-wasm.ps1`). El parser JSON del motor es recursivo y los
- * documentos reales (extensiones avanzadas + superficie + multi-muestra)
- * agotan los 64 KB de pila WASM por defecto: la carga abortaba con
- * `memory access out of bounds`. Con 4 MB cargan y suenan (verificado:
- * documento de 93 KB, peak 0.194). No es un cambio de DSP, es de build.
- */
+/** Pila WASM configurada en build-resynator-wasm.ps1 (`-sSTACK_SIZE=4MB`) para evitar desbordamientos JSON. */
 export const RESYNATOR_WASM_STACK_BYTES = 4 * 1024 * 1024;
 
 export interface ResynatorWasmModule {
-  ccall(
-    name: string,
-    returnType: string | null,
-    argTypes: string[],
-    args: unknown[]
-  ): number | null;
+  ccall(name: string, returnType: string | null, argTypes: string[], args: unknown[]): number | null;
   UTF8ToString(ptr: number): string;
   HEAPF32: Float32Array;
 }
@@ -45,20 +33,40 @@ export function fnv1aHex(bytes: Uint8Array): string {
 
 function wasmUrl(urlOverride?: string): string {
   if (urlOverride) return urlOverride;
-  const base =
-    (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+  const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
   const root = base.endsWith('/') ? base : `${base}/`;
   return `${root}wasm/resynator-v2-abi${EXPECTED_RESYNATOR_ABI}.js`;
 }
 
+async function verifyWasmArtifactUrl(url: string): Promise<void> {
+  if (typeof fetch !== 'function' || url.startsWith('file:')) return;
+  let res = await fetch(url, { method: 'HEAD' });
+  if (res.status === 405) {
+    res = await fetch(url, { method: 'GET' });
+  }
+  if (!res.ok) {
+    throw new Error(
+      `[resynator-wasm] artefacto no encontrado (HTTP ${res.status}) en ${url}. ` +
+        'Reconstruye el artefacto con ABDAxionikVS/tools/resynator-wasm/build-resynator-wasm.bat'
+    );
+  }
+  const ct = (res.headers.get('content-type') || '').toLowerCase();
+  if (ct.includes('text/html')) {
+    throw new Error(
+      `[resynator-wasm] respuesta inválida (${ct}) en ${url}: el servidor devolvió HTML en lugar del módulo JS/WASM.`
+    );
+  }
+}
+
 let cached: Promise<ResynatorWasmModule> | null = null;
 
-/** Carga el motor una sola vez; comprueba la ABI y falla en voz alta si no cuadra. */
+/** Carga el motor una sola vez; comprueba ABI/Content-Type y limpia caché si falla. */
 export function loadResynatorWasm(urlOverride?: string): Promise<ResynatorWasmModule> {
   if (!cached) {
     cached = (async () => {
       const url = wasmUrl(urlOverride);
-      let factory: (() => Promise<ResynatorWasmModule>) | undefined;
+      await verifyWasmArtifactUrl(url);
+      let factory: unknown;
       try {
         factory = (await import(/* @vite-ignore */ url)).default;
       } catch (e) {
@@ -67,7 +75,10 @@ export function loadResynatorWasm(urlOverride?: string): Promise<ResynatorWasmMo
             'Reconstruye el artefacto con ABDAxionikVS/tools/resynator-wasm/build-resynator-wasm.bat'
         );
       }
-      const mod = await factory!();
+      if (typeof factory !== 'function') {
+        throw new Error(`[resynator-wasm] ${url} no exporta una factoría por defecto válida.`);
+      }
+      const mod = await (factory as () => Promise<ResynatorWasmModule>)();
       const abi = mod.ccall('resynAbiVersion', 'number', [], []) as number;
       if (abi !== EXPECTED_RESYNATOR_ABI) {
         throw new Error(
@@ -76,7 +87,10 @@ export function loadResynatorWasm(urlOverride?: string): Promise<ResynatorWasmMo
         );
       }
       return mod;
-    })();
+    })().catch((err) => {
+      cached = null;
+      throw err;
+    });
   }
   return cached;
 }
@@ -91,6 +105,7 @@ export interface ResynatorWasmRenderOptions {
   midiNote?: number;
   velocity01?: number;
   seconds?: number;
+  releaseSeconds?: number;
   sampleRate?: number;
   blockSize?: number;
   urlOverride?: string;
@@ -100,41 +115,27 @@ export function assertJsonDepthWithinCap(jsonText: string, maxDepth = 32): void 
   let depth = 0;
   let inString = false;
   let escaped = false;
-
   for (let i = 0; i < jsonText.length; i++) {
     const ch = jsonText[i];
-
     if (inString) {
-      if (escaped) {
-        escaped = false;
-      } else if (ch === '\\') {
-        escaped = true;
-      } else if (ch === '"') {
-        inString = false;
-      }
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
       continue;
     }
-
     if (ch === '"') {
       inString = true;
     } else if (ch === '{' || ch === '[') {
-      depth++;
-      if (depth > maxDepth) {
+      if (++depth > maxDepth) {
         throw new Error(`[resynator-wasm] JSON nesting depth exceeds cap (${maxDepth})`);
       }
     } else if (ch === '}' || ch === ']') {
-      depth--;
-      if (depth < 0) {
-        throw new Error('[resynator-wasm] Malformed JSON: unbalanced brackets');
-      }
+      if (--depth < 0) throw new Error('[resynator-wasm] Malformed JSON: unbalanced brackets');
     }
   }
 }
 
-/**
- * Render offline con el MOTOR: noteOn → N bloques → noteOff → cola.
- * Devuelve estéreo entrelazado separado en L/R (mismo formato que el preview TS).
- */
+/** Render offline con el MOTOR: noteOn -> hold -> noteOff -> release tail. */
 export async function renderResynatorWasm(
   options: ResynatorWasmRenderOptions
 ): Promise<{ stereoL: Float32Array; stereoR: Float32Array; peak: number }> {
@@ -142,6 +143,7 @@ export async function renderResynatorWasm(
   const midi = options.midiNote ?? 69;
   const vel = options.velocity01 ?? 0.8;
   const seconds = options.seconds ?? 1;
+  const releaseSec = Math.max(0, options.releaseSeconds ?? 0);
   const sampleRate = options.sampleRate ?? 44100;
   const block = options.blockSize ?? 512;
   const mod = await loadResynatorWasm(options.urlOverride);
@@ -153,38 +155,36 @@ export async function renderResynatorWasm(
     throw new Error(`[resynator-wasm] resynCreate falló: ${lastError()}`);
   }
   const utf8ByteLen = new TextEncoder().encode(options.modelJson).byteLength;
-  if (
-    (mod.ccall(
-      'resynLoadModel',
-      'number',
-      ['string', 'number'],
-      [options.modelJson, utf8ByteLen]
-    ) as number) !== 1
-  ) {
+  if ((mod.ccall('resynLoadModel', 'number', ['string', 'number'], [options.modelJson, utf8ByteLen]) as number) !== 1) {
     throw new Error(`[resynator-wasm] el motor rechazó el modelo: ${lastError()}`);
   }
-  mod.ccall('resynNoteOn', null, ['number', 'number'], [midi, vel]);
-  const total = Math.max(1, Math.floor(sampleRate * seconds));
-  const stereoL = new Float32Array(total);
-  const stereoR = new Float32Array(total);
+  const holdFrames = Math.max(1, Math.floor(sampleRate * seconds));
+  const releaseFrames = releaseSec > 0 ? Math.floor(sampleRate * releaseSec) : 0;
+  const stereoL = new Float32Array(holdFrames + releaseFrames);
+  const stereoR = new Float32Array(holdFrames + releaseFrames);
   let peak = 0;
-  for (let done = 0; done < total; done += block) {
-    const n = Math.min(block, total - done);
-    const ptr = mod.ccall('resynRenderBlock', 'number', ['number'], [n]) as number;
-    if (!ptr) throw new Error(`[resynator-wasm] resynRenderBlock devolvió null: ${lastError()}`);
-    const start = ptr / 4;
-    for (let i = 0; i < n; i++) {
-      const l = mod.HEAPF32[start + i * 2];
-      const r = mod.HEAPF32[start + i * 2 + 1];
-      if (!Number.isFinite(l) || !Number.isFinite(r)) {
-        throw new Error('[resynator-wasm] muestra no finita del motor.');
+  const renderSpan = (startOffset: number, frameCount: number): void => {
+    for (let done = 0; done < frameCount; done += block) {
+      const n = Math.min(block, frameCount - done);
+      const ptr = mod.ccall('resynRenderBlock', 'number', ['number'], [n]) as number;
+      if (!ptr) throw new Error(`[resynator-wasm] resynRenderBlock devolvió null: ${lastError()}`);
+      const start = ptr / 4;
+      for (let i = 0; i < n; i++) {
+        const l = mod.HEAPF32[start + i * 2];
+        const r = mod.HEAPF32[start + i * 2 + 1];
+        if (!Number.isFinite(l) || !Number.isFinite(r)) {
+          throw new Error('[resynator-wasm] muestra no finita del motor.');
+        }
+        stereoL[startOffset + done + i] = l;
+        stereoR[startOffset + done + i] = r;
+        const a = Math.abs(l) > Math.abs(r) ? Math.abs(l) : Math.abs(r);
+        if (a > peak) peak = a;
       }
-      stereoL[done + i] = l;
-      stereoR[done + i] = r;
-      const a = Math.abs(l) > Math.abs(r) ? Math.abs(l) : Math.abs(r);
-      if (a > peak) peak = a;
     }
-  }
+  };
+  mod.ccall('resynNoteOn', null, ['number', 'number'], [midi, vel]);
+  renderSpan(0, holdFrames);
   mod.ccall('resynNoteOff', null, ['number'], [midi]);
+  if (releaseFrames > 0) renderSpan(holdFrames, releaseFrames);
   return { stereoL, stereoR, peak };
 }

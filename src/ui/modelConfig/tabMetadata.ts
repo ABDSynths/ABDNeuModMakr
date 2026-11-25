@@ -105,7 +105,7 @@ export function renderMetadataTab(ctx: ModelConfigTabContext, config: ProcessCon
                   <label for="sel-cfg-standard-tag">${isEs ? 'ATRIBUTO DE METADATOS ESTÁNDAR' : 'STANDARD METADATA ATTRIBUTE'}</label>
                   <select id="sel-cfg-standard-tag" class="form-control">
                     <option value="custom" ${ctx.tags.selectedKey === 'custom' ? 'selected' : ''}>
-                      ${isEs ? '★ Etiqueta Personalizada (Clave definida por usuario)...' : '★ Custom Tag (User-defined key)...'}
+                      ${isEs ? 'Etiqueta Personalizada (Clave definida por usuario)...' : 'Custom Tag (User-defined key)...'}
                     </option>
                     ${STANDARD_SOUNDFONT_TAGS.map(
                       (t) => `

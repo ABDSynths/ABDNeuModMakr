@@ -21,6 +21,14 @@ export function renderPreflightStep(modal: BatchModalCore): string {
       selectedIds: modal.selectedCandidateIds,
     });
     const gateModel = fromBatchPreflightSummary(summary);
+    if (modal.isSingleSessionMode) {
+      gateModel.statusTitle = summary.models[0]?.name
+        ? `${isEs ? 'Compilación de modelo único (Ctrl+P)' : 'Single-model compilation (Ctrl+P)'}: ${summary.models[0].name}`
+        : isEs
+          ? 'Compilación de modelo único (Ctrl+P)'
+          : 'Single-model compilation (Ctrl+P)';
+      gateModel.continueLabel = isEs ? 'Compilar modelo' : 'Compile model';
+    }
 
     // Check if Classic mode coverage has errors in single session mode when coverageMidi auto-repair is unchecked
     const coverageErrors =
@@ -110,7 +118,7 @@ export function renderPreflightStep(modal: BatchModalCore): string {
                 modal.activeConfig.destination === 'axionikdb'
                   ? `
               <div class="bank-path-input-wrap">
-                <input type="text" id="inp-batch-axionikdb-path" class="form-control" value="${escAttr(modal.activeConfig.axionikDbPath || 'd:\\desarrollos\\ABDSynths\\AxionikDB')}" placeholder="d:\\desarrollos\\ABDSynths\\AxionikDB" />
+                <input type="text" id="inp-batch-axionikdb-path" class="form-control" value="${escAttr(modal.activeConfig.axionikDbPath || '')}" placeholder="${isEs ? 'No configurada — pulsa Examinar...' : 'Not configured — click Browse...'}" />
                 <button type="button" class="btn btn-outline btn--sm" id="btn-batch-browse-dest" title="${isEs ? 'Navegar por el sistema de archivos para seleccionar la carpeta de destino AxionikDB' : 'Browse filesystem to select destination AxionikDB folder'}">
                   ${ICONS.folder} ${isEs ? 'Examinar...' : 'Browse...'}
                 </button>

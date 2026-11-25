@@ -5,14 +5,26 @@
 // ─────────────────────────────────────────────────────────
 
 import type { ExportDestinationCallbacks, ExportDestinationId } from '../../app/exportDestinations.ts';
+import type { CoreImportBoundary, CoreMediaBoundary } from '../../core/CoreService.ts';
 import type { AudioCaptureService } from '../../core/AudioCaptureService.ts';
 import type { ImportPreflightReport } from '../../core/import/importPreflight.ts';
 import type { ParsedSamplerPreset } from '../../core/import/rawSamplerParsers.ts';
-import type { ProcessConfig, WorkingMode, ParameterSetInfo, Zone, ExtendedRegion } from '../../core/types.ts';
+import type {
+  ExtendedModelMetadata,
+  ExtendedRegion,
+  ParameterSetInfo,
+  ProcessConfig,
+  SfzIntrospectionReport,
+  SynthArticulationConfig,
+  WorkingMode,
+  Zone,
+} from '../../core/types.ts';
 import type { MusicianWizardStep, WizardCleanResult, WizardSliceRoleChoice, WizardSliceAndMapResult } from '../../core/wizard/musicianWizard.ts';
 import type { FocusTrap } from '../modalFocusTrap.ts';
 
 export interface MusicianWizardModalContext extends ExportDestinationCallbacks {
+  media: CoreMediaBoundary;
+  importers: CoreImportBoundary;
   getCurrentProcessConfig: () => ProcessConfig;
   getCurrentWorkingMode: () => WorkingMode;
   getParameterSets?: () => ParameterSetInfo[];
@@ -45,6 +57,10 @@ export interface MusicianWizardModalContext extends ExportDestinationCallbacks {
     classicZones: Zone[];
     extendedRegions: ExtendedRegion[];
     audioBuffers: Map<string, ArrayBuffer>;
+    category?: string;
+    articulation?: SynthArticulationConfig;
+    extendedMetadata?: Partial<ExtendedModelMetadata>;
+    sfzIntrospection?: SfzIntrospectionReport;
   }) => void;
   /** Lanza la generación espectral real (`startProcess`) tras volcar el instrumento en la sesión */
   onStartProcessModel: () => void;

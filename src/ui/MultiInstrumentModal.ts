@@ -31,6 +31,28 @@ export interface MultiInstrumentItem {
 
 export type MultiInstrumentContainerFormat = 'sf2' | 'sfz' | 'mpc' | 'folder' | 'zip' | 'disk' | 'akai';
 
+export function toMultiInstrumentFormat(
+  raw: string | undefined,
+  fallback: MultiInstrumentContainerFormat = 'zip'
+): MultiInstrumentContainerFormat {
+  const norm = (raw ?? '').toLowerCase();
+  if (
+    norm === 'sf2' ||
+    norm === 'sfz' ||
+    norm === 'mpc' ||
+    norm === 'folder' ||
+    norm === 'zip' ||
+    norm === 'disk' ||
+    norm === 'akai'
+  ) {
+    return norm;
+  }
+  if (norm.includes('akai')) return 'akai';
+  if (norm.includes('disk') || norm.includes('iso') || norm.includes('img')) return 'disk';
+  if (norm.includes('mpc')) return 'mpc';
+  return fallback;
+}
+
 export interface MultiInstrumentModalOptions {
   title?: string;
   fileName: string;

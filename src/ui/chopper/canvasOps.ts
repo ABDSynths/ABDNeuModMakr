@@ -1,6 +1,4 @@
 import { clamp } from '../../core/dsp/DspMath.ts';
-import { computeZoomedWaveformEnvelope } from '../../core/dsp/LoopEditorTools.ts';
-import { extractBoundaryFrames } from '../../core/dsp/AudioSlicerEngine.ts';
 import type { ChopperContext } from './types.ts';
 import { getThemeColors } from './themeOps.ts';
 
@@ -92,7 +90,7 @@ export function drawWaveformCanvas(ui: ChopperContext): void {
 
   // 3. Waveform Envelope (attenuated / dim color for silence intervals)
   const numPoints = Math.min(width, 600);
-  const env = computeZoomedWaveformEnvelope(ui.state.pcm, viewStart, viewEnd, numPoints);
+  const env = ui.state.context.loopTools.computeZoomedWaveformEnvelope(ui.state.pcm, viewStart, viewEnd, numPoints);
   const ampScale = height * 0.44;
 
   const grad = ctx.createLinearGradient(0, 0, 0, height);
@@ -150,7 +148,9 @@ export function drawWaveformCanvas(ui: ChopperContext): void {
   });
 
   // 5. Draw Boundary Lines with Amber Distinction for Manual Cuts & Handles
-  const boundaries = extractBoundaryFrames(ui.state.currentResult || { slices: [] } as any, totalFrames);
+  const boundaries = ui.state.currentResult
+    ? ui.state.context.slicer.extractBoundaryFrames(ui.state.currentResult, totalFrames)
+    : [0, totalFrames];
   for (let bIdx = 1; bIdx < boundaries.length - 1; bIdx++) {
     const bFrame = boundaries[bIdx];
     const bx = frameToX(bFrame);

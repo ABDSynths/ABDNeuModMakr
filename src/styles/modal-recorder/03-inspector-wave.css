@@ -1,0 +1,60 @@
+/* ── 18-modal-recorder / 03-inspector-wave ─────────────────────────
+   Take inspector, empty wave and noise readout. Importado por 18-modal-recorder.css en orden de cascada.
+   ───────────────────────────────────────────────────────── */
+.nmm-recorder-inspector,
+.nmm-recorder-inspector-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.nmm-recorder-inspector-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+  color: var(--color-text-main);
+  font-size: var(--text-sm);
+  font-family: var(--font-mono);
+}
+
+.nmm-recorder-wave-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 160px;
+  background: var(--color-panel-bg);
+  border: 1px dashed var(--color-panel-border-dim);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-align: center;
+  padding: var(--space-3);
+}
+
+.nmm-recorder-noise-readout-box {
+  background: var(--color-panel-bg);
+  border: 1px solid var(--color-panel-border-dim);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.btn-ai-accent {
+  background: var(--color-panel-surface-elevated);
+  border: 1px solid var(--color-ai);
+  color: var(--color-ai-bright);
+}
+
+.btn-ai-accent:hover:not(:disabled) {
+  background: var(--color-ai);
+  color: var(--color-bg-base);
+}

@@ -3,6 +3,7 @@
 // and its per-tab renderers / event binders.
 // ─────────────────────────────────────────────────────────
 
+import type { NeutralLabSynthesisResult } from '../../core/CoreService';
 import type { UnifiedSurfaceUiConfig } from '../../core/types';
 
 export type ModelConfigTab = 'general' | 'articulation' | 'metadata' | 'artwork';
@@ -23,6 +24,17 @@ export interface ModelConfigModalHandlers {
     velocity: number,
     hostBpm: number
   ) => Promise<{ left: Float32Array; right: Float32Array; sampleRate: number } | undefined>;
+  synthesizeNeutralLabResynatorV2?: (
+    surfCfg: UnifiedSurfaceUiConfig,
+    opts: { midiNote: number; velocity: number; hostBpm: number; sampleRate?: number }
+  ) => Promise<NeutralLabSynthesisResult>;
+  onAuditionStereoPcm?: (
+    left: Float32Array,
+    right: Float32Array,
+    sampleRate: number
+  ) => Promise<void> | void;
+  onStopAudition?: () => void;
+  getAudioSampleRate?: () => number;
 }
 
 /** Resinator v2 audition parameters; shared by reference so tabs mutate live state. */

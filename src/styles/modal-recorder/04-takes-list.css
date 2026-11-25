@@ -1,0 +1,41 @@
+/* ── 18-modal-recorder / 04-takes-list ─────────────────────────
+   Takes list rows and row actions. Importado por 18-modal-recorder.css en orden de cascada.
+   ───────────────────────────────────────────────────────── */
+.nmm-recorder-takes-empty {
+  color: var(--color-text-dim);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  padding: var(--space-4);
+  text-align: center;
+}
+
+.nmm-recorder-take {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  background: var(--color-panel-surface);
+  border: 1px solid var(--color-panel-border-dim);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.nmm-recorder-take:hover:not(.is-selected) {
+  background: var(--color-panel-surface-elevated);
+}
+
+.nmm-recorder-take-name {
+  font-weight: 700;
+  font-family: var(--font-mono);
+  color: var(--color-text-main);
+  font-size: var(--text-sm);
+  flex: none;
+}
+
+.nmm-recorder-take-actions {
+  margin-left: auto;
+  display: flex;
+  gap: var(--space-1);
+  flex: none;
+}

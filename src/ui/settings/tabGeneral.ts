@@ -8,15 +8,16 @@ import { browseFilesystemFolder } from '../folderPicker';
 import { escAttr } from '../escape';
 import { escHtml } from '../escape';
 import { toast } from '../notify';
+import { safeStorageGet, safeStorageSet } from '../../core/storage/safeStorage';
 
 export function renderGeneralTab(ctx: SettingsModalContext): string {
   const curFamily = ctx.handlers.getCurrentThemeFamily?.() ?? 'neuron';
   const curMode = ctx.handlers.getCurrentThemeMode?.() ?? 'light';
   const curLocale = ctx.handlers.getCurrentLocale?.() ?? getAppLocale();
   const es = curLocale === 'es';
-  const savedAxionikDbPath = localStorage.getItem(STORAGE_KEY_AXIONIK_DB_PATH) || DEFAULT_AXIONIK_DB_PATH;
-  const savedNeuronDbPath = localStorage.getItem(STORAGE_KEY_NEURON_DB_PATH) || DEFAULT_NEURON_DB_PATH;
-  const savedBankPath = localStorage.getItem(STORAGE_KEY_BANK_PATH) || DEFAULT_BANK_PATH;
+  const savedAxionikDbPath = safeStorageGet(STORAGE_KEY_AXIONIK_DB_PATH) || DEFAULT_AXIONIK_DB_PATH;
+  const savedNeuronDbPath = safeStorageGet(STORAGE_KEY_NEURON_DB_PATH) || DEFAULT_NEURON_DB_PATH;
+  const savedBankPath = safeStorageGet(STORAGE_KEY_BANK_PATH) || DEFAULT_BANK_PATH;
   const isBridgeOnline = bridgeClient.isConnected();
 
   const skinFamilies = [
@@ -91,7 +92,7 @@ export function renderGeneralTab(ctx: SettingsModalContext): string {
               <span class="text-muted">${es ? 'Modelos con slugs semánticos y Cápsulas del Tiempo autocontenidas (<code>manifest.json</code> + <code>cover.webp</code>).' : 'Models with semantic slugs and self-contained Time Capsules (<code>manifest.json</code> + <code>cover.webp</code>).'}</span>
             </div>
             <div class="bank-path-input-wrap">
-              <input type="text" id="input-axionikdb-path" class="form-control" value="${escAttr(savedAxionikDbPath)}" placeholder="${escAttr(DEFAULT_AXIONIK_DB_PATH)}" />
+              <input type="text" id="input-axionikdb-path" class="form-control" value="${escAttr(savedAxionikDbPath)}" placeholder="${escAttr(es ? 'No configurada — pulsa Examinar...' : 'Not configured — click Browse...')}" />
               <button type="button" class="btn btn-outline" id="btn-browse-axionikdb-dir" title="${es ? 'Navegar por el sistema de archivos para seleccionar la carpeta AxionikDB' : 'Browse filesystem to select the AxionikDB folder'}">
                 ${ICONS.folder} ${es ? 'Examinar...' : 'Browse...'}
               </button>
@@ -108,7 +109,7 @@ export function renderGeneralTab(ctx: SettingsModalContext): string {
               <span class="text-muted">${es ? 'Bancos compatibles con hardware Hartmann Neuron y software clásico.' : 'Banks compatible with Hartmann Neuron hardware &amp; classic software.'}</span>
             </div>
             <div class="bank-path-input-wrap">
-              <input type="text" id="input-neurondb-path" class="form-control" value="${escAttr(savedNeuronDbPath)}" placeholder="${escAttr(DEFAULT_NEURON_DB_PATH)}" />
+              <input type="text" id="input-neurondb-path" class="form-control" value="${escAttr(savedNeuronDbPath)}" placeholder="${escAttr(es ? 'No configurada — pulsa Examinar...' : 'Not configured — click Browse...')}" />
               <button type="button" class="btn btn-outline" id="btn-browse-neurondb-dir" title="${es ? 'Navegar por el sistema de archivos para seleccionar la carpeta NeuronDB' : 'Browse filesystem to select the NeuronDB folder'}">
                 ${ICONS.folder} ${es ? 'Examinar...' : 'Browse...'}
               </button>
@@ -125,7 +126,7 @@ export function renderGeneralTab(ctx: SettingsModalContext): string {
               <span class="text-muted">${es ? 'Fuentes de audio acústicas (.sf2, .sfz, .wav) para importación directa.' : 'Acoustic audio sources (.sf2, .sfz, .wav) for direct sample import.'}</span>
             </div>
             <div class="bank-path-input-wrap">
-              <input type="text" id="input-bank-path" class="form-control" value="${escAttr(savedBankPath)}" placeholder="${escAttr(DEFAULT_BANK_PATH)}" />
+              <input type="text" id="input-bank-path" class="form-control" value="${escAttr(savedBankPath)}" placeholder="${escAttr(es ? 'No configurada — pulsa Examinar...' : 'Not configured — click Browse...')}" />
               <button type="button" class="btn btn-outline" id="btn-browse-bank-dir" title="${es ? 'Navegar por el sistema de archivos para seleccionar la carpeta de muestras / SoundFonts' : 'Browse filesystem to select the samples / SoundFonts folder'}">
                 ${ICONS.folder} ${es ? 'Examinar...' : 'Browse...'}
               </button>
@@ -316,22 +317,31 @@ export function bindGeneralTabEvents(ctx: SettingsModalContext): void {
   // AxionikDB path browse & scan
   const axionikPathInput = ctx.state.backdropEl.querySelector<HTMLInputElement>('#input-axionikdb-path');
   axionikPathInput?.addEventListener('change', () => {
-    localStorage.setItem(STORAGE_KEY_AXIONIK_DB_PATH, axionikPathInput.value.trim());
+    safeStorageSet(STORAGE_KEY_AXIONIK_DB_PATH, axionikPathInput.value.trim());
   });
   ctx.state.backdropEl.querySelector('#btn-browse-axionikdb-dir')?.addEventListener('click', async () => {
     const picked = await browseFilesystemFolder({
-      initialPath: axionikPathInput?.value.trim() || DEFAULT_AXIONIK_DB_PATH,
+      initialPath: axionikPathInput?.value.trim() || undefined,
       title: 'Seleccionar carpeta AxionikDB Library',
     });
     if (picked && axionikPathInput) {
       axionikPathInput.value = picked;
-      localStorage.setItem(STORAGE_KEY_AXIONIK_DB_PATH, picked);
+      safeStorageSet(STORAGE_KEY_AXIONIK_DB_PATH, picked);
       toast(`Carpeta AxionikDB seleccionada: ${picked}`, 'info');
     }
   });
   ctx.state.backdropEl.querySelector('#btn-scan-axionikdb-dir')?.addEventListener('click', async () => {
-    const p = axionikPathInput?.value.trim() || DEFAULT_AXIONIK_DB_PATH;
-    localStorage.setItem(STORAGE_KEY_AXIONIK_DB_PATH, p);
+    const p = axionikPathInput?.value.trim() || '';
+    if (!p) {
+      toast(
+        getAppLocale() === 'es'
+          ? 'Selecciona primero la carpeta AxionikDB usando Examinar...'
+          : 'Select the AxionikDB folder first using Browse...',
+        'warning'
+      );
+      return;
+    }
+    safeStorageSet(STORAGE_KEY_AXIONIK_DB_PATH, p);
     ctx.state.isScanningAxionik = true;
     ctx.rerender();
     try {
@@ -348,22 +358,31 @@ export function bindGeneralTabEvents(ctx: SettingsModalContext): void {
   // NeuronDB path browse & scan
   const neuronDbPathInput = ctx.state.backdropEl.querySelector<HTMLInputElement>('#input-neurondb-path');
   neuronDbPathInput?.addEventListener('change', () => {
-    localStorage.setItem(STORAGE_KEY_NEURON_DB_PATH, neuronDbPathInput.value.trim());
+    safeStorageSet(STORAGE_KEY_NEURON_DB_PATH, neuronDbPathInput.value.trim());
   });
   ctx.state.backdropEl.querySelector('#btn-browse-neurondb-dir')?.addEventListener('click', async () => {
     const picked = await browseFilesystemFolder({
-      initialPath: neuronDbPathInput?.value.trim() || DEFAULT_NEURON_DB_PATH,
+      initialPath: neuronDbPathInput?.value.trim() || undefined,
       title: 'Seleccionar carpeta NeuronDB Library',
     });
     if (picked && neuronDbPathInput) {
       neuronDbPathInput.value = picked;
-      localStorage.setItem(STORAGE_KEY_NEURON_DB_PATH, picked);
+      safeStorageSet(STORAGE_KEY_NEURON_DB_PATH, picked);
       toast(`Carpeta NeuronDB seleccionada: ${picked}`, 'info');
     }
   });
   ctx.state.backdropEl.querySelector('#btn-scan-neurondb-dir')?.addEventListener('click', async () => {
-    const p = neuronDbPathInput?.value.trim() || DEFAULT_NEURON_DB_PATH;
-    localStorage.setItem(STORAGE_KEY_NEURON_DB_PATH, p);
+    const p = neuronDbPathInput?.value.trim() || '';
+    if (!p) {
+      toast(
+        getAppLocale() === 'es'
+          ? 'Selecciona primero la carpeta NeuronDB usando Examinar...'
+          : 'Select the NeuronDB folder first using Browse...',
+        'warning'
+      );
+      return;
+    }
+    safeStorageSet(STORAGE_KEY_NEURON_DB_PATH, p);
     ctx.state.isScanningNeuronDb = true;
     ctx.rerender();
     try {
@@ -380,23 +399,32 @@ export function bindGeneralTabEvents(ctx: SettingsModalContext): void {
   // Soundfonts / Raw Bank path browse & scan
   const pathInput = ctx.state.backdropEl.querySelector<HTMLInputElement>('#input-bank-path');
   pathInput?.addEventListener('change', () => {
-    localStorage.setItem(STORAGE_KEY_BANK_PATH, pathInput.value.trim());
+    safeStorageSet(STORAGE_KEY_BANK_PATH, pathInput.value.trim());
   });
   ctx.state.backdropEl.querySelector('#btn-browse-bank-dir')?.addEventListener('click', async () => {
     const picked = await browseFilesystemFolder({
-      initialPath: pathInput?.value.trim() || DEFAULT_BANK_PATH,
+      initialPath: pathInput?.value.trim() || undefined,
       title: 'Seleccionar carpeta de SoundFonts y Muestras',
     });
     if (picked && pathInput) {
       pathInput.value = picked;
-      localStorage.setItem(STORAGE_KEY_BANK_PATH, picked);
+      safeStorageSet(STORAGE_KEY_BANK_PATH, picked);
       toast(`Carpeta de muestras seleccionada: ${picked}`, 'info');
     }
   });
 
   ctx.state.backdropEl.querySelector('#btn-scan-bank-dir')?.addEventListener('click', async () => {
-    const p = pathInput?.value.trim() || DEFAULT_BANK_PATH;
-    localStorage.setItem(STORAGE_KEY_BANK_PATH, p);
+    const p = pathInput?.value.trim() || '';
+    if (!p) {
+      toast(
+        getAppLocale() === 'es'
+          ? 'Selecciona primero la carpeta de muestras usando Examinar...'
+          : 'Select a samples folder first using Browse...',
+        'warning'
+      );
+      return;
+    }
+    safeStorageSet(STORAGE_KEY_BANK_PATH, p);
     ctx.state.isScanning = true;
     ctx.rerender();
     try {

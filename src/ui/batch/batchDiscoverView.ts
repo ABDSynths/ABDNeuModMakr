@@ -135,7 +135,7 @@ export function renderDiscoverStep(modal: BatchModalCore): string {
             ${isEs ? 'Escanea carpetas locales de gran capacidad sin cargar gigabytes de audio crudo en la memoria del navegador.' : 'Scan high-capacity local disk folders without loading gigabytes of raw audio into browser memory.'}
           </p>
           <div class="nmm-batch-scan-row">
-            <input type="text" id="input-batch-scan-path" class="form-control" value="${escAttr(defaultScanPath)}" placeholder="C:\\path\\to\\soundfonts" />
+            <input type="text" id="input-batch-scan-path" class="form-control" value="${escAttr(defaultScanPath)}" placeholder="${isEs ? 'No configurada — pulsa Examinar...' : 'Not configured — click Browse...'}" />
             <button type="button" class="btn btn-outline" id="btn-batch-browse-disk" title="${isEs ? 'Navegar por el sistema de archivos para seleccionar la carpeta a escanear' : 'Browse filesystem to select the folder to scan'}">
               ${ICONS.folder} ${isEs ? 'Examinar...' : 'Browse...'}
             </button>

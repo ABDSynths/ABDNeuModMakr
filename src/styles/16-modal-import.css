@@ -3,7 +3,7 @@
    ───────────────────────────────────────────────────────── */
 
 .universal-import-modal-backdrop {
-  z-index: 1050;
+  z-index: var(--z-modal);
 }
 
 /* Dropzone box y talla (.universal-import-modal-window) unificadas en el esqueleto canónico (19-modal-canonical.css). */

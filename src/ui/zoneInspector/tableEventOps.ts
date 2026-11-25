@@ -2,6 +2,7 @@ import type { InspectorContext } from './types.ts';
 import { confirmDialog } from '../notify';
 import { midiNoteToString } from '../ZoneRibbon';
 import type { ExtendedModelMetadata } from '../../core/types';
+import { registerToolsMenuEscape, unregisterToolsMenuEscape } from './viewOps.ts';
 
 
 export function bindTableEvents(ui: InspectorContext): void {
@@ -183,6 +184,11 @@ export function bindTableEvents(ui: InspectorContext): void {
     popover?.classList.toggle('is-open', willOpen);
     toggle?.classList.toggle('is-active', willOpen);
     toggle?.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    if (willOpen) {
+      registerToolsMenuEscape(ui);
+    } else {
+      unregisterToolsMenuEscape(ui);
+    }
   });
 
   ui.state.container.querySelector('#btn-open-loop-drawer')?.addEventListener('click', () => {

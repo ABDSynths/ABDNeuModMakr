@@ -42,6 +42,7 @@ import type {
 import { buildModelZipBytes, exportModel, exportZoneAsAiff } from './bank/bankExport.ts';
 import { saveToAxionikDb, importModel, finalizeModelGeneration } from './bank/bankAxionikDb.ts';
 import { listSublibraries, createSublibrary, deleteSublibrary, moveModelToSublibrary, reorderModelsInSublibrary } from './bank/bankSublibraries.ts';
+import { safeStorageGet, safeStorageRemove, safeStorageSet } from './storage/safeStorage.ts';
 
 const STORAGE_BANK_KEY = 'abd_neumodmakr_bank_v1';
 const STORAGE_SUBLIBRARIES_KEY = 'abd_neumodmakr_sublibraries_v1';
@@ -229,11 +230,7 @@ export class BankService {
   public async clearGeneratedModels(): Promise<void> {
     this.generatedModels = [];
     this.modelZoneBinaries.clear();
-    try {
-      localStorage.removeItem('abdsynths_nmm_bank');
-    } catch {
-      // ignore
-    }
+    safeStorageRemove('abdsynths_nmm_bank');
     this.ctx.pushHistory('Clear Generated Models');
     this.ctx.emit({ type: 'bank-updated', bank: await this.loadBank() });
   }
@@ -300,7 +297,6 @@ export class BankService {
 
   /** Persists generated-model metadata (bank key only; session key stays with the pipeline). */
   public persistBank(): void {
-    if (typeof localStorage === 'undefined') return;
     try {
       // Cap neuronikModelJson size to avoid quota issues (Fase 44.5: warn instead of silent drop)
       let truncatedJson = 0;
@@ -323,9 +319,9 @@ export class BankService {
           // never break persistence on telemetry failure
         }
       }
-      localStorage.setItem(STORAGE_BANK_KEY, JSON.stringify(lightModels));
+      safeStorageSet(STORAGE_BANK_KEY, JSON.stringify(lightModels));
     } catch {
-      // Ignore storage quota or private-mode errors
+      // Ignore storage quota or serialization errors
     }
   }
 
@@ -356,9 +352,8 @@ export class BankService {
 
   /** Restores generated-model metadata previously saved by `persistBank` and re-hydrates IndexedDB binaries. */
   public restoreBank(): void {
-    if (typeof localStorage === 'undefined') return;
     try {
-      const rawBank = localStorage.getItem(STORAGE_BANK_KEY);
+      const rawBank = safeStorageGet(STORAGE_BANK_KEY);
       if (rawBank) {
         const parsedBank = JSON.parse(rawBank) as unknown;
         if (Array.isArray(parsedBank) && parsedBank.length > 0) {
@@ -388,18 +383,16 @@ export class BankService {
   }
 
   public persistSublibraries(): void {
-    if (typeof localStorage === 'undefined') return;
     try {
-      localStorage.setItem(STORAGE_SUBLIBRARIES_KEY, JSON.stringify(this.sublibraries));
+      safeStorageSet(STORAGE_SUBLIBRARIES_KEY, JSON.stringify(this.sublibraries));
     } catch {
       // ignore
     }
   }
 
   public restoreSublibraries(): void {
-    if (typeof localStorage === 'undefined') return;
     try {
-      const raw = localStorage.getItem(STORAGE_SUBLIBRARIES_KEY);
+      const raw = safeStorageGet(STORAGE_SUBLIBRARIES_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -479,5 +472,11 @@ export class BankService {
   }
 }
 
-export { BankLoadError, buildBankLoadPlan, buildFallbackBankLoadPlan } from './bank/bankLoadPlan.ts';
-export type { BankLoadIssue, BankLoadZone, BankLoadPlan } from './bank/bankLoadPlan.ts';
+export {
+  BankLoadError,
+  buildBankLoadPlan,
+  buildFallbackBankLoadPlan,
+  type BankLoadIssue,
+  type BankLoadZone,
+  type BankLoadPlan,
+} from './bank/bankLoadPlan.ts';

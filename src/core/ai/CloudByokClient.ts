@@ -19,7 +19,7 @@ export type {
   CloudByokClientOptions,
   PresetAiMetadata,
   SampleGroupSuggestion,
-} from '../../../vendor/@abdsynths/shared/Code/AiCore/CloudByokClient.ts';
+} from '@abdsynths/shared/ai/CloudByokClient.ts';
 
 export {
   CLOUD_PROVIDER_METADATA,
@@ -34,4 +34,4 @@ export {
   safeErrorSnippet,
   CloudByokClient,
   cloudByokClient,
-} from '../../../vendor/@abdsynths/shared/Code/AiCore/CloudByokClient.ts';
+} from '@abdsynths/shared/ai/CloudByokClient.ts';

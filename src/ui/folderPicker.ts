@@ -2,8 +2,8 @@
 // ABDNeuModMakr — Unified Filesystem Folder Picker Helper
 //
 // Opens a native OS folder selection dialog via Companion Bridge
-// (`/api/fs/browse_folder`) so full local paths (e.g. `D:\...`)
-// are returned, with automatic fallback to the browser's
+// (`/api/fs/browse_folder`) so full local paths (e.g. an absolute
+// filesystem path) are returned, with automatic fallback to the browser's
 // File System Access API (`showDirectoryPicker`) or `<input webkitdirectory>`
 // when running offline without Companion Bridge.
 // ─────────────────────────────────────────────────────────

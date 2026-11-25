@@ -120,13 +120,16 @@ export function bindChopperKeyboard(ui: ChopperContext): void {
         break;
       }
       case 'Escape': {
-        e.preventDefault();
         if (ui.state.activeContextMenuEl) {
+          e.preventDefault();
+          e.stopPropagation();
           ui.closeContextMenu();
           return;
         }
         if (ui.state.playingSliceId) {
-          ui.stopAudition?.();
+          e.preventDefault();
+          e.stopPropagation();
+          ui.stopAudition();
           ui.state.playingSliceId = null;
           ui.drawWaveformCanvas();
           ui.drawMagnifierCanvas();
@@ -145,7 +148,7 @@ export function bindChopperKeyboard(ui: ChopperContext): void {
   };
 
   ui.state.backdropEl.addEventListener('keydown', onKey);
-  ui.state._chopperKeyboardHandler = onKey as ((e: Event) => void) | undefined;
+  ui.state._chopperKeyboardHandler = onKey as (e: Event) => void;
 }
 
 export function unbindChopperKeyboard(ui: ChopperContext): void {

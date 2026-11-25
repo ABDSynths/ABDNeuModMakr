@@ -1,0 +1,103 @@
+/* ── 05-drawers / 04-switch-controls.css — Articulation cards and the unified switch geometry ── */
+.articulation-card {
+  background: var(--color-panel-surface-elevated);
+  border: 1px solid var(--color-panel-border-dim);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.articulation-card + .articulation-card {
+  margin-top: var(--space-2);
+}
+
+
+.articulation-toggle-label,
+.articulation-sub-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-text-main);
+  cursor: pointer;
+  user-select: none;
+}
+
+.articulation-sub-toggle {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+/* Unified switch (was 2 implementations: .articulation-checkbox 28px + .toggle-slider 40px).
+   Geometry scales with --switch-w so both sizes share one rule set.
+   Also covers standalone input[type="checkbox"] across modals so no native checkbox is shown. */
+.articulation-checkbox,
+.toggle-slider,
+input[type='checkbox']:not(.toggle-switch-label input) {
+  --switch-w: 40px;
+  --switch-h: 22px;
+  --switch-knob: 16px;
+  --switch-pad: 2px;
+  appearance: none;
+  -webkit-appearance: none;
+  width: var(--switch-w);
+  height: var(--switch-h);
+  background: var(--color-panel-bg);
+  border: 1.5px solid var(--color-panel-border-strong);
+  border-radius: calc(var(--switch-h) / 2);
+  box-shadow: var(--shadow-inset-soft);
+  position: relative;
+  cursor: pointer;
+  outline: none;
+  transition: all var(--transition-fast);
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+/* Compact inline variant (30x16px) — higher specificity so it always wins on checkbox inputs */
+.articulation-checkbox.switch--sm,
+.toggle-slider.switch--sm,
+input[type='checkbox'].switch--sm:not(.toggle-switch-label input),
+input[type='checkbox']:not(.toggle-switch-label input):not(.articulation-checkbox) {
+  --switch-w: 30px;
+  --switch-h: 16px;
+  --switch-knob: 12px;
+  --switch-pad: 1px;
+}
+
+.articulation-checkbox::after,
+.toggle-slider::after,
+input[type='checkbox']:not(.toggle-switch-label input)::after {
+  content: '';
+  position: absolute;
+  top: var(--switch-pad);
+  left: var(--switch-pad);
+  width: var(--switch-knob);
+  height: var(--switch-knob);
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  box-shadow: var(--shadow-chip);
+  transition: all var(--transition-fast);
+}
+
+.articulation-checkbox:checked,
+.toggle-switch-label input:checked + .toggle-slider,
+input[type='checkbox']:not(.toggle-switch-label input):checked {
+  background: var(--color-accent);
+  border-color: var(--color-accent-active, var(--color-accent));
+  box-shadow: none;
+}
+
+.articulation-checkbox:checked::after,
+.toggle-switch-label input:checked + .toggle-slider::after,
+input[type='checkbox']:not(.toggle-switch-label input):checked::after {
+  left: calc(var(--switch-w) - var(--switch-knob) - var(--switch-pad) * 2 - 1px);
+  background: var(--color-switch-thumb);
+  box-shadow: var(--shadow-chip);
+}
+

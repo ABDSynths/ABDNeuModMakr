@@ -39,6 +39,7 @@ import type {
   ModelCoverArtwork,
   ZoneLoopEditorData,
   PipelineChecklistSelection,
+  UnifiedSurfaceUiConfig,
 } from './types.ts';
 import type { PolyNoteOnOptions } from './audioPreview.ts';
 import type {
@@ -46,6 +47,29 @@ import type {
   RawSamplerPreflightReport,
   RawExportResult,
 } from './export/rawSamplerTypes.ts';
+import type {
+  LoadAxionikModelOptions,
+  LoadAxionikModelResult,
+} from './pipeline/axionikLoadOps.ts';
+import type {
+  CoreImportBoundary,
+  CoreLoopToolsBoundary,
+  CoreMediaBoundary,
+  CoreSlicerBoundary,
+} from './pipeline/coreBoundaryFacades.ts';
+import type { CoreTakeDspBoundary } from './pipeline/takeDspFacade.ts';
+import type { NeutralLabSynthesisResult } from './pipeline/resynatorLabOps.ts';
+export type { LoadAxionikModelOptions, LoadAxionikModelResult } from './pipeline/axionikLoadOps.ts';
+export type { ReplaceSessionInstrumentInput } from './pipeline/instrumentReplaceOps.ts';
+export type { ExtendedRegionBatchPatch } from './pipeline/extendedRegionBatchOps.ts';
+export type {
+  CoreImportBoundary,
+  CoreLoopToolsBoundary,
+  CoreMediaBoundary,
+  CoreSlicerBoundary,
+} from './pipeline/coreBoundaryFacades.ts';
+export type { CoreTakeDspBoundary } from './pipeline/takeDspFacade.ts';
+export type { NeutralLabSynthesisResult } from './pipeline/resynatorLabOps.ts';
 
 export type CoreEventListener = (event: CoreEvent) => void;
 
@@ -67,6 +91,7 @@ export interface CoreService {
   loadSession(id: string): Promise<Session>;
   saveSession(session: Session): Promise<void>;
   getSession(): Session | null;
+  replaceSessionInstrument(input: import('./pipeline/instrumentReplaceOps.ts').ReplaceSessionInstrumentInput): Session;
   exportSessionJson(): string;
   loadSessionFromJson(jsonText: string): Promise<Session>;
 
@@ -176,6 +201,9 @@ export interface CoreService {
     sublibraryOrdinal?: number;
   }): Promise<{ slug: string; path: string; isBridge: boolean; count: number; sublibrary: string }>;
 
+  /** Load an AxionikDB Time Capsule model into the active editor session */
+  loadAxionikModel(options: LoadAxionikModelOptions): Promise<LoadAxionikModelResult>;
+
   /** Fase 23: List all hierarchical sub-libraries */
   listSublibraries(): Promise<import('./types.ts').SublibraryInfo[]>;
 
@@ -223,6 +251,16 @@ export interface CoreService {
 
   /** Stop any active sample or resynthesis playback */
   stopAudition(): void;
+
+  /** Play raw mono or multi-channel Float32 PCM through the shared Web Audio context */
+  auditionPcm?(
+    channels: Float32Array | Float32Array[],
+    sampleRate: number,
+    mode?: 'original' | 'resynator_v2'
+  ): Promise<void>;
+
+  /** Current sample rate of the shared Web Audio context (fallback 44100 Hz) */
+  getAudioSampleRate?(): number;
 
   /** Poll real-time Web Audio AnalyserNode telemetry during playback */
   getRealtimeSpectrum(): {
@@ -277,6 +315,12 @@ export interface CoreService {
     regionId: string,
     changes: Partial<ExtendedRegion>
   ): Promise<ExtendedRegion>;
+
+  /** Atomically apply multiple 2D Extended Region updates under a single Undo snapshot */
+  updateExtendedRegionsBatch(
+    patches: ReadonlyArray<import('./pipeline/extendedRegionBatchOps.ts').ExtendedRegionBatchPatch>,
+    historyLabel?: string
+  ): ExtendedRegion[];
 
   /** Add a new 2D Extended Region in Extended Creation Mode */
   addExtendedRegion(partial?: Partial<ExtendedRegion>, anchorRegionId?: string): Promise<ExtendedRegion>;
@@ -432,5 +476,20 @@ export interface CoreService {
    * to standard industry sampler formats (SF2, SFZ, Decent Sampler, Bitwig, Kontakt, HALion, Sample Chain).
    */
   exportRawSampler(options: RawExportOptions): Promise<RawExportResult>;
+
+  // ── P2.3: Encapsulated Engine Boundaries for UI Consumers ──
+  readonly media: CoreMediaBoundary;
+  readonly slicer: CoreSlicerBoundary;
+  readonly loopTools: CoreLoopToolsBoundary;
+  readonly importers: CoreImportBoundary;
+
+  /** DSP de tomas (recorder/chopper): encode, clasificación, ruido, trim y normalize. */
+  readonly takes: CoreTakeDspBoundary;
+
+  /** Neutral C3/C5 calibration lab synthesis routed through Resynator v2 WASM. */
+  synthesizeNeutralLabResynatorV2(
+    surfCfg: UnifiedSurfaceUiConfig,
+    opts: { midiNote: number; velocity: number; hostBpm: number; sampleRate?: number }
+  ): Promise<NeutralLabSynthesisResult>;
 }
 

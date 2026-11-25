@@ -1,0 +1,76 @@
+/* ── 05-drawers / 05-acoustic-intel.css — Acoustic intelligence grid, stat chips, rationale banner and panel closed state ── */
+.acoustic-intel-grid,
+.acoustic-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.acoustic-stat-chip {
+  background: var(--color-panel-surface-elevated);
+  border: 1px solid var(--color-panel-border-dim);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.acoustic-stat-chip.is-empty {
+  opacity: 0.68;
+}
+
+.acoustic-stat-label,
+.stat-chip-lbl {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-text-dim);
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.acoustic-stat-value,
+.stat-chip-val {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stat-chip-val.is-accent {
+  color: var(--color-accent);
+}
+
+.acoustic-stat-sub {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.acoustic-rationale-banner {
+  background: var(--color-panel-surface-elevated);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  line-height: 1.4;
+}
+
+
+.telemetry-drawer-panel.is-closed,
+.bank-drawer-panel.is-closed,
+.zone-metadata-drawer-panel.is-closed {
+  transform: translateX(100%);
+}

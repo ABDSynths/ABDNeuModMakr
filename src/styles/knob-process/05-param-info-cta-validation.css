@@ -1,0 +1,100 @@
+/* ── 03-knob-process / 05-param-info-cta-validation.css — Parameter-set card, process CTA and validation bar ── */
+.param-set-info-card {
+  background: var(--color-panel-surface);
+  border-left: 3px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  padding: 4px var(--space-2);
+  margin-top: 3px;
+}
+
+.param-set-info-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: 2px;
+}
+
+.param-set-badge {
+  background: var(--color-accent-dim);
+  color: var(--color-accent);
+  font-weight: 700;
+  font-size: var(--text-xs);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
+.param-set-desc {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  line-height: 1.25;
+}
+
+.process-cta-box {
+  margin-bottom: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-panel-border-dim);
+  flex-shrink: 0;
+}
+
+.btn-cta-process {
+  width: 100%;
+  height: 34px;
+  font-size: var(--text-base);
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  justify-content: center;
+  transition: all var(--transition-fast);
+}
+
+.btn-cta-process:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.5);
+  box-shadow: none;
+  border-color: var(--color-panel-border-dim);
+}
+
+.cta-notice {
+  font-size: var(--text-xs);
+  color: var(--color-text-dim);
+  margin: 3px 0 0;
+  line-height: 1.25;
+  text-align: center;
+  transition: color var(--transition-fast);
+}
+
+.cta-notice.is-warning {
+  color: var(--color-warning);
+  font-weight: 500;
+}
+
+.cta-notice.is-ready {
+  color: var(--color-success);
+  font-weight: 500;
+}
+
+.validation-inline-bar {
+  display: flex;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
+.validation-inline-bar.is-ok {
+  border-left: 3px solid var(--color-success);
+}
+
+.validation-inline-bar.is-warning {
+  border-left: 3px solid var(--color-warning);
+  color: var(--color-warning);
+}
+
+.val-status-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-success);
+}
+
+.validation-inline-bar.is-warning .val-status-icon {
+  color: var(--color-warning);
+}
+

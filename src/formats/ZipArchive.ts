@@ -21,6 +21,51 @@ export const APP_MAX_ZIP_ENTRIES = 2000;
 export const APP_MAX_ZIP_ENTRY_BYTES = 100 * 1024 * 1024;
 export const APP_MAX_ZIP_TOTAL_BYTES = 300 * 1024 * 1024;
 
+/** Firma del End Of Central Directory (PKZIP 2.0). */
+const EOCD_SIGNATURE = 0x06054b50;
+const EOCD_SIZE = 22;
+/** Comentario máximo del ZIP: más atrás no puede empezar el EOCD. */
+const MAX_ZIP_COMMENT_BYTES = 0xffff;
+
+/**
+ * Cuenta de entradas DECLARADA por el EOCD (campo `total entries`, +10), o
+ * `null` si el fichero no expone un EOCD en sus últimos 64 KB (ZIP sin cierre:
+ * el vendor cae al recorrido secuencial de cabeceras locales, acotado por la
+ * longitud del propio fichero).
+ */
+export function readZipEocdEntryCount(zipBytes: Uint8Array): number | null {
+  const view = new DataView(zipBytes.buffer, zipBytes.byteOffset, zipBytes.byteLength);
+  const lastStart = zipBytes.byteLength - EOCD_SIZE;
+  const firstStart = Math.max(0, lastStart - MAX_ZIP_COMMENT_BYTES);
+  for (let i = lastStart; i >= firstStart; i--) {
+    if (view.getUint32(i, true) === EOCD_SIGNATURE) {
+      return view.getUint16(i + 10, true);
+    }
+  }
+  return null;
+}
+
+/**
+ * S6.1 — índice con el tope de ENTRADAS del proyecto aplicado ANTES de recorrer
+ * la cabecera central.
+ *
+ * `indexZipArchive` del vendor recorre hasta `MAX_ZIP_ENTRIES` (5000) cabeceras
+ * antes de que `assertZipIndexWithinCaps` mire el total: un ZIP de 6000
+ * entradas se indexaba entero (5000 objetos y 5000 lecturas) para rechazarse
+ * después. Aquí decide el contador del EOCD con una sola lectura: por encima
+ * de 2000 se aborta sin tocar la cabecera central. Los topes por entrada y por
+ * total declarado siguen en `assertZipIndexWithinCaps`.
+ */
+export function indexZipArchiveCapped(zipBytes: Uint8Array): ZipCentralEntry[] {
+  const declared = readZipEocdEntryCount(zipBytes);
+  if (declared !== null && declared > APP_MAX_ZIP_ENTRIES) {
+    throw new Error(
+      `ZIP too many entries (${declared} declared in EOCD, max ${APP_MAX_ZIP_ENTRIES})`
+    );
+  }
+  return indexZipArchive(zipBytes);
+}
+
 /**
  * Verifica los topes S6.1 a partir del índice central (barato, sin inflar).
  * Lanza si el ZIP declara más de lo permitido — la descompresión ni empieza,
@@ -152,7 +197,7 @@ export async function extractZipEntryCapped(
  * acotado es por streaming.
  */
 export async function parseZipArchiveCapped(zipBytes: Uint8Array): Promise<ParsedZipEntry[]> {
-  const index = indexZipArchive(zipBytes);
+  const index = indexZipArchiveCapped(zipBytes);
   assertZipIndexWithinCaps(index);
   const entries: ParsedZipEntry[] = [];
   let actualTotal = 0;

@@ -243,6 +243,19 @@ export async function auditionSample(ctx: PipelineContext, samplePath: string, r
   return ctx.state.preview.auditionSample(samplePath, rootKey);
 }
 
+export async function auditionPcm(
+  ctx: PipelineContext,
+  channels: Float32Array | Float32Array[],
+  sampleRate: number,
+  mode: 'original' | 'resynator_v2' = 'original'
+): Promise<void> {
+  return ctx.state.preview.auditionPcm(channels, sampleRate, mode);
+}
+
+export function getAudioSampleRate(ctx: PipelineContext): number {
+  return ctx.state.preview.getAudioSampleRate();
+}
+
 export async function auditionZoneComparison(ctx: PipelineContext, zoneId: string, mode: 'original' | 'resynthesis' | 'enhanced' | 'resynator_v2', targetNote?: MidiNote, sampleOverride?: { sampleName: string; rootKey: MidiNote }): Promise<void> {
   return ctx.state.preview.auditionZoneComparison(zoneId, mode, targetNote, sampleOverride);
 }

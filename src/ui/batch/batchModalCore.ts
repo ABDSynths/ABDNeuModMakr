@@ -4,6 +4,7 @@
 // que usan los modulos de `src/ui/batch/`.
 // ─────────────────────────────────────────────────────────
 
+import type { CoreImportBoundary, CoreMediaBoundary } from '../../core/CoreService.ts';
 import type {
   BatchConfig,
   BatchModelCandidate,
@@ -21,6 +22,8 @@ import type { BatchQueue } from '../../core/batch/BatchQueue.ts';
 import type { TriageExpandedFile } from '../../app/triageGate.ts';
 
 export interface BatchModalContext {
+  media: CoreMediaBoundary;
+  importers: CoreImportBoundary;
   getCurrentProcessConfig: () => ProcessConfig;
   getCurrentWorkingMode: () => WorkingMode;
   getAiEngineStatusLabel: () => string;

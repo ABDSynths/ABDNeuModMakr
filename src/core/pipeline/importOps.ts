@@ -15,6 +15,7 @@ import { importSfzToNativeCapped, type SfzImportOptions } from '../../formats/Sf
 import { buildTimeCapsuleEntries } from '../timeCapsule.ts';
 import { yieldToUI } from '../asyncUtils.ts';
 import { clearHistory, newSession, pushHistory } from './sessionHistoryOps.ts';
+import { sanitizeSfzIntrospection } from '../sessionSchema.ts';
 import { lookupSampleBuffer, registerSampleBuffer } from './sampleBufferOps.ts';
 import { markDirty, persistToLocalStorage } from './persistenceOps.ts';
 
@@ -361,6 +362,9 @@ export async function applyNativeSamplerImport(ctx: PipelineContext, imported: N
   session.extendedRegions = imported.extendedRegions.map(cloneExtendedRegion);
   session.zones = imported.classicZones.map((z) => ({ ...z }));
   session.articulation = cloneArticulation(imported.articulation);
+  session.sfzIntrospection = imported.sfzIntrospection
+    ? sanitizeSfzIntrospection(imported.sfzIntrospection)
+    : undefined;
   session.detectedInstrumentCategory = imported.detectedCategory;
 
   const maxLen = session.processConfig.targetFormat === 'modern-neural' ? 32 : 11;

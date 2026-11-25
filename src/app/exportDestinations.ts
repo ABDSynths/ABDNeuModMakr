@@ -56,6 +56,7 @@ const QUICK_SAMPLER_FORMAT_BY_ACTION: Readonly<Record<string, RawSamplerFormat>>
   'fmt-nki': 'nki',
   'fmt-mpc': 'mpc_xpm',
   'fmt-exs24': 'exs24',
+  'fmt-abdbank': 'abdbank',
   'fmt-abdsmpl': 'abdsmpl',
   'wav-chain': 'sample_chain',
 };
@@ -100,8 +101,8 @@ export function buildExportDestinationCards(): ExportDestinationCard[] {
         ? 'Para otros samplers → Kontakt / Decent / SFZ…'
         : 'Other Samplers → Kontakt / Decent / SFZ…',
       targetSubtitle:
-        'SoundFont 2, SFZ, Decent Sampler, Kontakt, MPC, EXS24, Ableton, HALion, Bitwig, Akai, Roland…',
-      badge: isEs ? '35 formatos · Multi-Export' : '35 formats · Multi-Export',
+        'SoundFont 2, SFZ, Decent Sampler, Kontakt, MPC, EXS24, Ableton, HALion, Bitwig, Akai, Roland, ABD Rompler…',
+      badge: isEs ? '36 formatos · Multi-Export' : '36 formats · Multi-Export',
       description: isEs
         ? 'Convierte las zonas, capas de velocidad, puntos de bucle y muestras actuales a uno o múltiples formatos nativos de sampler hardware o software simultáneamente con revisión preflight automática.'
         : 'Converts current zones, velocity layers, loop points, and samples into one or multiple native hardware/software sampler formats simultaneously with automatic preflight review.',
@@ -113,6 +114,7 @@ export function buildExportDestinationCards(): ExportDestinationCard[] {
         { id: 'fmt-nki', label: 'Kontakt (.nki)', samplerFormat: 'nki' },
         { id: 'fmt-mpc', label: 'Akai MPC (.xpm)', samplerFormat: 'mpc_xpm' },
         { id: 'fmt-exs24', label: 'Logic EXS24', samplerFormat: 'exs24' },
+        { id: 'fmt-abdbank', label: 'ABD Rompler (.abdbank)', samplerFormat: 'abdbank' },
         { id: 'fmt-abdsmpl', label: 'Universal (.abdsmpl.zip)', samplerFormat: 'abdsmpl' },
       ],
     },

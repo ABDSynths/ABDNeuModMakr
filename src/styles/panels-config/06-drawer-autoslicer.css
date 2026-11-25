@@ -1,0 +1,96 @@
+/* Drawer AutoSlicer Tab Styles */
+.drawer-slicer-container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+}
+
+.drawer-slicer-empty-card {
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  border: 1px dashed var(--color-panel-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-panel-surface-elevated);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.drawer-slicer-empty-card .empty-icon {
+  color: var(--color-accent);
+  opacity: 0.8;
+}
+
+.drawer-slicer-empty-card .empty-icon svg {
+  width: 32px;
+  height: 32px;
+}
+
+.drawer-slicer-sample-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--color-panel-surface-elevated);
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+
+
+.sample-tag-icon {
+  color: var(--color-accent);
+  display: flex;
+  align-items: center;
+}
+
+
+.sample-name {
+  color: var(--color-text-main);
+  font-size: var(--text-sm);
+}
+
+.sample-subtext {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.slicer-action-box {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-2) 0;
+}
+
+.slicer-features-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.slicer-feature-item {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.slicer-feature-item .feature-icon {
+  color: var(--color-success);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.slicer-feature-item .feature-text strong {
+  color: var(--color-text-main);
+  display: block;
+}
+
+.slicer-feature-item .feature-text span {
+  color: var(--color-text-muted);
+}
+
+

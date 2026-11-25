@@ -129,6 +129,8 @@ export interface PromptOptions {
   confirmLabel?: string;
   cancelLabel?: string;
   placeholder?: string;
+  /** `password` masks the field (archive passwords, API keys). */
+  inputType?: 'text' | 'password';
 }
 
 /**
@@ -137,7 +139,13 @@ export interface PromptOptions {
  * remaining window.prompt(...) calls without freezing the app.
  */
 export function promptDialog(message: string, defaultValue = '', opts: PromptOptions = {}): Promise<string | null> {
-  const { title = 'Input', confirmLabel = 'Accept', cancelLabel = 'Cancel', placeholder = '' } = opts;
+  const {
+    title = 'Input',
+    confirmLabel = 'Accept',
+    cancelLabel = 'Cancel',
+    placeholder = '',
+    inputType = 'text',
+  } = opts;
   return new Promise((resolve) => {
     const backdrop = document.createElement('div');
     backdrop.className = 'confirm-backdrop';
@@ -167,6 +175,7 @@ export function promptDialog(message: string, defaultValue = '', opts: PromptOpt
     const input = backdrop.querySelector('.prompt-input') as HTMLInputElement;
     input.value = defaultValue;
     if (placeholder) input.placeholder = placeholder;
+    if (inputType === 'password') input.type = 'password';
     const btnCancel = backdrop.querySelector('.btn-prompt-cancel') as HTMLButtonElement;
     const btnOk = backdrop.querySelector('.btn-prompt-ok') as HTMLButtonElement;
     btnCancel.textContent = cancelLabel;

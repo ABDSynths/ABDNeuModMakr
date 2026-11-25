@@ -1,0 +1,98 @@
+/* ── 03-knob-process / 04-target-format-inputs.css — Target format / working mode buttons and shared text inputs ── */
+.target-format-buttons-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.1fr;
+  gap: var(--space-1);
+}
+
+.btn-target-format.is-disabled-future,
+.btn-working-mode.is-disabled-future {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mode-soon-tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-warning);
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-sm);
+  padding: 0 3px;
+  margin-left: var(--space-1);
+}
+
+.btn-target-format,
+.btn-working-mode {
+  background: var(--color-panel-surface);
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text-muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.btn-target-format:hover:not(:disabled),
+.btn-working-mode:hover:not(:disabled) {
+  background: var(--color-panel-surface-elevated);
+  color: var(--color-text-main);
+}
+
+
+
+.input-prefix,
+.val-pill {
+  color: var(--color-accent);
+  font-weight: 700;
+  font-size: var(--text-base);
+}
+
+.input-prefix {
+  margin-right: var(--space-1);
+}
+
+/* Shared text-input core; surface variants stay per input */
+#inp-model-name,
+.param-set-select,
+.bank-filter-input {
+  border: 1px solid var(--color-panel-border);
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text-main);
+  outline: none;
+  box-sizing: border-box;
+  width: 100%;
+}
+#inp-model-name,
+.param-set-select {
+  background: var(--color-panel-surface);
+  border-radius: var(--radius-md);
+  font-size: var(--text-base);
+}
+
+#inp-model-name {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  padding: 4px var(--space-2);
+}
+
+.form-row-name-slot .input-with-prefix {
+  padding: 2px var(--space-2);
+}
+
+
+.complexity-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-xs);
+  color: var(--color-text-dim);
+  margin-top: var(--space-1);
+}
+

@@ -1,6 +1,5 @@
 import { ICONS } from '../icons.ts';
 import type { DetectedSlice } from '@abdsynths/shared/contracts/types/loopSlicer.ts';
-import { conformLoopToTargetBpm } from '../../core/dsp/AudioSlicerEngine.ts';
 import type { ChopperContext } from './types.ts';
 
 export function auditionSlice(ui: ChopperContext, sl: DetectedSlice, toggleStopIfSame: boolean = false): void {
@@ -36,7 +35,7 @@ export function auditionConformedLoop(ui: ChopperContext): void {
   }
   const sourceBpm = ui.state.currentResult.detectedBpm || ui.state.options.bpm || 120;
   const targetBpm = ui.state.options.targetBpm ?? ui.state.currentResult.targetBpm ?? sourceBpm;
-  const conformed = conformLoopToTargetBpm(
+  const conformed = ui.state.context.slicer.conformLoopToTargetBpm(
     ui.state.pcm,
     ui.state.sampleRate,
     ui.state.currentResult.slices,

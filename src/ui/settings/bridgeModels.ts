@@ -245,20 +245,20 @@ export function bindBridgeModelActions(ctx: SettingsModalContext): void {
           const sizeStr = res.size_bytes ? ` • ${(res.size_bytes / (1024 * 1024)).toFixed(1)} MB` : '';
           if (feedback) {
             feedback.style.color = 'var(--color-success)';
-            feedback.textContent = `✓ URL is reachable (HTTP ${res.status_code || 200}${sizeStr})`;
+            feedback.innerHTML = `${ICONS.check} ${escHtml(`URL is reachable (HTTP ${res.status_code || 200}${sizeStr})`)}`;
           }
           toast(`URL is reachable (HTTP ${res.status_code || 200}${sizeStr})`, 'success');
         } else {
           if (feedback) {
             feedback.style.color = 'var(--color-danger)';
-            feedback.textContent = `✗ URL check failed: ${res.error || 'Server returned unreachable status'}`;
+            feedback.innerHTML = `${ICONS.alert} ${escHtml(`URL check failed: ${res.error || 'Server returned unreachable status'}`)}`;
           }
           toast(`URL unreachable: ${res.error || 'Check failed'}`, 'error');
         }
       } catch (err) {
         if (feedback) {
           feedback.style.color = 'var(--color-danger)';
-          feedback.textContent = `✗ Error: ${String(err)}`;
+          feedback.innerHTML = `${ICONS.alert} ${escHtml(`Error: ${String(err)}`)}`;
         }
         toast(`Error checking URL: ${String(err)}`, 'error');
       } finally {

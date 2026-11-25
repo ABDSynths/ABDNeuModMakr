@@ -1,7 +1,7 @@
 import type { RecorderContext } from './types.ts';
 import type { SessionTake } from './types.ts';
 import { mixToMono, normalizeNoiseProfile } from './recorderUtils.ts';
-import { createMidiAutoSampleManifest, midiNoteToStandardName } from '@abdsynths/shared/dsp/take/takeDsp.ts';
+import { takeDsp } from './takeBoundary.ts';
 import { LiveMidiCaptureTracker, appendResumedRecordingToManifest, applyPilotRecommendationToConfig, buildScheduleFromConfig, embedManifestInWavBytes, getPendingOrFailedEventIndices, processAutoSampledRecording, runPilotNoteCaptureSession, runScheduledSweepOrchestrator, validateManualVelocities, type AutoSamplerProcessedOutput } from '../../core/autoSampler/MidiAutoSampleSession.ts';
 import { isEs } from '../../core/i18n.ts';
 import { confirmDialog, toast } from '../notify.ts';
@@ -117,7 +117,7 @@ export async function toggleLiveMidiCapture(ctx: RecorderContext): Promise<void>
         ctx.state.liveMarkers.push({
           frame: currFrame,
           kind: 'noteOn',
-          label: `${midiNoteToStandardName(msg.note)} v${msg.velocity}`,
+          label: `${takeDsp(ctx).midiNoteToStandardName(msg.note)} v${msg.velocity}`,
         });
       } else if (msg.type === 'noteoff') {
         ctx.state.liveTracker.onNoteOff(msg.note, currFrame);
@@ -177,7 +177,7 @@ export async function runAutoSamplerSweep(ctx: RecorderContext, options?: {
       ctx.state.activeSchedule = existingTake.manifest.events.map((ev) => ({ ...ev }));
     }
 
-    const tempManifest = createMidiAutoSampleManifest({
+    const tempManifest = takeDsp(ctx).createMidiAutoSampleManifest({
       name: existingTake?.name ?? 'AutoSampler Session',
       mode: ctx.state.autoSamplerConfig.mode,
       sampleRate: engine.getSampleRate(),
@@ -247,7 +247,7 @@ export async function runAutoSamplerSweep(ctx: RecorderContext, options?: {
       return existingTake;
     }
 
-    const finalManifest = createMidiAutoSampleManifest({
+    const finalManifest = takeDsp(ctx).createMidiAutoSampleManifest({
       name:
         ctx.state.autoSamplerConfig.mode === 'drum_map' && ctx.state.autoSamplerConfig.drumMap
           ? ctx.state.autoSamplerConfig.drumMap.kitName

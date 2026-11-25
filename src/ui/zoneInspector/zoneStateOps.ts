@@ -80,15 +80,6 @@ export function initDrawer(ui: InspectorContext): void {
   ui.state.drawerElement.className = 'zone-metadata-drawer-panel is-closed';
   ui.state.drawerMount.appendChild(ui.state.drawerElement);
 
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      ui.closeToolsMenu();
-      if (ui.state.isDrawerOpen) {
-        ui.closeDrawer();
-      }
-    }
-  });
-
   document.addEventListener('click', (e) => {
     const dropdown = ui.state.container.querySelector('#keymap-tools-dropdown');
     if (dropdown && !dropdown.contains(e.target as Node)) {

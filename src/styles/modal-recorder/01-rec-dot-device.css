@@ -1,0 +1,55 @@
+/* ── 18-modal-recorder / 01-rec-dot-device ─────────────────────────
+   Rec dot, device picker and console grid. Importado por 18-modal-recorder.css en orden de cascada.
+   ───────────────────────────────────────────────────────── */
+.nmm-recorder-rec-dot {
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: 50%;
+  background: var(--color-text-dim);
+  flex: none;
+}
+
+.nmm-recorder-rec-dot.is-rec {
+  background: var(--color-led-active);
+  box-shadow: var(--color-led-glow);
+  animation: nmm-recorder-blink 1s steps(2, start) infinite;
+}
+
+.nmm-recorder-rec-dot.is-paused {
+  background: var(--color-warning);
+}
+
+@keyframes nmm-recorder-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+.nmm-recorder-device-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 240px;
+}
+
+.nmm-recorder-device-select {
+  flex: 1;
+  min-width: 180px;
+  max-width: 360px;
+}
+
+.nmm-recorder-console-grid {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-panel-border-dim);
+}
+
+@media (max-width: 780px) {
+  .nmm-recorder-console-grid {
+    grid-template-columns: 1fr;
+  }
+}

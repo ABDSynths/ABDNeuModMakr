@@ -1,5 +1,4 @@
 import type { ChopperContext } from './types.ts';
-import { normalizePeakPcm } from '../../core/dsp/AudioSlicerEngine.ts';
 import type { SlicerMode, SlicerWorkflowMode } from '@abdsynths/shared/contracts/types/loopSlicer.ts';
 import { toast } from '../notify.ts';
 
@@ -307,7 +306,7 @@ export function bindChopperDetectControlsEvents(ui: ChopperContext): void {
     }
     ui.state.normalizeEnabled = !ui.state.normalizeEnabled;
     if (ui.state.normalizeEnabled) {
-      const { pcm, appliedGainDb, inputPeakDb } = normalizePeakPcm(ui.state.sourcePcm);
+      const { pcm, appliedGainDb, inputPeakDb } = ui.state.context.slicer.normalizePeakPcm(ui.state.sourcePcm);
       ui.state.pcm = pcm;
       ui.recomputeSlices(false);
       ui.render();

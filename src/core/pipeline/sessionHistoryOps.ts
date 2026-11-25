@@ -1,4 +1,4 @@
-import type { ExtendedRegion, HistoryState, ProcessConfig, Session, SynthArticulationConfig, Zone } from '../types.ts';
+import type { ExtendedRegion, HistoryState, ProcessConfig, Session, SfzIntrospectionReport, SynthArticulationConfig, Zone } from '../types.ts';
 import type { PipelineContext } from './types.ts';
 import { createInitialSession, createZone } from '../sessionFactory.ts';
 import { noteSessionMigration, parseSessionJson } from '../sessionSchema.ts';
@@ -139,6 +139,7 @@ export function pushHistory(ctx: PipelineContext, label: string, coalesceKey?: s
       zones: ctx.state.session.zones,
       extendedRegions: ctx.state.session.extendedRegions,
       articulation: ctx.state.session.articulation,
+      sfzIntrospection: ctx.state.session.sfzIntrospection,
       detectedInstrumentCategory: ctx.state.session.detectedInstrumentCategory,
       processConfig: ctx.state.session.processConfig,
     },
@@ -162,6 +163,7 @@ export function applyHistoryDocument(
   zones: Zone[];
   extendedRegions?: ExtendedRegion[];
   articulation?: SynthArticulationConfig;
+  sfzIntrospection?: SfzIntrospectionReport;
   detectedInstrumentCategory?: string;
   processConfig: ProcessConfig;
   }
@@ -175,8 +177,13 @@ export function applyHistoryDocument(
   ctx.state.session.articulation = doc.articulation
     ? structuredClone(doc.articulation)
     : undefined;
+  ctx.state.session.sfzIntrospection = doc.sfzIntrospection
+    ? structuredClone(doc.sfzIntrospection)
+    : undefined;
   ctx.state.session.detectedInstrumentCategory = doc.detectedInstrumentCategory;
   ctx.state.session.processConfig = structuredClone(doc.processConfig);
+  ctx.state.spectralCache.clear();
+  ctx.state.ribbonEnvelopeCache.clear();
   ctx.state.session.dirty = true;
   ctx.state.session.modifiedAt = new Date().toISOString();
   ctx.ensureZoneDemoBuffers(ctx.state.session.zones);
@@ -192,6 +199,7 @@ export function undo(ctx: PipelineContext): Session | null {
     zones: ctx.state.session.zones,
     extendedRegions: ctx.state.session.extendedRegions,
     articulation: ctx.state.session.articulation,
+    sfzIntrospection: ctx.state.session.sfzIntrospection,
     detectedInstrumentCategory: ctx.state.session.detectedInstrumentCategory,
     processConfig: ctx.state.session.processConfig,
   });
@@ -207,6 +215,7 @@ export function redo(ctx: PipelineContext): Session | null {
     zones: ctx.state.session.zones,
     extendedRegions: ctx.state.session.extendedRegions,
     articulation: ctx.state.session.articulation,
+    sfzIntrospection: ctx.state.session.sfzIntrospection,
     detectedInstrumentCategory: ctx.state.session.detectedInstrumentCategory,
     processConfig: ctx.state.session.processConfig,
   });

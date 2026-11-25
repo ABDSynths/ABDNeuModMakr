@@ -9,7 +9,7 @@ import {
   parseMapScriptCapped,
 } from '../../formats/ModelFormat.ts';
 import { transcodeAnyAudioToWavBuffer } from '../../core/dsp/WavDecoder.ts';
-import { stickModesToComplexity, type NeuronDbModelEntry } from '../../ui/NeuronDbModal';
+import { stickModesToComplexity, type NeuronDbModelEntry } from '../../ui/bank/types.ts';
 import { toast } from '../../ui/notify';
 import { loadingModal, withLoading } from '../../ui/LoadingModal';
 import { yieldToUI } from '../../core/asyncUtils.ts';

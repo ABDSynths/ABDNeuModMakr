@@ -1,0 +1,116 @@
+.canonical-zone-table tbody td {
+  padding: var(--space-2) var(--space-3);
+  border-right: 1px solid var(--color-panel-border-dim);
+  white-space: nowrap;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+
+.canonical-zone-table th.col-zone,
+.canonical-zone-table td.col-zone {
+  width: 56px;
+  text-align: center;
+}
+
+.canonical-zone-table th.col-key,
+.canonical-zone-table td.col-key {
+  width: 90px;
+  min-width: 90px;
+  text-align: left;
+  white-space: nowrap !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.canonical-zone-table th.col-vel,
+.canonical-zone-table td.col-vel {
+  width: 74px;
+  text-align: center;
+}
+
+.canonical-zone-table th.col-mode,
+.canonical-zone-table td.col-mode {
+  width: 146px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Unified accented table cells (was 2 identical rules) */
+.canonical-zone-table td.col-zone,
+.canonical-zone-table td.col-key.is-root {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.canonical-zone-table th.col-sample,
+.canonical-zone-table td.col-sample {
+  width: auto;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.canonical-zone-table td.col-sample.is-empty {
+  color: var(--color-text-dim);
+}
+
+.cell-vel-tag {
+  display: inline-block;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-accent);
+  background: var(--color-panel-surface-elevated);
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-1);
+  margin-right: var(--space-1);
+}
+
+.canonical-zone-table th.col-num,
+.canonical-zone-table td.col-num {
+  width: 68px;
+  text-align: right;
+}
+
+.canonical-zone-table th.col-edit,
+.canonical-zone-table td.col-edit {
+  width: 68px;
+  min-width: 68px;
+  text-align: center;
+  padding: var(--space-1);
+  white-space: nowrap;
+}
+
+.btn-row-edit,
+.btn-row-play {
+  background: var(--color-panel-surface-elevated);
+  border: 1px solid var(--color-panel-border);
+  color: var(--color-text-muted);
+  border-radius: var(--radius-sm);
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  vertical-align: middle;
+  margin: 0 2px;
+  transition: all 0.15s ease;
+}
+
+.btn-row-play:hover,
+.btn-row-edit:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: var(--color-accent-dim);
+}
+
+.btn-row-play.is-playing {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-panel-surface);
+  box-shadow: 0 0 8px var(--color-accent-dim);
+}

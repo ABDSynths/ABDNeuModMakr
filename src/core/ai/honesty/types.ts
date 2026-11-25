@@ -78,11 +78,11 @@ export interface AiActionDeclaration {
  */
 
 export type ExecutionEngineKind =
-  | 'native-rule'    // 🔒 Regla / Compilador Nativo
-  | 'dsp'            // ⚙️ Determinista DSP (WebAudio / WASM)
-  | 'local-ai'       // 🧠 IA Local (GPU Bridge / WebGPU)
-  | 'cloud-ai'       // ☁️ IA Cloud (LLM / BYOK API)
-  | 'fallback-dsp';  // ⚠️ Fallback a DSP (IA pedida pero modelo no descargado o sin API)
+  | 'native-rule'    // Regla / Compilador Nativo
+  | 'dsp'            // Determinista DSP (WebAudio / WASM)
+  | 'local-ai'       // IA Local (GPU Bridge / WebGPU)
+  | 'cloud-ai'       // IA Cloud (LLM / BYOK API)
+  | 'fallback-dsp';  // Fallback a DSP (IA pedida pero modelo no descargado o sin API)
 
 export interface ExecutionEngineBadge {
   kind: ExecutionEngineKind;

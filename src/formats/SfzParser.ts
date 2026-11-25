@@ -27,10 +27,13 @@ export const MAX_SFZ_HEADER_BLOCKS = 8192;
 const SFZ_HEADER_RE = /<(control|global|master|group|region|curve|effect|midi|sample)>/gi;
 const SFZ_OPCODE_RE = /(?:^|\s)[a-zA-Z0-9_]+\s*=/g;
 
-function countSfzOpcodes(segment: string): number {
+/** Cuenta con salida temprana: solo importa si supera el tope, no el total real. */
+function countSfzOpcodes(segment: string, cap: number = MAX_SFZ_OPCODES_PER_BLOCK): number {
   SFZ_OPCODE_RE.lastIndex = 0;
   let n = 0;
-  while (SFZ_OPCODE_RE.exec(segment) !== null) n++;
+  while (SFZ_OPCODE_RE.exec(segment) !== null) {
+    if (++n > cap) return n;
+  }
   return n;
 }
 

@@ -12,6 +12,7 @@
 
 import { bridgeClient } from './bridge/BridgeClient.ts';
 import { cloudByokClient } from './ai/CloudByokClient.ts';
+import { isStorageWritable, safeStorageGet } from './storage/safeStorage.ts';
 import type { SettingsModalTab } from '../ui/SettingsModal.ts';
 
 export interface ConfigHealthItem {
@@ -79,16 +80,7 @@ export function evaluateConfigHealth(): ConfigHealthReport {
   });
 
   // 1.2 LocalStorage & Persistence
-  let hasStorage = false;
-  if (typeof localStorage !== 'undefined') {
-    try {
-      localStorage.setItem('__health_test__', '1');
-      localStorage.removeItem('__health_test__');
-      hasStorage = true;
-    } catch {
-      hasStorage = false;
-    }
-  }
+  const hasStorage = isStorageWritable('local', '__health_test__');
   items.push({
     id: 'local_storage',
     name: 'Local Session & Preferences Storage',
@@ -101,10 +93,7 @@ export function evaluateConfigHealth(): ConfigHealthReport {
   });
 
   // 1.3 SoundFont Bank Path
-  const bankPath =
-    typeof localStorage !== 'undefined'
-      ? localStorage.getItem('neumodmakr_bank_path')
-      : null;
+  const bankPath = safeStorageGet('neumodmakr_bank_path');
   const hasBankPath = Boolean(bankPath && bankPath.trim().length > 0);
   items.push({
     id: 'bank_path',
@@ -150,10 +139,7 @@ export function evaluateConfigHealth(): ConfigHealthReport {
   });
 
   // 2.3 AxionikDB Model Repository Path
-  const axionikPath =
-    typeof localStorage !== 'undefined'
-      ? localStorage.getItem('abd_axionikdb_path')
-      : null;
+  const axionikPath = safeStorageGet('abd_axionikdb_path');
   const hasAxionikPath = Boolean(axionikPath && axionikPath.trim().length > 0);
   items.push({
     id: 'axionik_path',
@@ -167,10 +153,7 @@ export function evaluateConfigHealth(): ConfigHealthReport {
   });
 
   // 2.4 NeuronDB Factory Models Path
-  const neuronDbPath =
-    typeof localStorage !== 'undefined'
-      ? localStorage.getItem('abd_neurondb_path')
-      : null;
+  const neuronDbPath = safeStorageGet('abd_neurondb_path');
   const hasNeuronDbPath = Boolean(neuronDbPath && neuronDbPath.trim().length > 0);
   items.push({
     id: 'neurondb_path',

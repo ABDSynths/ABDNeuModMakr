@@ -7,10 +7,11 @@
 
 import { type BridgeCore, type BridgeStatus, type BridgeStatusListener, type BridgeCapabilities, type BridgeScanResult, type AxionikDbModelEntry, type SublibraryInfo, type AxionikSaveFileEntry, type StemSeparationResult, type PhonemeAlignmentResult, type BridgeMemoryStatus, type BridgeEnhanceOptions, type BridgeModelInfo } from './bridgeTypes.ts';
 import { DEFAULT_BRIDGE_URL, validateBridgeUrl } from './bridgeTypes.ts';
+import { safeStorageGet, safeStorageRemove, safeStorageSet } from '../storage/safeStorage.ts';
 const STORAGE_KEY_URL = 'neumodmakr_bridge_url';
-export type { BridgeLibraries, BridgeCapabilities, BridgeStatus, BridgeScanFile, BridgeScanResult, AxionikDbModelEntry, SublibraryInfo, AxionikSaveFileEntry, StemSeparationResult, PhonemeWord, PhonemeAlignmentResult, BridgeMemoryStatus, BridgeEnhanceOptions, BridgeModelInfo, BridgeStatusListener } from './bridgeTypes.ts';
-export { DEFAULT_BRIDGE_URL, validateBridgeUrl } from './bridgeTypes.ts';
-import { scanLocalFiles, enhanceAudio, decodeRx2Audio, separateStems, alignPhonemes, getMemoryStatus, clearMemoryCache } from './bridgeAudio.ts';
+export { DEFAULT_BRIDGE_URL, validateBridgeUrl, type BridgeLibraries, type BridgeCapabilities, type BridgeStatus, type BridgeScanFile, type BridgeScanResult, type AxionikDbModelEntry, type SublibraryInfo, type AxionikSaveFileEntry, type StemSeparationResult, type PhonemeWord, type PhonemeAlignmentResult, type BridgeMemoryStatus, type BridgeEnhanceOptions, type BridgeModelInfo, type BridgeStatusListener } from './bridgeTypes.ts';
+import { scanLocalFiles, enhanceAudio, decodeRx2Audio, separateStems, alignPhonemes, getMemoryStatus, clearMemoryCache, type Rx2DecodeInfo } from './bridgeAudio.ts';
+export type { Rx2DecodeInfo } from './bridgeAudio.ts';
 import {
   getModels,
   downloadModel,
@@ -25,8 +26,10 @@ import {
   browseModelsWorkdir,
   openModelsWorkdir,
 } from './bridgeModels.ts';
-import type { SharedCatalogStatusPayload } from '../../../vendor/@abdsynths/shared/Code/AiCore/ModelRegistry.ts';
+import type { SharedCatalogStatusPayload } from '@abdsynths/shared/ai/ModelRegistry.ts';
 import { browseLocalFolder, scanAxionikDb, saveAxionikModel, listSublibraries, createSublibrary, deleteSublibrary, moveAxionikModel, reorderSublibrary, duplicateAxionikModel, renameAxionikModel } from './bridgeLibrary.ts';
+import { readAxionikModel, type AxionikReadModelResult } from './bridgeAxionikRead.ts';
+export type { AxionikReadFileEntry, AxionikReadModelResult } from './bridgeAxionikRead.ts';
 
 const STORAGE_KEY_TOKEN = 'neumodmakr_bridge_token';
 
@@ -34,20 +37,20 @@ export class BridgeClient implements BridgeCore {
   private url: string;
   private currentStatus: BridgeStatus;
   private listeners = new Set<BridgeStatusListener>();
+  private unauthorizedListeners = new Set<() => void>();
+  private lastUnauthorizedAt = 0;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private inFlightCheck: Promise<BridgeStatus> | null = null;
 
   constructor(initialUrl?: string) {
     if (initialUrl) {
       this.url = validateBridgeUrl(initialUrl);
-    } else if (typeof localStorage !== 'undefined') {
+    } else {
       try {
-        this.url = validateBridgeUrl(localStorage.getItem(STORAGE_KEY_URL) || DEFAULT_BRIDGE_URL);
+        this.url = validateBridgeUrl(safeStorageGet(STORAGE_KEY_URL) || DEFAULT_BRIDGE_URL);
       } catch {
         this.url = DEFAULT_BRIDGE_URL;
       }
-    } else {
-      this.url = DEFAULT_BRIDGE_URL;
     }
 
     this.currentStatus = {
@@ -62,10 +65,9 @@ export class BridgeClient implements BridgeCore {
   }
 
   public setBridgeToken(token: string): void {
-    if (typeof localStorage !== 'undefined') {
-      if (token.trim().length > 0) localStorage.setItem(STORAGE_KEY_TOKEN, token.trim());
-      else localStorage.removeItem(STORAGE_KEY_TOKEN);
-    }
+    const clean = token.trim();
+    if (clean.length > 0) safeStorageSet(STORAGE_KEY_TOKEN, clean);
+    else safeStorageRemove(STORAGE_KEY_TOKEN);
   }
 
   public getBridgeToken(): string {
@@ -73,7 +75,7 @@ export class BridgeClient implements BridgeCore {
       const proc = typeof globalThis !== 'undefined' ? (globalThis as Record<string, unknown>).process as { env?: Record<string, string> } | undefined : undefined;
       const fromEnv = proc?.env?.ABD_BRIDGE_TOKEN ?? '';
       if (fromEnv.trim().length > 0) return fromEnv.trim();
-      return typeof localStorage !== 'undefined' ? (localStorage.getItem(STORAGE_KEY_TOKEN) ?? '') : '';
+      return safeStorageGet(STORAGE_KEY_TOKEN) ?? '';
     } catch {
       return '';
     }
@@ -92,9 +94,7 @@ export class BridgeClient implements BridgeCore {
     const clean = validateBridgeUrl(newUrl.trim() || DEFAULT_BRIDGE_URL);
     if (clean === this.url) return;
     this.url = clean;
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY_URL, clean);
-    }
+    safeStorageSet(STORAGE_KEY_URL, clean);
     this.currentStatus = {
       connected: false,
       url: this.url,
@@ -118,6 +118,26 @@ export class BridgeClient implements BridgeCore {
     return () => {
       this.listeners.delete(listener);
     };
+  }
+
+  public onUnauthorized(listener: () => void): () => void {
+    this.unauthorizedListeners.add(listener);
+    return () => {
+      this.unauthorizedListeners.delete(listener);
+    };
+  }
+
+  public notifyUnauthorized(): void {
+    const now = Date.now();
+    if (now - this.lastUnauthorizedAt < 8000) return;
+    this.lastUnauthorizedAt = now;
+    for (const fn of this.unauthorizedListeners) {
+      try {
+        fn();
+      } catch {
+        /* ignore */
+      }
+    }
   }
 
   private notify(): void {
@@ -246,7 +266,7 @@ export class BridgeClient implements BridgeCore {
     rx2Buffer: ArrayBuffer,
     filename = 'loop.rx2',
     timeoutMs = 15000
-  ): Promise<{ wavBuffer: ArrayBuffer; info: any; decodedFrames: number }> {
+  ): Promise<{ wavBuffer: ArrayBuffer; info: Rx2DecodeInfo; decodedFrames: number }> {
     return decodeRx2Audio(this, rx2Buffer, filename, timeoutMs);
   }
 
@@ -431,6 +451,15 @@ export class BridgeClient implements BridgeCore {
     return renameAxionikModel(this, libraryPath, oldSlug, newSlug, newName, timeoutMs);
   }
 
+  public async readAxionikModel(
+    libraryPath: string,
+    slug: string,
+    sublibrary = 'Default',
+    timeoutMs = 30000
+  ): Promise<AxionikReadModelResult> {
+    return readAxionikModel(this, libraryPath, slug, sublibrary, timeoutMs);
+  }
+
   public async proxyLocalLlmRequest(req: {
     baseUrl: string;
     path: string;
@@ -448,6 +477,7 @@ export class BridgeClient implements BridgeCore {
       signal: req.signal,
     });
     if (!res.ok) {
+      if (res.status === 401) this.notifyUnauthorized();
       return { ok: false, status: res.status, json: await res.json().catch(() => null) };
     }
     const data = (await res.json()) as { ok: boolean; status: number; json: unknown };

@@ -3,7 +3,7 @@
 // Inspects coverage integrity, gaps, and core events
 // ─────────────────────────────────────────────────────────
 
-import { escHtml } from './escape';
+import { escAttr, escHtml } from './escape';
 import { ICONS } from './icons';
 import { midiToNoteName } from './ZoneRibbon';
 import { onAppLocaleChange, tApp } from '../core/i18n';
@@ -149,7 +149,7 @@ export class TelemetryDrawer {
       }
     }
 
-    let segmentsHtml = '<div class="telemetry-minimap" title="128-Note MIDI Coverage Mini-Map (0..127)">';
+    let segmentsHtml = `<div class="telemetry-minimap" title="${escAttr(tApp('telemetryDrawer.minimapTitle'))}">`;
     let currentType: 'gap' | 'ok' | 'overlap' | null = null;
     let startKey = 0;
 

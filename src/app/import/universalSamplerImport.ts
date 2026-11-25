@@ -9,8 +9,9 @@ import type { MixedImportContext } from './types.ts';
 
 import { toast } from '../../ui/notify';
 import { withLoading } from '../../ui/LoadingModal';
-import { MultiInstrumentModal } from '../../ui/MultiInstrumentModal';
+import { MultiInstrumentModal, toMultiInstrumentFormat } from '../../ui/MultiInstrumentModal';
 import { applyPreflightImportAdaptations } from '../../core/import/importPreflight.ts';
+import { withSfPackPassword } from '../../ui/import/sfPackPassword.ts';
 import {
   listZipSamplerProgramsCapped,
   parseUniversalSamplerCapped,
@@ -33,10 +34,11 @@ export async function importUniversalSamplerFiles(
       siblingMap.set(uf.path, new Uint8Array(uf.buffer));
     }
 
-    const loadUniversalProgram = async (
+    const importUniversalProgram = async (
       targetSampler: { name: string; path: string; buffer: ArrayBuffer },
       programId?: string,
-      programLabel?: string
+      programLabel?: string,
+      password?: string
     ) => {
       await withLoading(
         'IMPORTING SAMPLER INSTRUMENT...',
@@ -46,7 +48,9 @@ export async function importUniversalSamplerFiles(
             targetSampler.name,
             targetSampler.buffer,
             siblingMap.size > 0 ? siblingMap : undefined,
-            programId
+            programId,
+            undefined,
+            password
           );
           const currentMode = ui.ctx.session?.processConfig.workingMode ?? 'classic';
           const isDrumPreset = /drum|kit|perc/i.test(parsedPreset.detectedCategory || '');
@@ -147,6 +151,18 @@ export async function importUniversalSamplerFiles(
       );
     };
 
+    // Encrypted .sfpack: prompt for the archive password and retry the parse.
+    const loadUniversalProgram = async (
+      targetSampler: { name: string; path: string; buffer: ArrayBuffer },
+      programId?: string,
+      programLabel?: string
+    ) => {
+      const outcome = await withSfPackPassword((password) =>
+        importUniversalProgram(targetSampler, programId, programLabel, password)
+      );
+      if (!outcome.ok) return;
+    };
+
     const primarySampler = universalSamplerFiles[0];
     if (universalSamplerFiles.length === 1) {
       const programs = await listZipSamplerProgramsCapped(primarySampler.name, primarySampler.buffer);
@@ -154,7 +170,7 @@ export async function importUniversalSamplerFiles(
         const multiModal = new MultiInstrumentModal();
         multiModal.open({
           fileName: primarySampler.name,
-          format: (programs[0]?.format as any) || 'akai_disk',
+          format: toMultiInstrumentFormat(programs[0]?.format, 'akai'),
           items: programs.map((p) => ({
             id: p.id,
             index: p.index,

@@ -24,6 +24,9 @@ import {
   bridgeClient,
 } from '../bridge/BridgeClient.ts';
 import {
+  safeStorageGet,
+} from '../storage/safeStorage.ts';
+import {
   createUniqueModelSlug,
   slugifyModelName,
 } from '../modelSlug.ts';
@@ -217,12 +220,8 @@ export async function saveToAxionikDb(svc: BankService, options?: {
   let savedPath = '';
   let filesWritten = 0;
 
-  if (bridgeClient.isConnected()) {
-    const libPath =
-      (typeof localStorage !== 'undefined'
-        ? localStorage.getItem('abd_axionikdb_path')
-        : null) || 'd:\\desarrollos\\ABDSynths\\AxionikDB';
-
+  const libPath = safeStorageGet('abd_axionikdb_path')?.trim() || '';
+  if (bridgeClient.isConnected() && libPath) {
     const files: AxionikSaveFileEntry[] = entries.map((e) => {
       if (typeof e.data === 'string') {
         return { path: e.path, content: e.data };

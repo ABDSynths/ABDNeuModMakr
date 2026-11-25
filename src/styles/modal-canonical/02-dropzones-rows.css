@@ -1,0 +1,133 @@
+/* 19-modal-canonical: dropzones, batch rows and shared field rows */
+
+/* Dropzone canónica (Batch + Universal Import unificadas) */
+.nmm-dropzone,
+.nmm-batch-dropzone,
+.uimport-dropzone {
+  border: 2px dashed var(--color-panel-border-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-5) var(--space-3);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  background: var(--color-panel-surface-elevated);
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+  cursor: pointer;
+  outline: none;
+}
+
+.sample-slot-card.is-dragover,
+.cover-dropzone.is-dragover,
+.nmm-recorder-take.is-selected,
+.nmm-dropzone:hover,
+.nmm-batch-dropzone:hover,
+.uimport-dropzone:hover,
+.nmm-dropzone.is-drag-over,
+.uimport-dropzone.is-drag-over {
+  border-color: var(--color-accent);
+  background: var(--color-accent-dim);
+}
+
+/* Shared issue kit: success variant (slicer tag, passed checks). */
+.issue-tag.is-success { color: var(--color-success); border-color: currentColor; }
+
+/* BatchProcessorModal: discovery pane head (replaces inline card overrides). */
+.batch-pane-head { margin-bottom: var(--space-6); padding: var(--space-6) var(--space-8); }
+.batch-pane-title { font-size: var(--text-base); font-weight: 700; }
+.nmm-batch-hint.batch-pane-hint { margin: 0 0 0 var(--space-4); display: inline-block; }
+
+/* BatchProcessorModal: slicer profile row + inline field rows. */
+.batch-slicer-row {
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-panel-border-dim);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  align-items: center;
+  font-size: var(--text-sm);
+}
+
+.batch-field,
+.bank-inline-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.batch-field > label {
+  color: var(--color-text-dim);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.batch-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  cursor: pointer;
+  font-size: var(--text-sm);
+}
+
+.batch-sublib-input { max-width: 180px; }
+.batch-val-success,
+.preflight-status.is-ok .preflight-status-title{ color: var(--color-success); }
+
+.cfg-inline-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.cfg-flex-1 {
+  flex: 1;
+  min-width: 0;
+}
+
+.cfg-ordinal-input {
+  width: 72px;
+  min-width: 72px;
+  padding-left: 6px !important;
+  padding-right: 4px !important;
+  text-align: center;
+}
+
+.cfg-gap-top {
+  margin-top: var(--space-5);
+}
+
+.axionik-sublib-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-4) var(--space-6);
+  margin-bottom: var(--space-6);
+  background: var(--color-panel-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-chassis);
+  font-size: var(--text-lg);
+}
+
+.bank-toolbar-label {
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+.bank-toolbar-select {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-lg);
+}
+
+.bank-del-btn:disabled {
+  opacity: 0.5;
+}
+
+/* BatchProcessorModal: offline-bridge notice (was class without rules). */
+.nmm-alert-subtle {
+  font-size: var(--text-sm);
+  color: var(--color-warning);
+  padding: var(--space-2) 0 0;
+  line-height: 1.4;
+}

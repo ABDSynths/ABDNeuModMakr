@@ -1,0 +1,101 @@
+/* ── 18-modal-recorder / 06-autosampler-cells ─────────────────────────
+   Note and velocity cells, state dots and drum help. Importado por 18-modal-recorder.css en orden de cascada.
+   ───────────────────────────────────────────────────────── */
+.nmm-as-note-cell {
+  background: var(--color-panel-surface);
+  color: var(--color-text-main);
+  padding: 3px 8px;
+  border-right: 1px solid var(--color-panel-border);
+  white-space: nowrap;
+  width: 140px;
+}
+
+.nmm-as-note-main {
+  font-weight: 700;
+  color: var(--color-text-main);
+}
+
+.nmm-as-note-range {
+  margin-left: 6px;
+  color: var(--color-text-muted);
+  font-size: 9px;
+}
+
+.nmm-as-td-cell {
+  padding: 3px 4px;
+  border-right: 1px solid var(--color-panel-border-dim);
+}
+
+.nmm-as-cell {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding: 3px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-panel-border-dim);
+  background: var(--color-panel-surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  text-align: left;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.nmm-as-cell:hover {
+  border-color: var(--color-accent);
+  color: var(--color-text-main);
+}
+
+.nmm-as-cell.is-recording {
+  border-color: var(--color-warning);
+  background: var(--color-panel-surface-elevated);
+  color: var(--color-warning);
+  font-weight: 700;
+}
+
+.nmm-as-cell.is-recorded {
+  border-color: var(--color-success);
+  color: var(--color-text-main);
+}
+
+.nmm-as-cell.is-failed {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.nmm-as-cell-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-text-dim);
+  flex: none;
+}
+
+.nmm-as-cell.is-recording .nmm-as-cell-dot {
+  background: var(--color-warning);
+}
+
+.nmm-as-cell.is-recorded .nmm-as-cell-dot {
+  background: var(--color-success);
+}
+
+.nmm-as-cell.is-failed .nmm-as-cell-dot {
+  background: var(--color-danger);
+}
+
+.nmm-drum-help-pre {
+  background: var(--color-panel-bg);
+  border: 1px solid var(--color-panel-border-dim);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--color-text-muted);
+  white-space: pre-wrap;
+  max-height: 160px;
+  overflow-y: auto;
+  margin: 0;
+}

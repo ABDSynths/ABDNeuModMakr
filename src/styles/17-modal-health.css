@@ -3,7 +3,7 @@
    ───────────────────────────────────────────────────────── */
 
 .config-health-modal-backdrop {
-  z-index: 1060;
+  z-index: calc(var(--z-modal) + 10);
 }
 
 .health-item-card.is-ready .health-item-status-icon {

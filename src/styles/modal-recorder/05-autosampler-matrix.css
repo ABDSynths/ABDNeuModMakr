@@ -1,0 +1,89 @@
+/* ── 18-modal-recorder / 05-autosampler-matrix ─────────────────────────
+   Fase 37 mode bar and AutoSampler matrix shell. Importado por 18-modal-recorder.css en orden de cascada.
+   ───────────────────────────────────────────────────────── */
+/* ── Fase 37: AutoSampler MIDI Integrado & Live Scrolling Waveform ────────── */
+
+.nmm-recorder-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-panel-border-dim);
+}
+
+.nmm-recorder-mode-pills {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+.nmm-autosampler-grid-wrap {
+  max-height: 210px;
+  overflow: auto;
+  border: 1px solid var(--color-panel-border-dim);
+  border-radius: var(--radius-sm);
+  background: var(--color-panel-bg);
+  padding: 0;
+}
+
+.nmm-as-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+}
+
+.nmm-as-matrix-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--color-panel-surface-elevated);
+  color: var(--color-text-muted);
+  border-bottom: 1px solid var(--color-panel-border-strong);
+  border-right: 1px solid var(--color-panel-border-dim);
+  padding: 4px 6px;
+  text-align: center;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.nmm-as-matrix-table thead th.nmm-as-th-note {
+  text-align: left;
+}
+
+.nmm-as-vel-th-sub {
+  display: block;
+  font-size: 9px;
+  font-weight: 400;
+  color: var(--color-text-dim);
+}
+
+.nmm-as-matrix-table tbody tr {
+  border-bottom: 1px solid var(--color-panel-border-dim);
+}
+
+.nmm-as-matrix-table tbody tr.is-octave-start {
+  border-top: 2px solid var(--color-panel-border-strong);
+}
+
+.nmm-as-oct-cell {
+  background: var(--color-panel-surface);
+  color: var(--color-accent);
+  font-weight: 700;
+  text-align: center;
+  padding: 4px 8px;
+  border-right: 1px solid var(--color-panel-border-strong);
+  white-space: nowrap;
+  vertical-align: middle;
+  width: 68px;
+}
+
+.nmm-as-oct-sub {
+  display: block;
+  font-size: 9px;
+  font-weight: 400;
+  color: var(--color-text-dim);
+}

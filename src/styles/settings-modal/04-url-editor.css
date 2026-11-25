@@ -1,0 +1,52 @@
+/* Custom Model URL Editor & Disk Delete */
+.model-url-editor-box {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: var(--color-panel-surface-elevated);
+  border: 1px dashed var(--color-panel-border-strong);
+  border-radius: var(--radius-sm, 6px);
+}
+
+.url-editor-label {
+  font-size: var(--text-label, 11px);
+  font-weight: 700;
+  margin-bottom: 4px;
+  color: var(--color-text-dim);
+}
+
+.url-editor-input-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.input-custom-model-url {
+  flex: 1;
+  font-size: var(--text-label, 11px);
+  font-family: var(--font-mono, monospace);
+  padding: 4px 8px;
+}
+
+.btn-delete-model {
+  color: var(--color-danger) !important;
+  border-color: var(--color-danger) !important;
+}
+
+.btn-delete-model:hover {
+  background: var(--color-danger-dim) !important;
+  border-color: var(--color-danger) !important;
+  color: var(--color-danger) !important;
+}
+
+.btn-settings-toggle {
+  margin-left: 2px;
+}
+
+.btn-settings-toggle svg {
+  transition: transform 0.25s ease;
+}
+
+.btn-settings-toggle:hover svg {
+  transform: rotate(45deg);
+}
+

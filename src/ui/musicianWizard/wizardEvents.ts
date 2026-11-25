@@ -6,7 +6,6 @@
 
 import { triggerExportDestinationAction } from '../../app/exportDestinations.ts';
 import type { ExportDestinationId } from '../../app/exportDestinations.ts';
-import { encodePcm16Wav } from '../../core/dsp/WavDecoder.ts';
 import type { WorkingMode } from '../../core/types.ts';
 import { sanitizeClassicModelName } from '../../core/wizard/musicianWizard.ts';
 import type { MusicianWizardStep, WizardSliceRoleChoice } from '../../core/wizard/musicianWizard.ts';
@@ -233,7 +232,7 @@ export function bindEvents(modal: WizardModalCore): void {
     root.querySelector('#btn-wiz-open-adv-chopper')?.addEventListener('click', () => {
       const pcm = modal.cleanResult?.cleanedPcm ?? modal.rawPcm;
       const sr = modal.cleanResult?.sampleRate ?? modal.rawSampleRate;
-      const wav = pcm.length > 0 ? encodePcm16Wav(pcm, sr) : undefined;
+      const wav = pcm.length > 0 ? modal.context.media.encodePcm16Wav(pcm, sr) : undefined;
       modal.close();
       modal.context.onOpenAdvancedChopper?.(wav, modal.sourceName);
     });

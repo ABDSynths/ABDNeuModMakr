@@ -3,12 +3,43 @@ import { decodeWav, midiNoteToHz, synthesizeDemoWav } from '../dsp/WavDecoder.ts
 import { inspectZoneSpectrum } from './spectralOps.ts';
 import { markDirty } from './persistenceOps.ts';
 import { pushHistory } from './sessionHistoryOps.ts';
-import type { MidiNote, AcousticClassificationResult } from '../types.ts';
+import type {
+  AcousticClassificationResult,
+  MidiNote,
+  UnifiedSurfaceUiConfig,
+} from '../types.ts';
 import { buildAxionikExpandedModel } from '../expandedModelWriter.ts';
 import { renderResynatorWasm } from '../dsp/ResynatorV2Wasm.ts';
 import { syncExtendedRegionsFromClassicZones } from '../extendedAdapter.ts';
 import { extractAcousticDescriptors, classifyAcousticSample } from '../dsp/AcousticIntelligence.ts';
 import { clamp } from '../dsp/DspMath.ts';
+
+/**
+ * Resolves Resynator v2 TempoSync contract, letting explicit `hostBpm` override
+ * `targetBpm` even when `surfCfg.tempoSync` already exists.
+ */
+export function resolveResynatorTempoSync(
+  existing: UnifiedSurfaceUiConfig['tempoSync'] | undefined,
+  hostBpm?: number
+): UnifiedSurfaceUiConfig['tempoSync'] | undefined {
+  const validHostBpm =
+    typeof hostBpm === 'number' && Number.isFinite(hostBpm) && hostBpm > 0
+      ? clamp(hostBpm, 20, 300)
+      : undefined;
+  if (existing) {
+    return validHostBpm !== undefined ? { ...existing, targetBpm: validHostBpm } : existing;
+  }
+  if (validHostBpm === undefined) return undefined;
+  return {
+    enabled: true,
+    sourceBpm: 120,
+    targetBpm: validHostBpm,
+    barCount: 1,
+    timeSignature: [4, 4] as [number, number],
+    grooveMode: 'slice_synced' as const,
+    sliceStartFrames: [0],
+  };
+}
 
 /**
  * Sintetiza el estéreo de preescucha con el MOTOR Resynator v2 (WASM).
@@ -30,19 +61,7 @@ export async function synthesizeZoneResynatorV2(ctx: PipelineContext, zoneId: st
 
   const surfCfg = session.processConfig.unifiedSurfaceConfig ?? {};
   const sampleName = zone.sampleLow ?? `Zone_${zone.rootKey}.wav`;
-  const tempoSync =
-    surfCfg.tempoSync ??
-    (hostBpm
-      ? {
-          enabled: true,
-          sourceBpm: 120,
-          targetBpm: hostBpm,
-          barCount: 1,
-          timeSignature: [4, 4] as [number, number],
-          grooveMode: 'slice_synced' as const,
-          sliceStartFrames: [0],
-        }
-      : undefined);
+  const tempoSync = resolveResynatorTempoSync(surfCfg.tempoSync, hostBpm);
   const regions =
     session.extendedRegions && session.extendedRegions.length > 0
       ? session.extendedRegions
@@ -83,15 +102,19 @@ export async function synthesizeZoneResynatorV2(ctx: PipelineContext, zoneId: st
   }
 
   const midiNote = targetNote ?? zone.rootKey;
-  const totalDurSec = Math.min(
-    8.0,
-    Math.max(0.35, cached.durationSec + (surfCfg.releaseExtendSec ?? 0) * 0.65)
+  const holdSec = Math.min(6.0, Math.max(0.35, cached.durationSec));
+  const artRel = session.articulation?.ampEnv?.releaseSec ?? 0.35;
+  const releaseSec = Math.min(
+    2.5,
+    Math.max(0.15, artRel + (surfCfg.releaseExtendSec ?? 0) * 0.65)
   );
+  const cappedReleaseSec = Math.min(releaseSec, Math.max(0.15, 8.0 - holdSec));
   const out = await renderResynatorWasm({
     modelJson: JSON.stringify(doc),
     midiNote,
     velocity01: clamp(velocity, 1, 127) / 127,
-    seconds: totalDurSec,
+    seconds: holdSec,
+    releaseSeconds: cappedReleaseSec,
     sampleRate: 44100,
   });
   return { left: out.stereoL, right: out.stereoR, sampleRate: 44100 };
@@ -122,18 +145,31 @@ export function autoDetectZonePitchAndParameterSet(ctx: PipelineContext, zoneId?
 
   if (applyToSession) {
     pushHistory(ctx, `Auto-Detect Pitch & Parameter Set (${sampleName})`);
+    const extRegions =
+      ctx.state.session.extendedRegions && ctx.state.session.extendedRegions.length > 0
+        ? ctx.state.session.extendedRegions
+        : (ctx.state.session.extendedRegions = syncExtendedRegionsFromClassicZones(
+            ctx.state.session.zones
+          ));
+    const matchesZone = (reg: { sampleName: string; lowKey: number; highKey: number }): boolean =>
+      zone.sampleLow
+        ? reg.sampleName === zone.sampleLow
+        : reg.lowKey === zone.lowKey && reg.highKey === zone.highKey;
+
     if (!descriptors.isPercussiveOrNoise && descriptors.pitchConfidence >= 0.35) {
       zone.rootKey = clamp(descriptors.detectedMidiNote, 0, 127);
       zone.detune = clamp(descriptors.detectedCentOffset, -99, 99);
-    } else if (
-      descriptors.isPercussiveOrNoise &&
-      ctx.state.session.extendedRegions
-    ) {
-      const reg = ctx.state.session.extendedRegions.find(
-        (r) => r.sampleName === zone.sampleLow
-      );
-      if (reg) {
-        reg.pitchKeytrack = 0;
+      for (const reg of extRegions) {
+        if (matchesZone(reg)) {
+          reg.rootKey = zone.rootKey;
+          reg.detune = zone.detune;
+        }
+      }
+    } else if (descriptors.isPercussiveOrNoise) {
+      for (const reg of extRegions) {
+        if (matchesZone(reg)) {
+          reg.pitchKeytrack = 0;
+        }
       }
     }
     ctx.state.session.processConfig.parameterSet = clamp(

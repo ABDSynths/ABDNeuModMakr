@@ -1,0 +1,84 @@
+/* ── 03-knob-process / 02-process-panel-forms.css — Process panel form, dual rows and complexity buttons ── */
+/* ── Process Panel ─────────────────────────────────────── */
+.process-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.form-row-dual {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.form-row-dual > .form-group {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.form-row-dual > .form-group > .form-control {
+  width: 100%;
+}
+
+.form-row-name-slot {
+  display: grid;
+  grid-template-columns: 1fr 94px;
+  gap: var(--space-2);
+}
+
+.complexity-buttons-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+}
+
+/* Shared option-button core (complexity + param-set); layout variants stay below */
+.btn-complexity,
+.btn-param-set {
+  display: flex;
+  background: var(--color-panel-surface);
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-family: var(--font-ui);
+  cursor: pointer;
+}
+.btn-complexity {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2px var(--space-1);
+  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+
+.btn-complexity.is-active {
+  background: var(--color-accent-dim);
+  border-color: var(--color-accent);
+  color: var(--color-text-main);
+}
+
+.comp-btn-num {
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--color-text-main);
+  line-height: 1.1;
+}
+
+
+.comp-btn-modes {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-dim);
+  line-height: 1.1;
+}
+

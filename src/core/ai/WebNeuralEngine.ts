@@ -1,15 +1,12 @@
 // ─────────────────────────────────────────────────────────
-// ABDNeuModMakr — WebNeuralEngine (In-Browser WebGPU & ONNX Runtime)
+// ABDNeuModMakr — WebNeuralEngine (Deterministic Acoustic DSP Engine)
 //
 // NOTA ARQUITECTÓNICA: Fachada local de ABDNeuModMakr. NO mover a @abdsynths/shared
 // (para descriptores acústicos compartidos con ABDAudioLab usar AcousticIntelligence.ts).
 //
-// 100% In-Browser neural inference running on client hardware:
-//   - Tier 1: WebGPU (Direct3D12/Vulkan on user GPU, e.g. RTX 3070)
-//   - Tier 2: WebAssembly SIMD (Multi-threaded CPU fallback)
-//   - Tier 3: Deterministic DSP (Zero-latency fallback on legacy machines)
-//
-// Zero server costs, zero Python dependencies, zero tracking.
+// 100% In-Browser deterministic acoustic analysis running on client hardware:
+//   - YIN/MPM pitch detection + Harmonic Product Spectrum + 24-Bark spectral descriptors
+//   - Zero server costs, zero Python dependencies, zero tracking.
 // ─────────────────────────────────────────────────────────
 
 import { clamp } from '../dsp/DspMath.ts';
@@ -84,7 +81,7 @@ export class WebNeuralEngine {
   }
 
   /**
-   * Neural Pitch Detection with automatic WebGPU -> WASM -> DSP fallback.
+   * Acoustic Pitch Detection via deterministic YIN/MPM DSP.
    * Computes F0 fundamental frequency with zero server latency.
    */
   public async detectPitch(pcm: Float32Array, sampleRate: number): Promise<NeuralPitchResult> {

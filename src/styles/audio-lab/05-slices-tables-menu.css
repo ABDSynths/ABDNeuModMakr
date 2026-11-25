@@ -1,0 +1,187 @@
+/* Slices & Takes Scroll Containers (Identical 200px height across Chopper & Recorder) */
+.nmm-audio-table-scroll,
+.chopper-table-scroll,
+.nmm-recorder-takes,
+.triage-table-scroll {
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid var(--color-panel-border-dim);
+  border-radius: var(--radius-sm);
+  background: var(--color-panel-bg);
+}
+
+.nmm-recorder-takes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1);
+}
+
+.chopper-slices-table th {
+  position: sticky;
+  top: 0;
+  background: var(--color-panel-surface-elevated);
+  color: var(--color-text-muted);
+  padding: 6px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-panel-border);
+  font-size: 10px;
+  text-transform: uppercase;
+  z-index: 1;
+}
+
+.chopper-slices-table td {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--color-panel-border-dim);
+  color: var(--color-text-main);
+  vertical-align: middle;
+}
+
+.chopper-slices-table tr.is-selected {
+  background: var(--color-accent-dim) !important;
+}
+
+.chopper-slices-table tr.is-silence-row {
+  opacity: 0.55;
+  background: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 8px,
+    var(--overlay-stripe-dark) 8px,
+    var(--overlay-stripe-dark) 16px
+  );
+  font-style: italic;
+}
+
+.chopper-slices-table tr.is-silence-row td:nth-child(4) {
+  text-decoration: line-through;
+  color: var(--color-text-dim);
+}
+
+.badge-manual-cuts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--color-panel-surface-elevated);
+  border: 1px solid var(--color-warning);
+  color: var(--color-warning);
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+}
+
+.badge-manual-cuts .btn-reset-cuts {
+  background: none;
+  border: none;
+  color: var(--color-danger);
+  cursor: pointer;
+  padding: 0;
+  margin-left: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-decoration: underline;
+  opacity: 0.85;
+}
+
+.badge-manual-cuts .btn-reset-cuts:hover {
+  opacity: 1;
+}
+
+.nmm-confirm-backdrop {
+  z-index: var(--z-confirm);
+}
+
+.nmm-confirm-window {
+  box-shadow: var(--shadow-chip);
+}
+
+.chopper-slices-table tr:hover:not(.is-selected) {
+  background: var(--color-panel-surface-elevated);
+}
+
+.btn-drag-midi {
+  background: var(--color-panel-surface-elevated);
+  border: 1px dashed var(--color-accent);
+  color: var(--color-accent);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  cursor: grab;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  transition: all var(--transition-fast);
+}
+
+.btn-rail-toggle:hover,
+.btn-drag-midi:hover {
+  background: var(--color-accent-dim);
+  border-color: var(--color-accent);
+}
+
+.btn-drag-midi:active {
+  cursor: grabbing;
+}
+
+/* Floating Context Menu for Audio Chopper & Boundary Lines */
+.chopper-context-menu {
+  position: fixed;
+  z-index: calc(var(--z-modal) + 20);
+  background: var(--color-panel-surface-elevated);
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-chip);
+  padding: 4px;
+  min-width: 195px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: var(--font-sans);
+}
+
+.chopper-menu-header {
+  padding: 5px 8px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--color-accent);
+  border-bottom: 1px solid var(--color-panel-border-dim);
+  margin-bottom: 3px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.chopper-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--color-text-main);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  text-align: left;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.chopper-menu-item:hover {
+  background: var(--color-accent-dim);
+  color: var(--color-accent);
+}
+
+.chopper-menu-item.danger-item:hover {
+  background: var(--color-panel-surface);
+  color: var(--color-danger);
+}
+
+.chopper-menu-divider {
+  height: 1px;
+  background: var(--color-panel-border-dim);
+  margin: 3px 0;
+}
+
+

@@ -192,4 +192,9 @@ export interface BridgeCore {
   getUrl(): string;
   isConnected(): boolean;
   authHeaders(base?: Record<string, string>): Record<string, string>;
+  notifyUnauthorized?(): void;
+}
+
+export function checkBridgeUnauthorized(core: BridgeCore, res: Response): void {
+  if (res.status === 401) core.notifyUnauthorized?.();
 }

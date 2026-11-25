@@ -11,24 +11,22 @@
 import type { Session } from './types.ts';
 import { noteSessionMigration, validateSessionPayload } from './sessionSchema.ts';
 import { DEFAULT_MODEL_NAMES, DEFAULT_SAMPLE_NAME } from './sampleNaming.ts';
+import { safeStorageGet, safeStorageSet } from './storage/safeStorage.ts';
 
 export const STORAGE_SESSION_KEY = 'abd_neumodmakr_session_v1';
 
 export function persistSessionToLocalStorage(session: Session | null): void {
-  if (typeof localStorage === 'undefined') return;
+  if (!session) return;
   try {
-    if (session) {
-      localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(session));
-    }
+    safeStorageSet(STORAGE_SESSION_KEY, JSON.stringify(session));
   } catch {
-    // Ignore storage quota or private-mode errors
+    // Ignore storage serialization errors
   }
 }
 
 export function restoreSessionFromLocalStorage(): Session | null {
-  if (typeof localStorage === 'undefined') return null;
   try {
-    const rawSession = localStorage.getItem(STORAGE_SESSION_KEY);
+    const rawSession = safeStorageGet(STORAGE_SESSION_KEY);
     if (!rawSession) return null;
     // P0.2: same strict validation as file import; corrupt state is
     // discarded instead of becoming the live session.

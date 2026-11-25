@@ -8,7 +8,7 @@ import {
   APP_MAX_MAP_SCRIPT_TEXT_BYTES,
   parseMapScriptCapped,
 } from '../../formats/ModelFormat.ts';
-import { stickModesToComplexity, type NeuronDbModelEntry } from '../../ui/NeuronDbModal';
+import { stickModesToComplexity, type NeuronDbModelEntry } from '../../ui/bank/types.ts';
 import { toast } from '../../ui/notify';
 import type { FolderFileInput } from '../../core/batch/FolderBatchExtractor';
 import { importDeducedAudioDirectoryOrPrompt } from './directoryImport.ts';

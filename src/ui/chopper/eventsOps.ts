@@ -1,11 +1,9 @@
 import { escHtml } from '../escape.ts';
 import { MUSICIAN_TERMS } from '../preflightGateView.ts';
-import type { ContextMenuItem } from '../AudioChopperModal.ts';
-import { captureNoisePrintFromRegion } from '../../../vendor/@abdsynths/shared/Code/DspCore/TakeDsp/index.ts';
+import type { ContextMenuItem } from './types.ts';
 import { ICONS } from '../icons.ts';
 import { toast } from '../notify.ts';
 import { clamp } from '../../core/dsp/DspMath.ts';
-import { deleteSlice, extractBoundaryFrames, moveSliceBoundary, splitSliceAtFrame } from '../../core/dsp/AudioSlicerEngine.ts';
 import type { ChopperContext } from './types.ts';
 import { drawMagnifierCanvas, drawWaveformCanvas } from './canvasOps.ts';
 import { refreshTable, updateMagnifierHeader } from './renderOps.ts';
@@ -42,7 +40,7 @@ export function bindCanvasInteraction(ui: ChopperContext): void {
     if (ui.state.isDraggingBoundary) {
       if (!ui.state.currentResult) return;
       const targetFrame = getFrameFromMouseX(e.clientX);
-      ui.state.currentResult = moveSliceBoundary(
+      ui.state.currentResult = ui.state.context.slicer.moveSliceBoundary(
         ui.state.currentResult,
         ui.state.pcm,
         ui.state.sampleRate,
@@ -62,7 +60,7 @@ export function bindCanvasInteraction(ui: ChopperContext): void {
     if (!ui.state.currentResult || ui.state.pcm.length === 0) return;
     const rect = canvas.getBoundingClientRect();
     const mouseX = e.clientX - rect.left;
-    const boundaries = extractBoundaryFrames(ui.state.currentResult, ui.state.pcm.length);
+    const boundaries = ui.state.context.slicer.extractBoundaryFrames(ui.state.currentResult, ui.state.pcm.length);
 
     let foundIdx = -1;
     for (let bIdx = 1; bIdx < boundaries.length - 1; bIdx++) {
@@ -102,7 +100,7 @@ export function bindCanvasInteraction(ui: ChopperContext): void {
     if (hit) {
       ui.state.selectedSliceId = hit.id;
       if (ui.state.currentResult) {
-        const boundaries = extractBoundaryFrames(ui.state.currentResult, ui.state.pcm.length);
+        const boundaries = ui.state.context.slicer.extractBoundaryFrames(ui.state.currentResult, ui.state.pcm.length);
         // If first slice, select boundary #1; otherwise select boundary at slice start
         const bIdx = boundaries.findIndex((b) => Math.abs(b - hit.startFrame) < 32);
         ui.state.activeBoundaryIndex = bIdx > 0 && bIdx < boundaries.length - 1 ? bIdx : 1;
@@ -132,7 +130,7 @@ export function bindCanvasInteraction(ui: ChopperContext): void {
     if (!ui.state.currentResult || ui.state.pcm.length === 0) return;
 
     const clickedFrame = getFrameFromMouseX(e.clientX);
-    const boundaries = extractBoundaryFrames(ui.state.currentResult, ui.state.pcm.length);
+    const boundaries = ui.state.context.slicer.extractBoundaryFrames(ui.state.currentResult, ui.state.pcm.length);
 
     // Check if right-clicked directly on a boundary line
     const hoveredBIdx = ui.state.hoveredBoundaryIndex;
@@ -150,7 +148,7 @@ export function bindCanvasInteraction(ui: ChopperContext): void {
           onClick: () => {
             if (sliceRight) {
               ui.removeManualBoundary(sliceRight.startFrame);
-              ui.state.currentResult = deleteSlice(ui.state.currentResult!, ui.state.pcm, ui.state.sampleRate, sliceRight.id, ui.state.options);
+              ui.state.currentResult = ui.state.context.slicer.deleteSlice(ui.state.currentResult!, ui.state.pcm, ui.state.sampleRate, sliceRight.id, ui.state.options);
               ui.state.activeBoundaryIndex = Math.max(1, hoveredBIdx - 1);
               ui.render();
               toast(`Removed cut boundary #${hoveredBIdx}.`, 'info');
@@ -223,7 +221,7 @@ export function bindCanvasInteraction(ui: ChopperContext): void {
         icon: ICONS.plus,
         onClick: () => {
           ui.registerManualBoundary(clickedFrame);
-          ui.state.currentResult = splitSliceAtFrame(
+          ui.state.currentResult = ui.state.context.slicer.splitSliceAtFrame(
             ui.state.currentResult!,
             ui.state.pcm,
             ui.state.sampleRate,
@@ -231,7 +229,7 @@ export function bindCanvasInteraction(ui: ChopperContext): void {
             ui.state.options.snapZeroCrossing,
             ui.state.options
           );
-          const updatedBoundaries = extractBoundaryFrames(ui.state.currentResult!, ui.state.pcm.length);
+          const updatedBoundaries = ui.state.context.slicer.extractBoundaryFrames(ui.state.currentResult!, ui.state.pcm.length);
           const newIdx = updatedBoundaries.findIndex((b) => Math.abs(b - clickedFrame) < 64);
           if (newIdx > 0 && newIdx < updatedBoundaries.length - 1) {
             ui.state.activeBoundaryIndex = newIdx;
@@ -258,7 +256,7 @@ export function bindCanvasInteraction(ui: ChopperContext): void {
               label: `${MUSICIAN_TERMS.noisePrint} — Slice #${hitSlice.index}`,
               icon: ICONS.wave,
               onClick: () => {
-                ui.state.capturedNoiseProfile = captureNoisePrintFromRegion(ui.state.pcm, ui.state.sampleRate, {
+                ui.state.capturedNoiseProfile = ui.state.context.takes.captureNoisePrintFromRegion(ui.state.pcm, ui.state.sampleRate, {
                   startFrame: hitSlice.startFrame,
                   endFrame: hitSlice.endFrame,
                   label: `Slice #${hitSlice.index}`,
@@ -277,7 +275,7 @@ export function bindCanvasInteraction(ui: ChopperContext): void {
               isDanger: true,
               onClick: () => {
                 ui.removeManualBoundary(hitSlice.startFrame);
-                ui.state.currentResult = deleteSlice(ui.state.currentResult!, ui.state.pcm, ui.state.sampleRate, hitSlice.id, ui.state.options);
+                ui.state.currentResult = ui.state.context.slicer.deleteSlice(ui.state.currentResult!, ui.state.pcm, ui.state.sampleRate, hitSlice.id, ui.state.options);
                 ui.render();
                 toast(`Deleted slice #${hitSlice.index}.`, 'info');
               },
@@ -292,7 +290,7 @@ export function bindCanvasInteraction(ui: ChopperContext): void {
     if (!ui.state.currentResult || ui.state.pcm.length === 0) return;
     const splitFrame = getFrameFromMouseX(e.clientX);
     ui.registerManualBoundary(splitFrame);
-    ui.state.currentResult = splitSliceAtFrame(
+    ui.state.currentResult = ui.state.context.slicer.splitSliceAtFrame(
       ui.state.currentResult,
       ui.state.pcm,
       ui.state.sampleRate,
@@ -301,7 +299,7 @@ export function bindCanvasInteraction(ui: ChopperContext): void {
       ui.state.options
     );
 
-    const boundaries = extractBoundaryFrames(ui.state.currentResult, ui.state.pcm.length);
+    const boundaries = ui.state.context.slicer.extractBoundaryFrames(ui.state.currentResult, ui.state.pcm.length);
     const newBIdx = boundaries.findIndex((b) => Math.abs(b - splitFrame) < 64);
     if (newBIdx > 0 && newBIdx < boundaries.length - 1) {
       ui.state.activeBoundaryIndex = newBIdx;
@@ -339,13 +337,13 @@ export function bindMagnifierInteraction(ui: ChopperContext): void {
     const deltaSamples = Math.round(deltaX * samplesPerPixel);
     const targetFrame = ui.state.magDragStartCutFrame + deltaSamples;
 
-    const boundaries = extractBoundaryFrames(ui.state.currentResult, ui.state.pcm.length);
+    const boundaries = ui.state.context.slicer.extractBoundaryFrames(ui.state.currentResult, ui.state.pcm.length);
     if (boundaries.length <= 2) return;
     const bIdx = clamp(ui.state.activeBoundaryIndex, 1, boundaries.length - 2);
 
     ui.registerManualBoundary(targetFrame, ui.state.magDragStartCutFrame);
 
-    ui.state.currentResult = moveSliceBoundary(
+    ui.state.currentResult = ui.state.context.slicer.moveSliceBoundary(
       ui.state.currentResult,
       ui.state.pcm,
       ui.state.sampleRate,
@@ -381,7 +379,7 @@ export function bindTableEvents(ui: ChopperContext): void {
       const sl = ui.state.currentResult?.slices.find((s) => s.id === sliceId);
       if (sl && ui.state.currentResult) {
         ui.state.selectedSliceId = sl.id;
-        const boundaries = extractBoundaryFrames(ui.state.currentResult, ui.state.pcm.length);
+        const boundaries = ui.state.context.slicer.extractBoundaryFrames(ui.state.currentResult, ui.state.pcm.length);
         const bIdx = boundaries.findIndex((b) => Math.abs(b - sl.startFrame) < 32);
         ui.state.activeBoundaryIndex = bIdx > 0 && bIdx < boundaries.length - 1 ? bIdx : 1;
         ui.auditionSlice(sl);
@@ -419,8 +417,8 @@ export function bindTableEvents(ui: ChopperContext): void {
       if (sliceId && ui.state.currentResult) {
         const sl = ui.state.currentResult.slices.find((s) => s.id === sliceId);
         if (sl) ui.removeManualBoundary(sl.startFrame);
-        ui.state.currentResult = deleteSlice(ui.state.currentResult, ui.state.pcm, ui.state.sampleRate, sliceId, ui.state.options);
-        const boundaries = extractBoundaryFrames(ui.state.currentResult, ui.state.pcm.length);
+        ui.state.currentResult = ui.state.context.slicer.deleteSlice(ui.state.currentResult, ui.state.pcm, ui.state.sampleRate, sliceId, ui.state.options);
+        const boundaries = ui.state.context.slicer.extractBoundaryFrames(ui.state.currentResult, ui.state.pcm.length);
         if (ui.state.activeBoundaryIndex >= boundaries.length - 1) {
           ui.state.activeBoundaryIndex = Math.max(1, boundaries.length - 2);
         }

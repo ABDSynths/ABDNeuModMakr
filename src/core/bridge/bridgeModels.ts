@@ -6,8 +6,8 @@
 // ─────────────────────────────────────────────────────────
 
 import { type BridgeCore, type BridgeModelInfo } from './bridgeTypes.ts';
-import type { SharedCatalogStatusPayload } from '../../../vendor/@abdsynths/shared/Code/AiCore/ModelRegistry.ts';
-import { listCatalogModelsForApp } from '../../../vendor/@abdsynths/shared/Code/AiCore/ModelRegistry.ts';
+import type { SharedCatalogStatusPayload } from '@abdsynths/shared/ai/ModelRegistry.ts';
+import { listCatalogModelsForApp } from '@abdsynths/shared/ai/ModelRegistry.ts';
 
 /**
  * Fetches the registered AI models, their local installation status and download progress.
@@ -57,6 +57,7 @@ export async function downloadModel(core: BridgeCore, modelId: string, timeoutMs
     });
     clearTimeout(timer);
     if (!res.ok) {
+      if (res.status === 401) core.notifyUnauthorized?.();
       throw new Error(`Download request failed (HTTP ${res.status})`);
     }
     return (await res.json()) as { status: string };
@@ -176,6 +177,7 @@ export async function deleteModel(core: BridgeCore, modelId: string, timeoutMs =
     });
     clearTimeout(timer);
     if (!res.ok) {
+      if (res.status === 401) core.notifyUnauthorized?.();
       const errData = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(errData.error || `HTTP ${res.status}`);
     }
@@ -211,6 +213,7 @@ export async function updateModelUrl(core: BridgeCore,
     });
     clearTimeout(timer);
     if (!res.ok) {
+      if (res.status === 401) core.notifyUnauthorized?.();
       const errData = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(errData.error || `HTTP ${res.status}`);
     }
@@ -333,6 +336,7 @@ async function postModelsWorkdir(
       cancelled?: boolean;
     };
     if (!res.ok) {
+      if (res.status === 401) core.notifyUnauthorized?.();
       return {
         ...offlineWorkdirPayload(),
         offline: false,

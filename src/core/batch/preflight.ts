@@ -126,8 +126,11 @@ export function buildBatchPreflightSummary(
 
   if (config.destination === 'axionikdb') {
     const sub = config.destinationSublibrary || 'Default';
+    const basePath = (config.axionikDbPath || '').trim();
     destinationLabel = `AxionikDB (Sub-library: "${sub}")`;
-    destinationPathOrName = `${config.axionikDbPath || 'd:\\desarrollos\\ABDSynths\\AxionikDB'}\\Banks\\${sub}`;
+    destinationPathOrName = basePath
+      ? `${basePath}\\Banks\\${sub}`
+      : `Not configured (Select AxionikDB folder) / Banks/${sub}`;
   } else if (config.destination === 'neurondb') {
     destinationLabel = 'Classic NeuronDB Bank';
     destinationPathOrName = config.neuronDbPath || 'Models/000.model .. 511.model';

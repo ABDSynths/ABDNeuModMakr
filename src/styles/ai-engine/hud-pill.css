@@ -1,0 +1,100 @@
+/* ─────────────────────────────────────────────────────────
+ * Fase 10.B — AI Engine: HUD Switch Pill & Icon Animation
+ * ───────────────────────────────────────────────────────── */
+
+/* HUD AI Switch Pill in Navbar */
+.hud-ai-pill {
+  cursor: pointer;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 3px 10px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  transition: all var(--transition-fast);
+  letter-spacing: 0.03em;
+}
+
+.hud-ai-pill .hud-ai-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+}
+
+.hud-ai-pill .hud-ai-icon svg,
+.btn-ai-config-mode svg {
+  width: 13px;
+  height: 13px;
+}
+
+.hud-ai-pill.is-ai-off {
+  border: 1px solid rgba(var(--color-ai-rgb), 0.45);
+  background: rgba(var(--color-ai-rgb), 0.12);
+  color: var(--color-text-main);
+}
+
+.hud-ai-pill.is-ai-off .hud-ai-icon {
+  color: var(--color-ai);
+}
+
+.hud-ai-pill.is-ai-off:hover {
+  border-color: var(--color-ai-bright);
+  background: rgba(var(--color-ai-rgb), 0.22);
+  box-shadow: 0 0 10px rgba(var(--color-ai-rgb), 0.35);
+}
+
+.hud-ai-pill.is-ai-active {
+  border: 1px solid var(--color-ai-bright);
+  background: linear-gradient(135deg, var(--color-ai-strong) 0%, var(--color-ai) 100%);
+  color: var(--color-led-core);
+  box-shadow: 0 0 14px rgba(var(--color-ai-rgb), 0.55);
+}
+
+.hud-ai-pill.is-ai-active .hud-ai-icon {
+  color: var(--color-led-core);
+  animation: ai-icon-pulse 2s ease-in-out infinite alternate;
+}
+
+.hud-ai-pill.is-ai-hybrid {
+  border: 1px solid var(--color-ai);
+  background: linear-gradient(135deg, var(--color-ai-strong) 0%, var(--color-ai) 100%);
+  color: var(--color-led-core);
+  box-shadow: 0 0 12px rgba(var(--color-ai-rgb), 0.45);
+}
+
+.hud-ai-pill.is-ai-hybrid .hud-ai-icon {
+  color: var(--color-ai-soft);
+}
+
+.hud-ai-pill:hover {
+  transform: translateY(-1px);
+}
+
+.hud-ai-pill .hud-ai-chevron {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.7;
+  margin-left: 2px;
+}
+
+.hud-ai-pill .hud-ai-chevron svg,
+.ai-status-badge svg {
+  width: 11px;
+  height: 11px;
+}
+
+@keyframes ai-icon-pulse {
+  from {
+    transform: scale(1);
+    filter: drop-shadow(0 0 1px rgba(var(--color-led-core-rgb), 0.8));
+  }
+  to {
+    transform: scale(1.15);
+    filter: drop-shadow(0 0 4px rgba(var(--color-led-core-rgb), 1));
+  }
+}

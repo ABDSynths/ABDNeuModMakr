@@ -10,9 +10,6 @@ import { extractFolderFilesToCandidates, extractFolderLoopsToCandidates } from '
 import type { FolderFileInput } from '../../core/batch/FolderBatchExtractor.ts';
 import { discoverTriageReport, extractTriageDefinitionCandidates, indexTriageBuffers, partitionTriageSelection } from '../../app/triageGate.ts';
 import type { TriageExpandedFile } from '../../app/triageGate.ts';
-import { listZipSamplerProgramsCapped, parseUniversalSamplerCapped } from '../../core/import/rawSamplerParsers.ts';
-import { applyPreflightImportAdaptations } from '../../core/import/importPreflight.ts';
-import { parseZipArchiveCapped } from '../../formats/ZipArchive.ts';
 import { slugifyModelName } from '../../core/modelSlug.ts';
 import type { BatchModelCandidate, BatchProgressState, BatchResultSummary } from '../../core/batch/types.ts';
 import { fileExtension } from '../../core/pathUtils.ts';
@@ -80,7 +77,7 @@ export async function loadExpandedFiles(modal: BatchModalCore, inputFiles: Triag
             const ext = fileExtension(f.name);
             if (ext === 'zip') {
               try {
-                const zipEntries = await parseZipArchiveCapped(new Uint8Array(f.buffer));
+                const zipEntries = await modal.context.media.parseZipArchiveCapped(new Uint8Array(f.buffer));
                 for (const entry of zipEntries) {
                   if (entry.data.byteLength > 0) {
                     expandedFiles.push({
@@ -162,7 +159,7 @@ export async function loadExpandedFiles(modal: BatchModalCore, inputFiles: Triag
                 let parsedAsContainer = false;
                 if (!['wav', 'aif', 'aiff', 'aifc', 'flac', 'mp3', 'ogg', 'oga', 'm4a', 'aac', 'opus', 'webm', 'caf'].includes(ext)) {
                   try {
-                    const diskProgs = await listZipSamplerProgramsCapped(baseName, ef.buffer);
+                    const diskProgs = await modal.context.importers.listZipSamplerProgramsCapped(baseName, ef.buffer);
                     const progIdsToExtract = diskProgs.length > 0 ? diskProgs.map((p) => p.id) : [undefined];
                     for (let idx = 0; idx < progIdsToExtract.length; idx++) {
                       const progId = progIdsToExtract[idx];
@@ -173,9 +170,9 @@ export async function loadExpandedFiles(modal: BatchModalCore, inputFiles: Triag
                         await yieldToUI(0);
                       }
                       try {
-                        const preset = await parseUniversalSamplerCapped(baseName, ef.buffer, siblings, progId);
+                        const preset = await modal.context.importers.parseUniversalSamplerCapped(baseName, ef.buffer, siblings, progId);
                         if (preset && preset.audioBuffers.size > 0) {
-                          const adapted = applyPreflightImportAdaptations(preset, {
+                          const adapted = modal.context.importers.applyPreflightImportAdaptations(preset, {
                             autoExtendOuterZones: false,
                             adaptVelocityLayers: true,
                             switchToExtendedMode: true,

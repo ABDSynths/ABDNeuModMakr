@@ -1,0 +1,35 @@
+/* ── 05-drawers / 07-bank-lists.css — Bank tabs, search bar and the unified focus border ── */
+.bank-tabs {
+  display: flex;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--color-panel-border-dim);
+  padding-bottom: var(--space-2);
+}
+
+.bank-tab {
+  flex: 1;
+  padding: var(--space-2) 0;
+}
+
+.bank-search-bar {
+  display: flex;
+  margin: var(--space-2) 0;
+}
+
+.bank-filter-input {
+  background: var(--color-bg-base);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  transition: border-color var(--transition-fast);
+}
+
+/* Unified focus/highlight border (was 4 identical rules) */
+.sample-reuse-select:focus,
+.form-group.is-highlight .input-with-note,
+#inp-model-name:focus,
+.param-set-select:focus,
+.bank-filter-input:focus {
+  border-color: var(--color-accent);
+}
+

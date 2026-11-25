@@ -8,7 +8,7 @@
 import { isSupportedAudioFileName, parseMName } from '@abdsynths/shared/formats/neuron';
 import { assertMapScriptBufferSafe, parseMapScriptCapped } from '../../formats/ModelFormat.ts';
 import { transcodeAnyAudioToWavBuffer } from '../../core/dsp/WavDecoder.ts';
-import { stickModesToComplexity, type NeuronDbModelEntry } from '../../ui/NeuronDbModal';
+import { stickModesToComplexity, type NeuronDbModelEntry } from '../../ui/bank/types.ts';
 import { toast, confirmDialog } from '../../ui/notify';
 import { importDeducedAudioDirectoryOrPrompt } from './directoryImport.ts';
 import { expandNestedZipBuffer } from './triageOps.ts';
@@ -96,7 +96,7 @@ export async function importMixedFilesOrZip(
     const universalSamplerFiles: { name: string; path: string; buffer: ArrayBuffer }[] = [];
 
     const universalSamplerExtRe =
-      /\.(iso|img|dsk|bin|hda|out|efe|ede|gkh|e4b|esi|exb|xpn|xpm|xty|xtd|dspreset|nki|vstpreset|fxp|multisample|adv|exs|talsmpl|txprog|kmp|ksf|dls|qpat|tvpst|dexpreset|grp|kit|s24|korgmultisample|3wv|svz|akp|pgm|set|krz|k25|k26|x7u|x8u|x3a|fzv|fzf|synx|cmi|cmi3|vc|s3p|sxt|dwp|sbpack|sbx|zmap|prt_omn|mxsnd|mxgrp|nicnt|rx2|rex|rcy|abdsmpl|abdsmpl\.zip)$/i;
+      /\.(iso|img|dsk|bin|hda|out|efe|ede|gkh|e4b|esi|exb|xpn|xpm|xty|xtd|dspreset|nki|vstpreset|fxp|multisample|adv|exs|talsmpl|txprog|kmp|ksf|dls|qpat|tvpst|dexpreset|grp|kit|s24|korgmultisample|3wv|svz|akp|pgm|set|krz|k25|k26|x7u|x8u|x3a|fzv|fzf|synx|cmi|cmi3|vc|s3p|sxt|dwp|sbpack|sbx|zmap|prt_omn|mxsnd|mxgrp|nicnt|rx2|rex|rcy|sfpack|abdsmpl|abdsmpl\.zip)$/i;
 
     for (const item of expanded) {
       const normPath = item.name.replace(/\\/g, '/');

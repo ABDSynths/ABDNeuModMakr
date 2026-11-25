@@ -28,7 +28,7 @@
 }
 
 .meta-tag-chip.is-link:hover {
-  background: var(--color-accent-dim, rgba(0, 210, 255, 0.1));
+  background: var(--color-accent-dim);
   border-color: var(--color-accent);
   text-decoration: underline;
 }

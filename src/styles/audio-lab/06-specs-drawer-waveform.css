@@ -1,0 +1,135 @@
+/* ── Technical Specifications Box & Drawer Waveform Preview ── */
+.sample-tech-spec-box {
+  margin-top: var(--space-2);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--space-2);
+  background: var(--color-panel-surface-elevated);
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+}
+
+
+.sample-tech-spec-box .spec-label {
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--color-text-muted);
+}
+
+.sample-tech-spec-box .spec-value {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-main);
+}
+
+
+.sample-tech-spec-box .spec-value.is-loop {
+  color: var(--color-success);
+}
+
+.sample-tech-spec-box .spec-value.is-muted {
+  color: var(--color-text-dim);
+}
+
+.section-drawer-waveform {
+  margin-top: var(--space-3);
+}
+
+
+.drawer-waveform-canvas-container {
+  position: relative;
+  width: 100%;
+  height: 64px;
+  background: var(--color-panel-bg);
+  border: 1px solid var(--color-panel-border-dim);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.drawer-preview-waveform-canvas {
+  width: 100%;
+  height: 64px;
+  display: block;
+}
+
+.drawer-waveform-overlay {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  right: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+
+.drawer-waveform-tag-name,
+.drawer-waveform-tag-dur {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  background: var(--color-panel-surface);
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-panel-border-dim);
+}
+
+.drawer-waveform-play-btn {
+  width: 32px !important;
+  height: 28px !important;
+  min-width: 32px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: var(--radius-sm) !important;
+  background: var(--color-panel-surface) !important;
+  border: 1px solid var(--color-panel-border) !important;
+  color: var(--color-accent) !important;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.drawer-waveform-play-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.drawer-waveform-play-btn:hover {
+  border-color: var(--color-accent) !important;
+  background: var(--color-accent-dim) !important;
+  color: var(--color-accent-hover, var(--color-accent)) !important;
+}
+
+.drawer-waveform-play-btn.is-playing {
+  background: var(--color-accent) !important;
+  border-color: var(--color-accent) !important;
+  color: var(--color-bg-base) !important;
+  box-shadow: 0 0 10px var(--color-accent-dim) !important;
+}
+
+.drawer-waveform-status-info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.status-indicator-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-panel-border-strong);
+  transition: background var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.status-indicator-dot.is-active {
+  background: var(--color-success);
+  box-shadow: 0 0 8px var(--color-success);
+}
+

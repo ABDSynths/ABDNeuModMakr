@@ -6,13 +6,11 @@
 
 import { resolveAiActionDeclaration } from '../../core/ai/aiHonesty.ts';
 import { bridgeClient } from '../../core/bridge/BridgeClient.ts';
-import { decodeWav, decodeAiff, encodePcm16Wav, transcodeAnyAudioToWavBuffer } from '../../core/dsp/WavDecoder.ts';
-import { analyzeImportPreflight, applyPreflightImportAdaptations } from '../../core/import/importPreflight.ts';
-import { isNeuronBankOrModelInput, listNeuronBankModels, parseNeuronBankOrModelToPreset } from '../../core/import/neuronBankImporter.ts';
-import { listZipSamplerProgramsCapped, parseUniversalSamplerCapped } from '../../core/import/rawSamplerParsers.ts';
 import type { ParsedSamplerPreset } from '../../core/import/rawSamplerParsers.ts';
+import type { ParsedSamplerPresetWithIntrospection } from '../../core/import/presetPropagation.ts';
+import { sanitizeSfzIntrospection } from '../../core/sessionSchema.ts';
 import { inspectWizardMaterialFilename, runWizardCleanStep, runWizardSliceAndMapStep, sanitizeClassicModelName } from '../../core/wizard/musicianWizard.ts';
-import { MultiInstrumentModal } from '../MultiInstrumentModal.ts';
+import { MultiInstrumentModal, toMultiInstrumentFormat } from '../MultiInstrumentModal.ts';
 import { confirmDialog, toast } from '../notify.ts';
 import type { WizardModalCore } from './wizardModalCore.ts';
 
@@ -64,13 +62,24 @@ export function commitPreparedInstrumentToSession(modal: WizardModalCore): void 
     if (modal.hasCommittedToSession) return;
 
     if (modal.sourceKind === 'mapped_bank' && modal.parsedPreset) {
-      const adapted = applyPreflightImportAdaptations(modal.parsedPreset, {
+      const adapted = modal.context.importers.applyPreflightImportAdaptations(modal.parsedPreset, {
         autoExtendOuterZones: modal.optBankAutoExtend,
         adaptVelocityLayers: modal.optBankAdaptVelocity,
         switchToExtendedMode: modal.optBankSwitchExtended,
         currentWorkingMode: modal.workingMode,
       });
       modal.workingMode = adapted.suggestedWorkingMode;
+      const preset = modal.parsedPreset as ParsedSamplerPresetWithIntrospection;
+      const articulation = modal.context.importers.buildArticulationFromParsedPreset(preset);
+      const extendedMetadata = modal.context.importers.buildExtendedMetadataFromParsedPreset({
+        category: preset.detectedCategory,
+        author: preset.author,
+        description: preset.description,
+        sourceFormat: preset.sourceFormat ?? preset.format,
+        presetName: preset.presetName,
+        metadata: preset.metadata,
+      });
+      const sfzIntrospection = sanitizeSfzIntrospection(preset.sfzIntrospection);
       modal.context.onCommitWizardInstrument({
         modelName: sanitizeClassicModelName(modal.modelName),
         expandedName: modal.expandedName.trim() || modal.modelName,
@@ -79,6 +88,10 @@ export function commitPreparedInstrumentToSession(modal: WizardModalCore): void 
         classicZones: adapted.classicZones,
         extendedRegions: adapted.extendedRegions,
         audioBuffers: adapted.audioBuffers,
+        category: preset.detectedCategory,
+        ...(articulation ? { articulation } : {}),
+        extendedMetadata,
+        ...(sfzIntrospection ? { sfzIntrospection } : {}),
       });
       modal.hasCommittedToSession = true;
       return;
@@ -112,8 +125,8 @@ export async function handleFilesSelected(modal: WizardModalCore, files: FileLis
 
       // 1. Check if it's a Hartmann Neuron bank/model or multi-file sampler bank
       const allNames = fileArr.map((f) => f.name);
-      if (isNeuronBankOrModelInput(primary.name, buffer, allNames)) {
-        const models = await listNeuronBankModels(primary.name, buffer);
+      if (modal.context.importers.isNeuronBankOrModelInput(primary.name, buffer, allNames)) {
+        const models = await modal.context.importers.listNeuronBankModels(primary.name, buffer);
         if (models.length > 1) {
           modal.isBusy = false;
           const multi = new MultiInstrumentModal();
@@ -129,7 +142,7 @@ export async function handleFilesSelected(modal: WizardModalCore, files: FileLis
             })),
             onSelect: (chosen) => {
               void (async () => {
-                const preset = await parseNeuronBankOrModelToPreset(
+                const preset = await modal.context.importers.parseNeuronBankOrModelToPreset(
                   primary.name,
                   buffer,
                   undefined,
@@ -149,7 +162,7 @@ export async function handleFilesSelected(modal: WizardModalCore, files: FileLis
           });
           return;
         }
-        const preset = await parseNeuronBankOrModelToPreset(primary.name, buffer);
+        const preset = await modal.context.importers.parseNeuronBankOrModelToPreset(primary.name, buffer);
         loadParsedBankIntoWizard(modal, preset);
         modal.isBusy = false;
         return;
@@ -160,15 +173,15 @@ export async function handleFilesSelected(modal: WizardModalCore, files: FileLis
         let wavBuf = buffer;
         const lower = primary.name.toLowerCase();
         if (lower.endsWith('.aif') || lower.endsWith('.aiff') || lower.endsWith('.aifc')) {
-          const dec = decodeAiff(buffer);
+          const dec = modal.context.media.decodeAiff(buffer);
           modal.isBusy = false;
           loadRawPcmIntoWizard(modal, dec.mono, dec.sampleRate, primary.name);
           return;
         }
         if (!lower.endsWith('.wav')) {
-          wavBuf = await transcodeAnyAudioToWavBuffer(buffer, primary.name);
+          wavBuf = await modal.context.media.transcodeAnyAudioToWavBuffer(buffer, primary.name);
         }
-        const dec = decodeWav(wavBuf);
+        const dec = modal.context.media.decodeWav(wavBuf);
         modal.isBusy = false;
         loadRawPcmIntoWizard(modal, dec.mono, dec.sampleRate, primary.name);
         return;
@@ -176,13 +189,13 @@ export async function handleFilesSelected(modal: WizardModalCore, files: FileLis
 
       // 3. Pre-mapped Sampler Bank (.sf2, .sfz, .dspreset, .zip, .iso, etc.)
       if (/\.(zip|xpn|iso|img|dsk|bin|hda|out|efe|ede|gkh|e4b|esi|x7u|x8u|x3a)$/i.test(primary.name)) {
-        const programs = await listZipSamplerProgramsCapped(primary.name, buffer);
+        const programs = await modal.context.importers.listZipSamplerProgramsCapped(primary.name, buffer);
         if (programs.length > 1) {
           modal.isBusy = false;
           const multi = new MultiInstrumentModal();
           multi.open({
             fileName: primary.name,
-            format: (programs[0]?.format as any) || 'zip',
+            format: toMultiInstrumentFormat(programs[0]?.format, 'zip'),
             items: programs.map((p) => ({
               id: p.id,
               index: p.index,
@@ -192,7 +205,7 @@ export async function handleFilesSelected(modal: WizardModalCore, files: FileLis
             })),
             onSelect: (chosen) => {
               void (async () => {
-                const preset = await parseUniversalSamplerCapped(
+                const preset = await modal.context.importers.parseUniversalSamplerCapped(
                   primary.name,
                   buffer,
                   undefined,
@@ -220,7 +233,7 @@ export async function handleFilesSelected(modal: WizardModalCore, files: FileLis
           siblings.set(f.name, new Uint8Array(await f.arrayBuffer()));
         }
       }
-      const preset = await parseUniversalSamplerCapped(
+      const preset = await modal.context.importers.parseUniversalSamplerCapped(
         primary.name,
         buffer,
         siblings.size > 0 ? siblings : undefined
@@ -238,7 +251,7 @@ export function loadParsedBankIntoWizard(modal: WizardModalCore, preset: ParsedS
     modal.sourceKind = 'mapped_bank';
     modal.sourceName = preset.presetName;
     modal.parsedPreset = preset;
-    modal.preflightReport = analyzeImportPreflight(preset, modal.workingMode);
+    modal.preflightReport = modal.context.importers.analyzeImportPreflight(preset, modal.workingMode);
     modal.optBankAutoExtend = modal.preflightReport.defaultActions.autoExtendOuterZones;
     modal.optBankAdaptVelocity = modal.preflightReport.defaultActions.adaptVelocityLayers;
     modal.optBankSwitchExtended = modal.preflightReport.defaultActions.switchToExtendedMode;
@@ -326,11 +339,11 @@ export async function handleRunAiBweInStep2(modal: WizardModalCore): Promise<voi
 
     try {
       toast('Ejecutando Reconstructor de agudos (BWE) vía Companion Bridge…', 'info');
-      const wav = encodePcm16Wav(modal.cleanResult.cleanedPcm, modal.cleanResult.sampleRate);
+      const wav = modal.context.media.encodePcm16Wav(modal.cleanResult.cleanedPcm, modal.cleanResult.sampleRate);
       const enhancedWavBytes = await bridgeClient.enhanceAudio(wav, {
         noiseProfile: modal.cleanResult.noiseProfile,
       });
-      const dec = decodeWav(
+      const dec = modal.context.media.decodeWav(
         enhancedWavBytes.buffer.slice(
           enhancedWavBytes.byteOffset,
           enhancedWavBytes.byteOffset + enhancedWavBytes.byteLength

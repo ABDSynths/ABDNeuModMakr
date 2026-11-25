@@ -4,7 +4,8 @@
 // ─────────────────────────────────────────────────────────
 
 import type { CoreService } from '../../CoreService.ts';
-import type { KbArticle } from '../../../../vendor/@abdsynths/shared/Code/AiCore/kbSearch.ts';
+import type { KbArticle } from '@abdsynths/shared/ai/kbSearch.ts';
+import { getAppLocale } from '../../i18n.ts';
 import { CANONICAL_UI_TARGETS, buildNeuronSystemPrompt, getNeuronKnowledgeBase } from './neuronManualKb.ts';
 
 export interface HostContextSnapshot {
@@ -50,21 +51,22 @@ export interface HostContextSnapshot {
 }
 
 const PARAMETER_SET_NAMES = [
-  'Synth & Neutral',
-  'Strings / Winds & Brass',
-  'Keyboards',
-  'Plucked',
-  'Bass',
-  'Winds & Voice',
-  'Pads & Textures',
-  'Mallets & Bells',
-  'Drums & Loop Factory',
-  'SFX & Experimental',
+  'Synth & Neutral', 'Strings / Winds & Brass', 'Keyboards', 'Plucked', 'Bass',
+  'Winds & Voice', 'Pads & Textures', 'Mallets & Bells', 'Drums & Loop Factory', 'SFX & Experimental',
 ];
 
 const REC_DEPTH_TABLE = [1, 4, 8, 12, 16, 24, 32, 42, 54, 64];
 
-export function buildSessionContext(core: CoreService, activeModalName = 'none'): HostContextSnapshot {
+export function buildSessionContext(
+  core: CoreService,
+  activeModalName = 'none',
+  selectedZoneId?: string | null,
+  locale?: 'es' | 'en'
+): HostContextSnapshot {
+  const isLegacyLocaleArg = activeModalName === 'es' || activeModalName === 'en';
+  const resolvedModal = isLegacyLocaleArg ? 'none' : activeModalName;
+  const resolvedLocale: 'es' | 'en' =
+    locale ?? (isLegacyLocaleArg ? activeModalName : getAppLocale());
   const session = core.getSession();
   const config = session?.processConfig;
   const zones = session?.zones || [];
@@ -76,20 +78,19 @@ export function buildSessionContext(core: CoreService, activeModalName = 'none')
 
   let loadedSamples = 0;
   for (const z of zones) {
-    if (z.sampleLow || z.sampleHigh) {
-      loadedSamples++;
-    }
+    if (z.sampleLow || z.sampleHigh) loadedSamples++;
   }
 
   const cov = core.validateCoverage ? core.validateCoverage() : [];
   const covErrors = Array.isArray(cov) ? cov.length : 0;
 
-  // Active zone
-  const activeZ = zones[0];
+  const activeIdx = selectedZoneId ? zones.findIndex((z) => z.id === selectedZoneId) : -1;
+  const resolvedIdx = activeIdx >= 0 ? activeIdx : 0;
+  const activeZ = zones[resolvedIdx];
   let activeZoneData: HostContextSnapshot['stateSnapshot']['activeZone'];
   if (activeZ) {
     activeZoneData = {
-      index: 0,
+      index: resolvedIdx,
       lowKey: activeZ.lowKey,
       rootKey: activeZ.rootKey,
       highKey: activeZ.highKey,
@@ -119,7 +120,7 @@ export function buildSessionContext(core: CoreService, activeModalName = 'none')
     suggestedPrompts.push('Reparar huecos MIDI en el teclado');
     suggestedPrompts.push('Recomendar Parameter Set y Complejidad');
     suggestedPrompts.push('Revisar zonas antes de compilar');
-  } else if (activeModalName === 'loop-editor') {
+  } else if (resolvedModal === 'loop-editor') {
     suggestedPrompts.push('¿Cómo evito clics en este bucle?');
     suggestedPrompts.push('Aplicar auto-loop a todas las zonas');
   } else {
@@ -167,13 +168,13 @@ export function buildSessionContext(core: CoreService, activeModalName = 'none')
     coverageIssuesCount: covErrors,
     activeZone: activeZoneData,
     zonesOverview,
-    activeModal: activeModalName,
+    activeModal: resolvedModal,
   };
 
   return {
-    activeScope: activeModalName !== 'none' ? activeModalName : 'global',
-    systemPromptBase: buildNeuronSystemPrompt('es'),
-    knowledgeBase: getNeuronKnowledgeBase('es'),
+    activeScope: resolvedModal !== 'none' ? resolvedModal : 'global',
+    systemPromptBase: buildNeuronSystemPrompt(resolvedLocale),
+    knowledgeBase: getNeuronKnowledgeBase(resolvedLocale),
     sessionSnapshot: stateSnapshot,
     allowedUiTargets: CANONICAL_UI_TARGETS,
     nowPlayingSummary,

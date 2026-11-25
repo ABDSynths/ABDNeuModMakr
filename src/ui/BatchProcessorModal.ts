@@ -15,6 +15,8 @@ import type { BatchConfig, BatchModelCandidate, BatchProgressState, BatchResultS
 import type { KeyMappingMode, PipelineChecklistSelection } from '../core/types.ts';
 import { createDefaultPipelineChecklistSelection } from '../core/dsp/PipelineConditioningSteps.ts';
 import { bridgeClient } from '../core/bridge/BridgeClient.ts';
+import { safeStorageGet } from '../core/storage/safeStorage.ts';
+import { STORAGE_KEY_AXIONIK_DB_PATH, STORAGE_KEY_BANK_PATH } from './settings/constants.ts';
 import type { BatchModalContext, BatchModalStep } from './batch/batchModalCore.ts';
 import { renderDiscoverStep as renderDiscoverStepFn } from './batch/batchDiscoverView.ts';
 import { renderPreflightStep as renderPreflightStepFn, renderRunningStep as renderRunningStepFn, renderDoneStep as renderDoneStepFn } from './batch/batchPreflightView.ts';
@@ -38,7 +40,7 @@ export class BatchProcessorModal {
   public finalSummary: BatchResultSummary | null = null;
   public unsubscribeQueue: (() => void) | null = null;
   public isScanningLocal = false;
-  public localScanPath = 'd:\\desarrollos\\ABDSynths\\_RESOURCES\\Soundfonts';
+  public localScanPath = safeStorageGet(STORAGE_KEY_BANK_PATH) || '';
 
   constructor(context: BatchModalContext) {
     this.context = context;
@@ -71,8 +73,8 @@ export class BatchProcessorModal {
       checklistSelection: this.checklistSelection,
       outputMasterZipName: `BatchExport_${new Date().toISOString().slice(0, 10)}.zip`,
       axionikDbPath:
-        (typeof localStorage !== 'undefined' ? localStorage.getItem('abd_axionikdb_path') : null) ||
-        'd:\\desarrollos\\ABDSynths\\AxionikDB',
+        safeStorageGet(STORAGE_KEY_AXIONIK_DB_PATH) ||
+        '',
     };
   }
 
@@ -262,7 +264,7 @@ export class BatchProcessorModal {
         : 'Batch Processor & Unified Pipeline Checklist';
 
     this.backdropEl.innerHTML = `
-      <div class="nmm-modal-window nmm-modal-xl nmm-batch-window" role="dialog" aria-modal="true" aria-labelledby="batch-modal-title">
+      <div class="nmm-modal-window nmm-modal-xl nmm-batch-window ${this.isSingleSessionMode ? 'is-single-session' : ''}" role="dialog" aria-modal="true" aria-labelledby="batch-modal-title">
         <header class="nmm-modal-header">
           <div class="nmm-modal-header-title">
             <span class="modal-icon">${this.isSingleSessionMode ? ICONS.cpu : ICONS.layers}</span>

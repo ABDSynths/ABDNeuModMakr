@@ -35,6 +35,7 @@ export interface TriageExpandedFile {
 export const TRIAGE_CONTAINER_EXTENSIONS = [
   '.sf2',
   '.sfz',
+  '.sfpack',
   '.iso',
   '.img',
   '.dsk',

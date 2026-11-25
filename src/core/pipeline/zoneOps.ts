@@ -183,6 +183,10 @@ export async function removeZone(ctx: PipelineContext, zoneId: string): Promise<
     zones[0].lowKey = removed.lowKey;
   }
 
+  ctx.state.session.extendedRegions = syncExtendedRegionsFromClassicZones(
+    zones,
+    ctx.state.session.extendedRegions
+  );
   ctx.state.spectralCache.delete(zoneId);
   markDirty(ctx);
 }

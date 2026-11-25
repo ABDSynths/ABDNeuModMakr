@@ -291,7 +291,7 @@
   border-radius: var(--radius-sm);
   padding: 1px 3px;
   pointer-events: none;
-  z-index: 20;
+  z-index: var(--z-sticky);
   user-select: none;
   box-shadow: 0 0 6px var(--color-accent);
   white-space: nowrap;

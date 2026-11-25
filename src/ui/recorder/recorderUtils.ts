@@ -25,6 +25,11 @@ export function normalizeNoiseProfile(
   };
 }
 
+/** Copia exacta de bytes como `ArrayBuffer`: codecs y bridge rechazan vistas con offset. */
+export function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+}
+
 export function mixToMono(take: FinalizedTake): Float32Array {
   const { samples } = take;
   if (samples.length === 0) return new Float32Array(0);

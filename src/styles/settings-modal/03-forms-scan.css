@@ -1,0 +1,149 @@
+/* Universal Form Controls and Text Inputs across Dark and Light Themes */
+.form-control,
+.bank-path-input-wrap input,
+.bank-path-input-wrap input[type="text"],
+.byok-key-field,
+input[type="text"].form-control,
+input[type="url"].form-control,
+input[type="password"].form-control,
+textarea.form-control {
+  background: var(--color-panel-surface-elevated);
+  color: var(--color-text-main);
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--radius-sm, 4px);
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: var(--text-sm, 13px);
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color var(--transition-fast, 0.15s ease), box-shadow var(--transition-fast, 0.15s ease);
+}
+
+input[type="number"].form-control {
+  padding-left: 8px;
+  padding-right: 4px;
+  min-width: 68px;
+}
+
+.form-group > select.form-control,
+.form-group > input[type="text"].form-control,
+.form-group > input[type="url"].form-control {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.form-control:focus,
+.bank-path-input-wrap input:focus,
+.byok-key-field:focus,
+textarea.form-control:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-accent-dim);
+}
+
+.form-control::placeholder,
+.bank-path-input-wrap input::placeholder,
+textarea.form-control::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.7;
+}
+
+.bank-path-input-wrap {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.bank-path-input-wrap input {
+  flex: 1;
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+}
+
+.byok-url-action-row {
+  margin-top: var(--space-3, 12px);
+  display: flex;
+  align-items: center;
+}
+
+.byok-url-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 6px);
+  padding: 6px 12px;
+  font-size: var(--text-xs, 12px);
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: var(--radius-sm, 4px);
+  background: var(--color-panel-surface-elevated);
+  border: 1px solid var(--color-panel-border);
+  color: var(--color-text-main);
+  transition: all var(--transition-fast, 0.15s ease);
+}
+
+.byok-url-btn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: rgba(var(--color-accent-rgb), 0.08);
+}
+
+.settings-scan-results-wrap {
+  margin-top: var(--space-3, 12px);
+}
+
+.scan-summary-card {
+  background: var(--color-panel-surface-elevated);
+  border: 1px solid var(--color-panel-border-dim);
+  border-radius: var(--radius-sm, 6px);
+  padding: 10px 12px;
+}
+
+.scan-summary-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.scan-files-list {
+  max-height: 160px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.scan-file-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--text-label, 11px);
+  font-family: var(--font-mono, monospace);
+  padding: 3px 6px;
+  border-radius: 3px;
+  background: var(--color-panel-surface);
+}
+
+.scan-file-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scan-file-size {
+  margin: 0 10px;
+}
+
+.scan-file-ext {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.scan-more {
+  font-size: var(--text-label, 11px);
+  padding: 4px;
+  text-align: center;
+}
+
