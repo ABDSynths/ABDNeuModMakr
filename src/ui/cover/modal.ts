@@ -51,6 +51,10 @@ export class AiCoverGeneratorModal implements CoverModalHost {
     }
   }
 
+  public isOpen(): boolean {
+    return Boolean(this.backdropEl);
+  }
+
   public render(): void {
     const summary = readCoverContext(this);
     const contextSummary: CoverContextSummary = {
