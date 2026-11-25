@@ -24,18 +24,12 @@ import {
 } from '../vendor/@abdsynths/shared/Code/SamplerFormats/AkaiAkpFormat.ts';
 import {
   isMpcDiskImage,
-  isMpc1000Pgm,
   isMpc2000Pgm,
-  isMpc60Set,
   unpackMpc60Audio,
-  parseMpc2000Program,
-  parseMpc60Set,
-  convertMpcClassicToPreset,
 } from '../vendor/@abdsynths/shared/Code/SamplerFormats/AkaiMpcClassicFormat.ts';
 import {
   isKurzweilFile,
   parseKurzweilFile,
-  convertKurzweilToPreset,
 } from '../vendor/@abdsynths/shared/Code/SamplerFormats/KurzweilFormat.ts';
 import {
   isRolandS5xxDiskImage,
@@ -51,7 +45,6 @@ import {
 import {
   isYamahaYsfcFile,
   parseYamahaYsfc,
-  convertYamahaYsfcToPreset,
 } from '../vendor/@abdsynths/shared/Code/SamplerFormats/YamahaMotifFormat.ts';
 import {
   deobfuscateSynclavierSflc,
@@ -68,7 +61,6 @@ import {
   identifyDiskImageFormat,
 } from '../vendor/@abdsynths/shared/Code/SamplerFormats/IsoFormatIdentifier.ts';
 import {
-  listZipSamplerPrograms,
   parseUniversalSampler,
 } from '../vendor/@abdsynths/shared/Code/SamplerFormats/rawSamplerParsers.ts';
 
@@ -331,7 +323,7 @@ test('Fase 32 Bloque 3: Classic Vintage Sampler Formats & Disk Images', async (t
       keygroups: [],
     };
     const akpBytes = writeAkpProgram(mockProg, 1);
-    const parsedAkpPreset = await parseUniversalSampler('PadSound.akp', akpBytes.buffer);
+    const parsedAkpPreset = await parseUniversalSampler('PadSound.akp', akpBytes.buffer as ArrayBuffer);
     assert.equal(parsedAkpPreset.format, 'akai_disk');
     assert.equal(parsedAkpPreset.presetName, 'PadSound');
 

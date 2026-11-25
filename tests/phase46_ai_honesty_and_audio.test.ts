@@ -55,12 +55,12 @@ async function run(): Promise<void> {
     const descPerc = extractAcousticDescriptors(percussive, sampleRate, analyzer);
     const dspPerc = classifyAcousticInstrument(descPerc);
     assert.equal(dspPerc.recommendedParameterSet, 8, `Expected parameterSet 8 for percussive burst, got ${dspPerc.recommendedParameterSet}`);
-    assert.notEqual(dspPerc.recommendedParameterSet, 6, 'Percussive burst must never be classified as Pads (Set 6)');
+    assert.notEqual(dspPerc.recommendedParameterSet, 4, 'Percussive burst must never be classified as Pads (Neuron 4 = Carpet Shop)');
 
     const enginePerc = await webNeuralEngine.classifyTimbre(percussive, sampleRate);
     assert.equal(enginePerc.parameterSet, 8, `WebNeuralEngine expected parameterSet 8, got ${enginePerc.parameterSet}`);
 
-    // B) Sub-bass at 65.4 Hz (C2) -> Bass & Low End (Set 4)
+    // B) Sub-bass at 65.4 Hz (C2) -> Bass & Plucked (Neuron 3)
     const bass = new Float32Array(Math.round(sampleRate * 0.5));
     const f0Bass = 65.4;
     for (let i = 0; i < bass.length; i++) {
@@ -70,10 +70,10 @@ async function run(): Promise<void> {
     }
     const descBass = extractAcousticDescriptors(bass, sampleRate, analyzer);
     const dspBass = classifyAcousticInstrument(descBass);
-    assert.equal(dspBass.recommendedParameterSet, 4, `Expected parameterSet 4 for bass tone, got ${dspBass.recommendedParameterSet}`);
+    assert.equal(dspBass.recommendedParameterSet, 3, `Expected parameterSet 3 for bass tone, got ${dspBass.recommendedParameterSet}`);
 
     const engineBass = await webNeuralEngine.classifyTimbre(bass, sampleRate);
-    assert.equal(engineBass.parameterSet, 4, `WebNeuralEngine expected parameterSet 4, got ${engineBass.parameterSet}`);
+    assert.equal(engineBass.parameterSet, 3, `WebNeuralEngine expected parameterSet 3, got ${engineBass.parameterSet}`);
   });
 
   // Test 2: Pitch Detection Precision and Honest DSP Reporting in WebNeuralEngine
@@ -115,7 +115,7 @@ async function run(): Promise<void> {
       right[i] = 0.6 * Math.sin(2 * Math.PI * 880 * t);
     }
 
-    const inputWavBytes = encodeWavPcm24([left, right], origSr, 'StereoTest');
+    const inputWavBytes = encodeWavPcm24([left, right], origSr);
     const samplesMap = new Map<string, ArrayBuffer>([['StereoTest', inputWavBytes]]);
     const sampleFlags: Record<string, any> = {};
 
@@ -161,7 +161,7 @@ async function run(): Promise<void> {
       isCloudReady: true,
       cloudProviderLabel: 'Claude',
       activeTextLlmProvider: 'claude',
-      aiConfig: { ...DEFAULT_AI_ASSISTANCE_CONFIG, enabled: true, denoise: 'ai', deEsser: 'ai' },
+      aiConfig: { ...DEFAULT_AI_ASSISTANCE_CONFIG, enabled: true, denoise: 'ai' as const, deEsser: 'ai' as const },
     };
 
     const denoiseBadge = resolvePipelineStepExecutionBadge('denoise', cloudCtx);

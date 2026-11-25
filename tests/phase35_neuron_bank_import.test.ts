@@ -78,6 +78,7 @@ export async function runPhase35NeuronBankImportTests(): Promise<void> {
     },
   ];
   const dummyConfig = {
+    modelNumber: 1,
     modelName: 'TestBankModel',
     parameterSet: 2,
     complexity: 2,

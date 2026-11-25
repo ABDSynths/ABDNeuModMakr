@@ -11,7 +11,6 @@ import { fileURLToPath } from 'url';
 import { redactUrlForLog } from '../src/core/ai/CloudByokClient.ts';
 import { assertSafeExternalHttpsUrl } from '../src/core/security/ssrf.ts';
 import { assertJsonDepthWithinCap } from '../src/core/dsp/ResynatorV2Wasm.ts';
-import { parseSessionJson } from '../src/core/sessionPersistence.ts';
 import { sanitizeArticulation } from '../src/core/sessionSchema.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -170,7 +169,7 @@ except ValueError as e:
 print("PYTHON_REX2_CHECKS_OK")
 `;
 
-    const out = execFileSync('python', ['-c', pyScript], {
+    const out = execFileSync('python', ['-B', '-c', pyScript], {
       cwd: REPO_ROOT,
       encoding: 'utf-8',
       timeout: 5000,

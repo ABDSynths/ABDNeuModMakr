@@ -301,7 +301,7 @@ test('Fase 32 Bloque 4 & Audio Format Verification', async (t) => {
       },
     ] as any, ['Wave.wav']);
 
-    const sxtPreset = await parseUniversalSampler('UniversalSxt.sxt', sxtBytes.buffer);
+    const sxtPreset = await parseUniversalSampler('UniversalSxt.sxt', sxtBytes.buffer as ArrayBuffer);
     assert.strictEqual(sxtPreset.presetName, 'UniversalSxt');
 
     // DirectWave
@@ -324,7 +324,7 @@ test('Fase 32 Bloque 4 & Audio Format Verification', async (t) => {
       },
     ] as any);
 
-    const dwpPreset = await parseUniversalSampler('Test.dwp', dwpBytes.buffer);
+    const dwpPreset = await parseUniversalSampler('Test.dwp', dwpBytes.buffer as ArrayBuffer);
     assert.strictEqual(dwpPreset.presetName, 'UniversalDwp');
   });
 });

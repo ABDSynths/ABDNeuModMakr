@@ -1,0 +1,118 @@
+// Contrato de placement de `src/styles/audio-lab/`.
+// Oleada 2E: audio-lab (loop editor, chopper y recorder).
+// Cada parcial fija su secuencia real de reglas: mover una regla de seccion o
+// reordenarla exige editar esta lista. Los pasos de `@keyframes` no son
+// selectores y quedan fuera.
+
+import type { CssSection } from './cssSections.ts';
+
+export const AUDIO_LAB_ORDER: readonly CssSection[] = [
+  {
+    partial: '01-shell-toolbars',
+    selectors: [
+      '.nmm-audio-modal-window',
+      '.nmm-audio-modal-body',
+      '.nmm-audio-viewport-panel, .nmm-audio-table-panel',
+      '.nmm-audio-controls-card, .nmm-recorder-deck-card',
+      '.loop-viewport-toolbar, .chopper-waveform-toolbar, .nmm-recorder-inspector-head, .nmm-recorder-devicebar, .chopper-table-header-row, .nmm-recorder-takes-head, .triage-toolbar',
+      '.nmm-audio-zoom-group',
+      '.toolbar-label, .nmm-audio-zoom-group .toolbar-label, .nmm-recorder-device-label',
+      '.loop-toolbar-right, .chopper-toolbar-right, .nmm-recorder-device-right, .loop-action-bar-left, .chopper-action-bar-left, .nmm-recorder-dsp-left, .loop-action-bar-right, .chopper-action-bar-right, .nmm-recorder-dsp-right',
+      '.nmm-audio-canvas-wrap',
+      '#loop-editor-canvas, #chopper-waveform-canvas, #chopper-magnifier-canvas, .nmm-recorder-wave-canvas',
+      '.nmm-audio-canvas-legend',
+      '.nmm-audio-params-grid, .loop-controls-grid, .nmm-recorder-params-grid',
+      '.loop-action-bar, .chopper-action-bar, .nmm-recorder-dsp-toolbar',
+    ],
+  },
+  {
+    partial: '02-tables-titles-autoloop',
+    selectors: [
+      '.nmm-audio-table-title, .chopper-table-title, .nmm-recorder-takes-head',
+      '.nmm-audio-table-hint, .nmm-recorder-takes-hint',
+      '.loop-seam-quality-badge',
+      '.loop-seam-quality-badge strong, .chopper-magnifier-title-box strong, .sample-tech-spec-box .spec-value.is-highlight',
+      '.loop-algo-group',
+      '.loop-algo-group label',
+    ],
+  },
+  {
+    partial: '03-dropzone',
+    selectors: [
+      '.audio-empty-dropzone, .chopper-empty-dropzone',
+      '.audio-empty-dropzone.is-dragover, .chopper-empty-dropzone.is-dragover',
+      '.dropzone-icon-ring, .chopper-empty-icon',
+      '.dropzone-icon-ring svg, .chopper-empty-icon svg',
+      '.dropzone-title, .chopper-empty-title',
+      '.dropzone-subtitle, .chopper-empty-subtitle',
+      '.dropzone-actions, .chopper-empty-actions',
+      '.dropzone-hint, .chopper-empty-hint',
+    ],
+  },
+  {
+    partial: '04-chopper-magnifier',
+    selectors: [
+      '.chopper-waveform-stats',
+      '.chopper-magnifier-panel',
+      '.chopper-magnifier-toolbar',
+      '.chopper-magnifier-title-box',
+      '.chopper-magnifier-nudge-group',
+      '.chopper-magnifier-canvas-wrap',
+      '.pill-zc-good',
+      '.pill-zc-warn',
+      '.chopper-params-row',
+      '.chopper-param-group, .sample-tech-spec-box .spec-cell',
+      '.chopper-param-header',
+      '.chopper-param-val',
+    ],
+  },
+  {
+    partial: '05-slices-tables-menu',
+    selectors: [
+      '.nmm-audio-table-scroll, .chopper-table-scroll, .nmm-recorder-takes, .triage-table-scroll',
+      '.nmm-recorder-takes',
+      '.chopper-slices-table th',
+      '.chopper-slices-table td',
+      '.chopper-slices-table tr.is-selected',
+      '.chopper-slices-table tr.is-silence-row',
+      '.chopper-slices-table tr.is-silence-row td:nth-child(4)',
+      '.badge-manual-cuts',
+      '.badge-manual-cuts .btn-reset-cuts',
+      '.badge-manual-cuts .btn-reset-cuts:hover',
+      '.nmm-confirm-backdrop',
+      '.nmm-confirm-window',
+      '.chopper-slices-table tr:hover:not(.is-selected)',
+      '.btn-drag-midi',
+      '.btn-rail-toggle:hover, .btn-drag-midi:hover',
+      '.btn-drag-midi:active',
+      '.chopper-context-menu',
+      '.chopper-menu-header',
+      '.chopper-menu-item',
+      '.chopper-menu-item:hover',
+      '.chopper-menu-item.danger-item:hover',
+      '.chopper-menu-divider',
+    ],
+  },
+  {
+    partial: '06-specs-drawer-waveform',
+    selectors: [
+      '.sample-tech-spec-box',
+      '.sample-tech-spec-box .spec-label',
+      '.sample-tech-spec-box .spec-value',
+      '.sample-tech-spec-box .spec-value.is-loop',
+      '.sample-tech-spec-box .spec-value.is-muted',
+      '.section-drawer-waveform',
+      '.drawer-waveform-canvas-container',
+      '.drawer-preview-waveform-canvas',
+      '.drawer-waveform-overlay',
+      '.drawer-waveform-tag-name, .drawer-waveform-tag-dur',
+      '.drawer-waveform-play-btn',
+      '.drawer-waveform-play-btn svg',
+      '.drawer-waveform-play-btn:hover',
+      '.drawer-waveform-play-btn.is-playing',
+      '.drawer-waveform-status-info',
+      '.status-indicator-dot',
+      '.status-indicator-dot.is-active',
+    ],
+  },
+];

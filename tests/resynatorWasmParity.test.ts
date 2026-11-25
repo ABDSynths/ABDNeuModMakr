@@ -18,7 +18,9 @@ import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import {
   EXPECTED_RESYNATOR_ABI,
+  __resetResynatorWasmForTests,
   fnv1aHex,
+  loadResynatorWasm,
   renderResynatorWasm,
 } from '../src/core/dsp/ResynatorV2Wasm.ts';
 
@@ -107,6 +109,52 @@ async function main() {
       `  [FAIL] el artefacto WASM no reproduce el vector dorado: ${e instanceof Error ? e.message : e}\n` +
         '  O el motor cambió (re-sellar con scripts/gen-resynator-golden.ts) o hay regresión.'
     );
+    failed++;
+  }
+
+  // 3. Cache reset on failed load: a rejected load must not poison future attempts.
+  try {
+    __resetResynatorWasmForTests();
+    const missingUrl = pathToFileURL(path.join(REPO, 'public/wasm/no-existe.js')).href;
+    await assert.rejects(() => loadResynatorWasm(missingUrl));
+    const mod = await loadResynatorWasm(pathToFileURL(ARTIFACT_PATH).href);
+    assert.equal(mod.ccall('resynAbiVersion', 'number', [], []), EXPECTED_RESYNATOR_ABI);
+    console.log('  [PASS] la caché WASM se limpia tras error de carga y se recupera.');
+    passed++;
+  } catch (e) {
+    console.error(`  [FAIL] caché WASM tras fallo: ${e instanceof Error ? e.message : e}`);
+    failed++;
+  }
+
+  // 4. Release tail rendering via releaseSeconds + resynNoteOff.
+  try {
+    const holdSec = 0.4;
+    const relSec = 0.25;
+    const relOut = await renderResynatorWasm({
+      modelJson: golden.modelJson,
+      midiNote: golden.midi,
+      velocity01: golden.velocity,
+      seconds: holdSec,
+      releaseSeconds: relSec,
+      sampleRate: golden.sampleRate,
+      blockSize: golden.blockSize,
+      urlOverride: pathToFileURL(ARTIFACT_PATH).href,
+    });
+    const holdLen = Math.floor(golden.sampleRate * holdSec);
+    const expectedLen = holdLen + Math.floor(golden.sampleRate * relSec);
+    assert.equal(relOut.stereoL.length, expectedLen);
+    assert.equal(relOut.stereoR.length, expectedLen);
+    assert.ok(relOut.peak > 1e-4, `render con releaseSeconds en silencio (peak=${relOut.peak})`);
+    for (let i = holdLen; i < expectedLen; i++) {
+      assert.ok(
+        Number.isFinite(relOut.stereoL[i]) && Number.isFinite(relOut.stereoR[i]),
+        `muestra no finita en cola de release índice ${i}`
+      );
+    }
+    console.log(`  [PASS] render con releaseSeconds (${expectedLen} frames, muestras finitas).`);
+    passed++;
+  } catch (e) {
+    console.error(`  [FAIL] render con releaseSeconds: ${e instanceof Error ? e.message : e}`);
     failed++;
   }
 

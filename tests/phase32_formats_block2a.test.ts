@@ -12,7 +12,6 @@
 import assert from 'node:assert/strict';
 import {
   encodeWavPcm16,
-  decodeWav,
 } from '../src/core/dsp/WavDecoder.ts';
 import {
   parseUniversalSamplerInstrument,
@@ -37,7 +36,7 @@ async function test(name: string, fn: () => void | Promise<void>): Promise<void>
 }
 
 function toArrayBuffer(u8: Uint8Array): ArrayBuffer {
-  return u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength);
+  return u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength) as ArrayBuffer;
 }
 
 function makeSynthTestInstrument(): UniversalSamplerInstrument {
@@ -68,7 +67,6 @@ function makeSynthTestInstrument(): UniversalSamplerInstrument {
     id: 'lead-synth-preset',
     name: 'LeadSynth',
     expandedName: 'LeadSynthModern',
-    workingMode: 'extended',
     audioPool,
     articulation,
     groups: [],

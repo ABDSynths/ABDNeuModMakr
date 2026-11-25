@@ -18,9 +18,9 @@ import assert from 'node:assert/strict';
 import {
   encodeWavPcm16,
 } from '../src/core/dsp/WavDecoder.ts';
+import type { ExtendedRegion } from '../vendor/@abdsynths/shared/Code/SamplerFormats/SamplerTypes.ts';
 import {
   createDefaultArticulation,
-  type UniversalSamplerInstrument,
   buildWaldorfQpat,
   parseWaldorfQpat,
   listWaldorfQpatLayers,
@@ -60,10 +60,23 @@ async function test(name: string, fn: () => void | Promise<void>): Promise<void>
 }
 
 function toArrayBuffer(u8: Uint8Array): ArrayBuffer {
-  return u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength);
+  return u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength) as ArrayBuffer;
 }
 
-function makeSynthTestInstrument(): UniversalSamplerInstrument {
+// Fixture con la forma historica del modelo (modelName/audioFiles/regions por grupo):
+// los builders de formato la consumen como objeto plano, no como UniversalSamplerInstrument.
+interface SynthTestFixture {
+  version: string;
+  id: string;
+  name: string;
+  modelName: string;
+  author: string;
+  articulation: ReturnType<typeof createDefaultArticulation>;
+  audioFiles: { id: string; name: string; data: ArrayBuffer; sampleRate: number; channels: number; frames: number }[];
+  groups: { id: string; name: string; regions: ExtendedRegion[] }[];
+}
+
+function makeSynthTestInstrument(): SynthTestFixture {
   const sr = 44100;
   const frames = 4410;
   const left = new Float32Array(frames);
@@ -83,16 +96,17 @@ function makeSynthTestInstrument(): UniversalSamplerInstrument {
     articulation: {
       ...createDefaultArticulation(),
       ampEnv: {
+        ...createDefaultArticulation().ampEnv,
         attackSec: 0.05,
         decaySec: 0.3,
         sustainLevel: 0.8,
         releaseSec: 0.4,
       },
       filter: {
+        ...createDefaultArticulation().filter,
         enabled: true,
         type: 'lpf',
         cutoffHz: 3500,
-        resonance: 0.25,
         poles: 2,
       },
       polyphony: 8,

@@ -260,6 +260,8 @@ console.log('Running Phase 35.5 Musician Guided Wizard Tests...');
     suggestedParameterSet: 0,
     regions: [
       {
+        id: 'r1',
+        samplePath: 'full_c4.wav',
         sampleName: 'full_c4.wav',
         lowKey: 0,
         highKey: 127,
@@ -326,7 +328,7 @@ console.log('Running Phase 35.5 Musician Guided Wizard Tests...');
       ),
   ].join('\n');
   const wizardModalSrc = fs.readFileSync(new URL('../src/ui/MusicianWizardModal.ts', import.meta.url), 'utf8');
-  const chopperModalSrc = fs.readFileSync(new URL('../src/ui/AudioChopperModal.ts', import.meta.url), 'utf8');
+  const chopperActionSrc = fs.readFileSync(new URL('../src/ui/chopper/actionEventOps.ts', import.meta.url), 'utf8');
 
   // 1. Direct button on LOW VEL SAMPLE / REGION SAMPLE card -> openWithZoneSample
   assert.ok(
@@ -356,10 +358,10 @@ console.log('Running Phase 35.5 Musician Guided Wizard Tests...');
     'Master Wave promotion buttons must live only in ZoneInspector, not duplicated in MusicianWizardModal'
   );
 
-  // 4. AudioChopperModal slice reconciliation after DSP Denoise / AI Enhance
+  // 4. Slice reconciliation after DSP Denoise / AI Enhance (movido a chopper/actionEventOps en 2J).
   assert.ok(
-    chopperModalSrc.includes('reconcileSlicesAfterAudioClean('),
-    'AudioChopperModal must reconcile slices after cleaning audio via reconcileSlicesAfterAudioClean'
+    chopperActionSrc.includes('reconcileSlicesAfterAudioClean('),
+    'chopper action events must reconcile slices after cleaning audio via reconcileSlicesAfterAudioClean'
   );
   console.log('  ✓ 9. (35.6) UI bridges verified: #btn-sample-card-wizard, #btn-autoloop-all-zones, #btn-promote-*-mw, and reconcileSlicesAfterAudioClean');
 }

@@ -43,6 +43,48 @@ function buildMinimalSf2WithHugePhdr(): ArrayBuffer {
   return buf;
 }
 
+/** RIFF/sfbk con una tabla pdta/phdr de `records` registros reales y nada mas. */
+function buildSf2WithPhdrRecords(records: number): ArrayBuffer {
+  const tableBytes = records * 38;
+  const total = 32 + tableBytes;
+  const buf = new ArrayBuffer(total);
+  const view = new DataView(buf);
+  const write4 = (off: number, s: string): void => {
+    for (let i = 0; i < 4; i++) view.setUint8(off + i, s.charCodeAt(i));
+  };
+  write4(0, 'RIFF');
+  view.setUint32(4, total - 8, true);
+  write4(8, 'sfbk');
+  write4(12, 'LIST');
+  view.setUint32(16, 12 + tableBytes, true);
+  write4(20, 'pdta');
+  write4(24, 'phdr');
+  view.setUint32(28, tableBytes, true);
+  return buf;
+}
+
+/**
+ * Cuenta las lecturas de registro (`getUint16`) que hace el parser durante
+ * `run`: el coste se afirma por trabajo acotado, no por milisegundos.
+ */
+function countUint16Reads(run: () => void): number {
+  const proto = DataView.prototype as unknown as {
+    getUint16: (this: DataView, offset: number, littleEndian?: boolean) => number;
+  };
+  const native = proto.getUint16;
+  let reads = 0;
+  proto.getUint16 = function (this: DataView, offset: number, littleEndian?: boolean): number {
+    reads += 1;
+    return native.call(this, offset, littleEndian);
+  };
+  try {
+    run();
+  } finally {
+    proto.getUint16 = native;
+  }
+  return reads;
+}
+
 async function runPhase7Tests(): Promise<void> {
   console.log('=== ABDNeuModMakr Phase 7 Import Robustness Suite ===');
 
@@ -53,13 +95,20 @@ async function runPhase7Tests(): Promise<void> {
   assert.throws(() => decodeWav(badMagic), /RIFF|FORM/);
   console.log('[PASS] 1. WAV truncado y magia inválida rechazan limpio');
 
-  // 2. SF2 con subSize absurdo: debe fallar rápido (throw), nunca colgar
-  const t0 = Date.now();
-  assert.throws(() => listSf2Presets(buildMinimalSf2WithHugePhdr()), /SF2/);
-  const elapsed = Date.now() - t0;
-  assert.ok(elapsed < 2000, `SF2 absurdo debe resolverse rápido (fueron ${elapsed}ms)`);
+  // 2. SF2 con subSize absurdo: el clamp se mide por trabajo, no por reloj.
+  //    Declara ~111M registros con 28 bytes reales → 0 lecturas de registro.
+  const bombReads = countUint16Reads(() => {
+    assert.throws(() => listSf2Presets(buildMinimalSf2WithHugePhdr()), /missing sdta\/smpl or pdta chunks/);
+  });
+  assert.equal(bombReads, 0, 'el subSize mentiroso no debe producir ni una lectura de registro');
+  //    Con 600 registros reales, el tope corta en MAX_SF2_PRESETS + 1 (tres
+  //    getUint16 por registro), no en los 600 del fichero.
+  const cappedReads = countUint16Reads(() => {
+    assert.throws(() => listSf2Presets(buildSf2WithPhdrRecords(600)), /missing sdta\/smpl or pdta chunks/);
+  });
+  assert.equal(cappedReads, (MAX_SF2_PRESETS + 1) * 3, 'el tope debe cortar en MAX_SF2_PRESETS + 1 registros');
   assert.ok(MAX_SF2_PRESETS <= 512, 'cap de presets SF2 presente');
-  console.log('[PASS] 2. SF2 con subSize absurdo clampado sin hang');
+  console.log('[PASS] 2. SF2 con subSize absurdo y tabla de 600 registros clampados sin reloj');
 
   // 3. ZIP: inflate con expectedSize mentiroso debe rechazar antes de allocar
   assert.throws(
