@@ -167,7 +167,7 @@ password_check -> 0x16FE0303  match=True
 no password    -> SfPackError(archive is encrypted, password required)
 wrong password -> SfPackError(wrong password)
 decoded        INFO 42  pdta 360  samples 1  frames 4095
-rebuilt        8694 bytes (original_size 8696, last frame dropped)
+rebuilt        8694 bytes (original_size 8696, one frame dropped per sample)
 reference      8694 bytes, byte identical
 ENCRYPTION OK
 ```
@@ -179,6 +179,16 @@ the command line intact. A second archive built by the same binary with the
 18-character `Muñoz-ÿ-2026-clave` (`out/enc8` / `out/enc8-ref`) verifies against
 `key 0x155091A1` and `check 0x68E15FF0` and rebuilds the binary's extraction
 byte for byte.
+
+A third archive covers multiple samples, so the model is not only proven on
+mono: `python src/make_test_sf2.py out/enc-st/t_stereo.sf2 stereo` writes a
+stereo pair (two 4 096-frame samples, `shdr` `sampleType` `0x02`/`0x04` with
+their `sampleLink` pointing at each other) and
+`check_encrypted.py out/enc-st/t_stereo.sfpack out/enc-st-ref/t_stereo.sf2`
+reports the same `key 0x135D0D8A` / `check 0x16FE0303`, 2 samples and 8 190
+frames, and rebuilds the binary's extraction byte for byte — including the
+re-anchored `dwStart` of the second sample (4 119 → 4 118) once both samples
+lose their last frame.
 
 ## Not validated
 

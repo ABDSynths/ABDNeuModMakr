@@ -355,7 +355,8 @@ all — and the `t_ramp` one is byte for byte the archive written with *Encrypt
 SFPack Files* off. For reference, `password_key("")` is 0 and
 `password_check("")` is `0x3D2713EE`; no archive seen so far carries either.
 `parse()` still reads `""` as a password attempt (on a really encrypted archive
-it is "wrong password") and only `None` means "not given".
+it is "wrong password") and only `None` means "not given"; with a key of 0 the
+sample area is left exactly as stored, since XOR-ing it with zero is a no-op.
 
 *Driving the password box:* the box exists before it accepts input. Pressing OK
 with an empty password, or typing the instant the box appears, makes the binary
@@ -468,7 +469,10 @@ binary from synthesised soundfonts with known PCM:
 
 The rebuilt `.sf2` carries exactly the same PCM and the same two metadata
 lists as the original, and is 2 bytes shorter per mono 16-bit sample because
-SFPack never stores the last frame (`dwEnd - dwStart` frames are coded).
+SFPack never stores the last frame (`dwEnd - dwStart` frames are coded). The
+drop is per `shdr`, so a stereo pair — two linked samples, `sampleType` `0x02`
+and `0x04` — loses 2 bytes per channel and every following sample's `dwStart`
+shifts down by one frame.
 `src/validate.py` checks the PCM, both lists and that resulting size.
 
 Running the original binary itself (`src/unpack_with_original.ps1` drives its

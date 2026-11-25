@@ -3,8 +3,12 @@
 Creates RIFF/sfbk with INFO, sdta(smpl, 16-bit PCM, 46-byte pad), pdta
 (phdr/pbag/pmod/pgen/inst/ibag/imod/igen/shdr) so SFPACK accepts it.
 
-Usage: python tools/sfpack-re/src/make_test_sf2.py out.sf2 [pattern]
+Usage: python tools/sfpack-re/src/make_test_sf2.py out.sf2 [pattern] [frames]
 pattern: ramp | noise | sine | mixed | silence | stereo
+
+`stereo` writes two samples (left sine, right ramp) with `shdr` sampleType 2 and
+4 and their `sampleLink` pointing at each other, which is how a SoundFont spells
+a stereo pair. Everything else writes one mono sample.
 """
 import math
 import random
@@ -15,8 +19,17 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sfpack import SAMPLE_PAD, chunk, list_chunk
 
+# SF2 sampleType bits: 0x02 left, 0x04 right, 0x01 mono
+TYPE_MONO, TYPE_LEFT, TYPE_RIGHT = 0x01, 0x02, 0x04
+
 
 def gen(pattern, n=4096):
+    """One sample as a list of frames, or the two channels for `stereo`."""
+    if pattern == "stereo":
+        left = [int(22000 * math.sin(2 * math.pi * 3 * i / n)) for i in range(n)]
+        right = [((i * 64) % 65536) - 32768 for i in range(n)]
+        return [left, right]
+
     out = []
     rnd = random.Random(1234)
     for i in range(n):
@@ -43,8 +56,16 @@ def gen(pattern, n=4096):
     return out
 
 
+def _name(i, count):
+    return (b"SM01" if count == 1 else b"SM%02d" % (i + 1)).ljust(20, b"\x00")
+
+
 def build(samples, name="TEST"):
-    # INFO
+    """samples: list of frame lists (a bare list of ints means one sample)."""
+    if samples and isinstance(samples[0], int):
+        samples = [samples]
+    count = len(samples)
+
     info = list_chunk(
         b"INFO",
         chunk(b"ifil", struct.pack("<HH", 2, 1))
@@ -52,33 +73,41 @@ def build(samples, name="TEST"):
         + chunk(b"INAM", name.encode("latin-1") + b"\x00"),
     )
 
-    # sdta: one sample (or interleaved stereo)
-    pcm = b"".join(struct.pack("<h", s) for s in samples)
-    smpl = chunk(b"smpl", pcm + b"\x00" * SAMPLE_PAD)
-    sdta = list_chunk(b"sdta", smpl)
+    # sdta: every sample followed by SAMPLE_PAD bytes, the layout SFPack writes
+    pcm = bytearray()
+    shdr = b""
+    cursor = 0
+    for i, frames in enumerate(samples):
+        start = cursor
+        pcm += struct.pack("<%dh" % len(frames), *frames)
+        pcm += b"\x00" * SAMPLE_PAD
+        cursor += len(frames) + SAMPLE_PAD // 2
+        stype = TYPE_MONO if count == 1 else (TYPE_LEFT if i == 0 else TYPE_RIGHT)
+        link = 0 if count == 1 else (count - 1 - i)
+        shdr += _name(i, count) + struct.pack(
+            "<IIIIIBbHH", start, start + len(frames) - 1, start, start + len(frames) - 1,
+            44100, 60, 0, link, stype)
+    sdta = list_chunk(b"sdta", chunk(b"smpl", bytes(pcm)))
 
-    # pdta records
     def phdr_rec(nm, preset, bank, bagidx):
         b = nm.ljust(20, b"\x00")
         return b + struct.pack("<HHHHIII", preset, bank, bagidx, 0, 0, 0, 0)
 
     phdr = phdr_rec(b"TEST", 0, 0, 0) + phdr_rec(b"EOP", 0, 0, 1)
-
-    # pbag: one zone -> gen index 0, then terminal
     pbag = struct.pack("<HH", 0, 0) + struct.pack("<HH", 1, 0)
     pmod = struct.pack("<HHHHH", 0, 0, 0, 0, 0) + struct.pack("<HHHHH", 0, 0, 0, 0, 0)
-    # pgen: instrument, then end
     pgen = struct.pack("<HH", 41, 0) + struct.pack("<HH", 0, 0)
 
     inst = b"INST".ljust(20, b"\x00") + struct.pack("<H", 0) + b"EOI".ljust(20, b"\x00") + struct.pack("<H", 1)
-    ibag = struct.pack("<HH", 0, 0) + struct.pack("<HH", 1, 0)
     imod = b"\x00" * 10 + b"\x00" * 10
-    igen = struct.pack("<HH", 43, 0) + struct.pack("<HH", 0, 0)
+    if count == 1:
+        ibag = struct.pack("<HH", 0, 0) + struct.pack("<HH", 1, 0)
+        igen = struct.pack("<HH", 43, 0) + struct.pack("<HH", 0, 0)
+    else:
+        # one instrument zone per sample: gen 53 = sampleID
+        ibag = b"".join(struct.pack("<HH", k, 0) for k in range(count + 1))
+        igen = b"".join(struct.pack("<HH", 53, k) for k in range(count)) + struct.pack("<HH", 0, 0)
 
-    n = len(samples)
-    shdr = b"SM01".ljust(20, b"\x00") + struct.pack(
-        "<IIIIIBbHH", 0, n - 1, 0, n - 1, 44100, 60, 0, 0, 1
-    )
     shdr += b"EOS ".ljust(20, b"\x00") + struct.pack("<IIIIIBbHH", 0, 0, 0, 0, 0, 0, 0, 0, 0)
 
     pdta = list_chunk(
@@ -105,7 +134,8 @@ def main():
     samples = gen(pattern, n)
     blob = build(samples, pattern.upper())
     open(out, "wb").write(blob)
-    print(f"wrote {out}: {len(blob)} bytes, {len(samples)} samples, pattern={pattern}")
+    count = 1 if samples and isinstance(samples[0], int) else len(samples)
+    print(f"wrote {out}: {len(blob)} bytes, {count} sample(s), pattern={pattern}")
 
 
 if __name__ == "__main__":
