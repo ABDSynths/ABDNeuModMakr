@@ -9,7 +9,7 @@
 
 - **Backlog `src/` ≥ 500 L: 0** (0 monolítos ≥ 1000); techos `>= 500` en **0** en 2E/2J/2L–2Y. **Oleadas 1A–1E y 2A–2Z cerradas.** Los 24 ficheros de 400–499 L son frontera opcional, no backlog contractual.
 - **Cola real pendiente: 21 suites ≥ 200 L** en `p2_tests_size_guard`, por oleada objetivo **3A** (7), **3B** (3), **3C** (3), **3D** (3), **3E** (5); la más pequeña es `tests/zoneTemplates.test.ts` (220 L).
-- Estado verificado: 125 suites, `TESTS_LINE_BUDGET` = **32155** exacto (medido por `p2_tests_size_guard`), `LEGACY_ROW_BUDGET` = **21**. La tabla viva del backlog `>= 500` L está autoverificada por `tests/p2_live_table_sync.test.ts`.
+- Estado verificado: 125 suites, `TESTS_LINE_BUDGET` = **32140** exacto (medido por `p2_tests_size_guard`), `LEGACY_ROW_BUDGET` = **21**. La tabla viva del backlog `>= 500` L está autoverificada por `tests/p2_live_table_sync.test.ts`.
 - **Las entradas P2.x de abajo son registro histórico** (orden de abordaje y cifras de su momento); no son trabajo pendiente.
 - **Fuera de este backlog:** las líneas `[ ]` de P0/P1/P2 restantes y las de **P4.1–P4.5** (runner headless, lotes DSP, reportes CI, servidor MCP) son producto pendiente, no modularización; lo único pendiente de modularizar son las 21 suites de la cola 3A–3E de arriba.
 - **Escritura de CD Akai (paso 5): no descartada, pendiente solo de validación.** La especificación del filesystem ya está cubierta por fuentes MIT y la implementación es viable; falta comparar con una imagen real o probar en hardware S1000/S2000/S3000 ([`DOCS/AKAI_CD_WRITER.md`](DOCS/AKAI_CD_WRITER.md)).

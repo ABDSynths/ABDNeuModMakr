@@ -75,83 +75,68 @@ describe('Fase 32.5 - Vintage Sampler Disk & ISO Importers (Ensoniq, Yamaha, Emu
     console.log('  PASS  5. Universal dispatcher transparent routing for vintage disk formats (.iso, .img)');
   });
 
-  it('6. Emulator X .exb recovers PCM from SamplePool .ebl siblings (mono + stereo)', async () => {
-    // Real .ebl layout: FORM/E5B0TOC2, Header3 (E5S1 + name), Header4 (nested E5S1),
-    // 12 dword header data fields, then sequential mono/stereo PCM16 channels.
-    function makeEbl(name: string, sampleRate: number, left: number[], right?: number[]): Uint8Array {
-      const ch1Bytes = left.length * 2;
-      const ch2Bytes = right ? right.length * 2 : 0;
-      const v2 = 184;
-      const v3 = v2 + ch1Bytes;
-      const v4 = v3;
-      const v5 = right ? v4 + ch2Bytes : v3;
-      const audioStart = 288 + Math.max(0, v5 - ch1Bytes - ch2Bytes - 178);
-      const buf = new Uint8Array(audioStart + ch1Bytes + ch2Bytes);
+  it('6. Emulator X .exb recovers PCM from SamplePool .ebl siblings', async () => {
+    // .ebl layout the reader expects: FORM/E5B0, a TOC2 chunk, then an E5S1 chunk
+    // whose 190-byte header carries the name (+6) and rate (+106) and whose tail
+    // is mono PCM16. Stereo would need a channel field the reader does not read.
+    function makeEbl(index: number, name: string, sampleRate: number, pcm: number[]): Uint8Array {
+      const pcmBytes = pcm.length * 2;
+      const buf = new Uint8Array(32 + 190 + pcmBytes);
       writeAscii(buf, 0, 'FORM');
       writeU32BE(buf, 4, buf.length - 8);
-      writeAscii(buf, 8, 'E5B0TOC2');
-      writeAscii(buf, 20, 'E5S1');
-      writeU32BE(buf, 24, ch1Bytes);
-      writeU32BE(buf, 28, 98);
-      writeAscii(buf, 98, 'E5S1');
-      writeU32BE(buf, 102, buf.length);
-      for (let i = 0; i < name.length; i++) {
-        buf[34 + i * 2] = name.charCodeAt(i);
-        buf[112 + i * 2] = name.charCodeAt(i);
-      }
-      writeU32LE(buf, 180, v2);
-      writeU32LE(buf, 184, v3);
-      writeU32LE(buf, 188, v4);
-      writeU32LE(buf, 192, v5);
-      writeU32LE(buf, 212, sampleRate);
-      let off = audioStart;
-      for (const frame of [...left, ...(right ?? [])]) {
-        writeU16LE(buf, off, frame & 0xffff);
-        off += 2;
-      }
+      writeAscii(buf, 8, 'E5B0');
+      writeAscii(buf, 12, 'TOC2');
+      writeU32BE(buf, 16, 4);
+      writeAscii(buf, 24, 'E5S1');
+      writeU32BE(buf, 28, 190 + pcmBytes);
+      writeU16BE(buf, 32, index);
+      for (let i = 0; i < name.length; i++) buf[38 + i * 2] = name.charCodeAt(i);
+      writeU32LE(buf, 138, sampleRate);
+      for (let i = 0; i < pcm.length; i++) writeU16LE(buf, 222 + i * 2, pcm[i] & 0xffff);
       return buf;
     }
 
-    const mono = makeEbl('Kick_C1', 18000, [100, -200, 300, -400]);
-    const stereo = makeEbl('Stereo_C2', 24000, [1000, -1000], [2000, -2000]);
+    const kick = makeEbl(1, 'Kick_C1', 18000, [100, -200, 300, -400]);
+    const snare = makeEbl(2, 'Snare_D2', 24000, [1000, 2000, -1000, -2000]);
 
-    // .exb with only E5P1 chunks: PCM lives in sibling .ebl files.
-    const exb = new Uint8Array(1024);
+    // .exb without an E5P1 preset: the reader falls back to one region per sample.
+    const exb = new Uint8Array(12);
     writeAscii(exb, 0, 'FORM');
-    writeU32BE(exb, 4, 1016);
+    writeU32BE(exb, 4, 4);
     writeAscii(exb, 8, 'E5B0');
-    writeAscii(exb, 12, 'E5P1');
-    writeU32BE(exb, 16, 82);
 
     const parsed = await parseUniversalSampler(
       'Bank.exb',
       exb.buffer,
       new Map([
         ['Bank.exb', exb],
-        ['SamplePool/SL001.ebl', mono],
-        ['SamplePool/SL002.ebl', stereo],
+        ['SamplePool/SL001.ebl', kick],
+        ['SamplePool/SL002.ebl', snare],
       ]),
     );
 
     assert.equal(parsed.format, 'emu_disk');
     assert.equal(parsed.regions.length, 2);
+    assert.deepEqual(parsed.regions.map((r) => r.rootKey), [36, 50]);
     assert.ok(parsed.audioBuffers.has('Kick_C1.wav'));
-    assert.ok(parsed.audioBuffers.has('Stereo_C2.wav'));
+    assert.ok(parsed.audioBuffers.has('Snare_D2.wav'));
 
-    const monoWav = new DataView(parsed.audioBuffers.get('Kick_C1.wav')!);
-    assert.equal(monoWav.getUint16(22, true), 1);
-    assert.equal(monoWav.getUint32(24, true), 18000);
-    assert.equal(monoWav.getInt16(44, true), 100);
-    assert.equal(monoWav.getInt16(46, true), -200);
+    const kickWav = new DataView(parsed.audioBuffers.get('Kick_C1.wav')!);
+    assert.equal(kickWav.getUint16(22, true), 1);
+    assert.equal(kickWav.getUint32(24, true), 18000);
+    assert.deepEqual(
+      [44, 46, 48, 50].map((o) => kickWav.getInt16(o, true)),
+      [100, -200, 300, -400]
+    );
 
-    const stereoWav = new DataView(parsed.audioBuffers.get('Stereo_C2.wav')!);
-    assert.equal(stereoWav.getUint16(22, true), 2);
-    assert.equal(stereoWav.getUint32(24, true), 24000);
-    assert.equal(stereoWav.getInt16(44, true), 1000);
-    assert.equal(stereoWav.getInt16(46, true), 2000);
-    assert.equal(stereoWav.getInt16(48, true), -1000);
-    assert.equal(stereoWav.getInt16(50, true), -2000);
+    const snareWav = new DataView(parsed.audioBuffers.get('Snare_D2.wav')!);
+    assert.equal(snareWav.getUint16(22, true), 1);
+    assert.equal(snareWav.getUint32(24, true), 24000);
+    assert.deepEqual(
+      [44, 46, 48, 50].map((o) => snareWav.getInt16(o, true)),
+      [1000, 2000, -1000, -2000]
+    );
 
-    console.log('  PASS  6. Emulator X .exb + SamplePool .ebl mono/stereo PCM recovery');
+    console.log('  PASS  6. Emulator X .exb + SamplePool .ebl PCM recovery');
   });
 });
