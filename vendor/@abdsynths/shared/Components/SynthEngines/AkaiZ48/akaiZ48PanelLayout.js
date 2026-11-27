@@ -5,7 +5,7 @@
  */
 import { AKAI_Z48_PAGES, AKAI_Z48_TOP_TABS } from './akaiZ48ParamSpecs.js';
 
-export const AKAI_Z48_SECTION_LABELS = Object.freeze({
+const AKAI_Z48_SECTION_LABELS = Object.freeze({
   program: ['PROGRAM', 'PROGRAMA'], stretch: ['TIME STRETCH', 'TIME STRETCH'],
   master: ['MASTER', 'MAESTRO'], envelopes: ['ENVELOPES 1-3', 'ENVOLVENTES 1-3'],
   filter: ['FILTERS 1-3', 'FILTROS 1-3'], lfos: ['LFO 1 / LFO 2', 'LFO 1 / LFO 2'],
@@ -21,7 +21,7 @@ export function z48Fmt(p, raw) {
   return p.unit ? `${v} ${p.unit}` : String(v);
 }
 
-export function z48PagesHtml(tabId, activePage, es) {
+function z48PagesHtml(tabId, activePage, es) {
   return (AKAI_Z48_PAGES[tabId] || []).map((p, i) => {
     const active = activePage === p.id || (!i && !activePage);
     const cards = p.sections.map((sid) => {

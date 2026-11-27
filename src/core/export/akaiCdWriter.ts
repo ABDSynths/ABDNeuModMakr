@@ -18,7 +18,7 @@ import {
   buildAkaiCdPartitionHeader,
   type AkaiCdFatChain,
 } from './akaiCdLayout.ts';
-import { akaiCdHeaderSize, buildAkaiCdProgramBytes, buildAkaiCdSampleBytes } from './akaiCdObjects.ts';
+import { buildAkaiCdProgramBytes, buildAkaiCdSampleBytes } from './akaiCdObjects.ts';
 import type { AkaiCdImageOptions, AkaiCdTarget } from './akaiCdTypes.ts';
 
 interface PlannedFile {
@@ -137,9 +137,4 @@ export function writeAkaiCdImage(options: AkaiCdImageOptions): Uint8Array {
     image.set(file.bytes, file.start * AKAI_CD_CLUSTER);
   });
   return image;
-}
-
-/** Cabecera usada por el writer para el target; 150 (S1000/S2000) o 192. */
-export function akaiCdBytesPerHeader(target: AkaiCdTarget = 's1000'): number {
-  return akaiCdHeaderSize(target);
 }

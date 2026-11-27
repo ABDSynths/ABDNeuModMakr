@@ -184,7 +184,7 @@ export class AkaiZ48EnginePanel {
 
   destroyChildren() {
     this.headerBar?.destroy?.(); this.browserView?.destroy?.();
-    this.controls.forEach((c) => (c.knob || c.slider)?.destroy?.());
+    this.controls.forEach((c) => c.knob?.destroy?.());
     this.controls = []; this.keyMap.clear();
   }
 

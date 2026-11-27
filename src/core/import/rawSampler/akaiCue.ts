@@ -16,6 +16,11 @@ function baseName(name: string): string {
   return name.replace(/\\/g, '/').split('/').pop() ?? name;
 }
 
+/** Stem en minúsculas, sin extensión: empareja `.bin` y `.cue` del mismo lote. */
+function stem(name: string): string {
+  return baseName(name).toLowerCase().replace(/\.[^.]+$/, '');
+}
+
 /** Nombre que la hoja declara en su línea FILE, en minúsculas. */
 function cueFileTarget(text: string): string {
   const match = /^\s*FILE\s+"?([^"\r\n]+)"?/im.exec(text);
@@ -32,12 +37,11 @@ export function findCueSheet(
 ): string | undefined {
   if (!BIN_RE.test(filename) || !siblings) return undefined;
   const bin = baseName(filename).toLowerCase();
-  const stem = bin.replace(BIN_RE, '');
+  const binStem = stem(filename);
   for (const [name, bytes] of siblings) {
     if (!CUE_RE.test(name)) continue;
     const text = new TextDecoder().decode(bytes);
-    const cueStem = baseName(name).toLowerCase().replace(CUE_RE, '');
-    if (cueStem === stem || cueFileTarget(text) === bin) return text;
+    if (stem(name) === binStem || cueFileTarget(text) === bin) return text;
   }
   return undefined;
 }
@@ -51,16 +55,15 @@ export function pairedBinName(
   names: readonly string[]
 ): string | undefined {
   if (!CUE_RE.test(selectedName)) return undefined;
-  const cueStem = baseName(selectedName).toLowerCase().replace(CUE_RE, '');
+  const cueStem = stem(selectedName);
   for (const name of names) {
-    if (!BIN_RE.test(name)) continue;
-    if (baseName(name).toLowerCase().replace(BIN_RE, '') === cueStem) return name;
+    if (BIN_RE.test(name) && stem(name) === cueStem) return name;
   }
   return undefined;
 }
 
 /** Aplana el .bin con su .cue; undefined sin pareja o si no es una imagen Akai. */
-export function unwrapAkaiBinWithCue(
+function unwrapAkaiBinWithCue(
   filename: string,
   data: ArrayBuffer | Uint8Array,
   siblings?: ReadonlyMap<string, Uint8Array>

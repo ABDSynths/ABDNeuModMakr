@@ -22,7 +22,7 @@ const S3000_HEADER = 192;
 const DEFAULT_AMP: AkaiCdEnvelope = { attack: 0, decay: 50, sustain: 99, release: 30 };
 const DEFAULT_FILTER_ENV: AkaiCdEnvelope = { attack: 0, decay: 50, sustain: 99, release: 30 };
 
-export function akaiCdHeaderSize(target: AkaiCdTarget): number {
+function akaiCdHeaderSize(target: AkaiCdTarget): number {
   return target === 's3000' ? S3000_HEADER : S1000_HEADER;
 }
 
