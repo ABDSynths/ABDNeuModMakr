@@ -12,6 +12,11 @@ import { buildCanonicalAbdbank } from '../../src/core/abdbank/builder.ts';
 import { exportPresetToResynator } from './resynatorTarget.ts';
 import type { AbdbankSampleEntry, CanonicalBankBuildOptions } from '../../src/core/abdbank/types.ts';
 import type { RawExportOptions, RawSamplerFormat } from '../../src/core/export/rawSamplerTypes.ts';
+import type { AkpProgram } from '@abdsynths/shared/formats/sampler/AkaiAkpFormat.ts';
+import { assertAkaiSampleRates, buildAkaiS56Block } from '../../src/core/abdbank/akaiS56Bank.ts';
+import { buildAkaiS950Block, type AkaiS950ProgramSource } from '../../src/core/abdbank/akaiS950Bank.ts';
+import { buildAkaiS3KBlock, type AkaiS3KProgramSource } from '../../src/core/abdbank/akaiS3KBank.ts';
+import { buildAkaiZ48Block, type AkaiZ48ProgramSource } from '../../src/core/abdbank/akaiZ48Bank.ts';
 
 export interface ExportPresetOptions {
   author?: string;
@@ -19,6 +24,14 @@ export interface ExportPresetOptions {
   isDrumKit?: boolean;
   category?: string;
   categoryId?: number;
+  /** Programa .AKP original; habilita el bloque data-only `akaiS56` del manifiesto. */
+  akaiProgram?: AkpProgram;
+  /** Programa S900/S950 original; habilita el bloque data-only `akaiS950`. */
+  akaiS950Program?: AkaiS950ProgramSource;
+  /** Programa S3000/.P3 original; habilita el bloque data-only `akaiS3K`. */
+  akaiS3KProgram?: AkaiS3KProgramSource;
+  /** Descriptor Z4/Z8 `.z48.json`; habilita el bloque data-only `akaiZ48`. */
+  akaiZ48Program?: AkaiZ48ProgramSource;
 }
 
 export interface ExportTargetResult {
@@ -57,12 +70,38 @@ export async function exportPresetToTarget(
       }
     }
 
+    const hasAkaiExtra = Boolean(options.akaiProgram || options.akaiS950Program
+      || options.akaiS3KProgram || options.akaiZ48Program);
     const bankOpts: CanonicalBankBuildOptions = {
       bankName: baseName,
       author: options.author || preset.author || 'ABDSynths',
+      targetHardwareFamily: options.akaiS950Program
+        ? 'Akai S900/S950 Clean-Room Compatible'
+        : options.akaiS3KProgram
+          ? 'Akai S2000/S3000XL Clean-Room Compatible'
+          : options.akaiZ48Program
+            ? 'Akai Z4/Z8/MPC4000 Clean-Room Compatible'
+            : options.akaiProgram
+              ? 'Akai S5000 / S6000 Clean-Room Compatible'
+              : undefined,
       isDrumKit: options.isDrumKit,
       category: options.category || preset.detectedCategory,
       categoryId: options.categoryId ?? preset.suggestedParameterSet,
+      manifestExtra: hasAkaiExtra
+        ? ({ sampleNameToWaveId }) => {
+            assertAkaiSampleRates(preset.audioBuffers);
+            const extra: Record<string, unknown> = {};
+            if (options.akaiProgram)
+              extra.akaiS56 = buildAkaiS56Block(options.akaiProgram, sampleNameToWaveId);
+            if (options.akaiS950Program)
+              extra.akaiS950 = buildAkaiS950Block(options.akaiS950Program, sampleNameToWaveId);
+            if (options.akaiS3KProgram)
+              extra.akaiS3K = buildAkaiS3KBlock(options.akaiS3KProgram, sampleNameToWaveId);
+            if (options.akaiZ48Program)
+              extra.akaiZ48 = buildAkaiZ48Block(options.akaiZ48Program, sampleNameToWaveId);
+            return extra;
+          }
+        : undefined,
     };
 
     const res = buildCanonicalAbdbank(samples, bankOpts);

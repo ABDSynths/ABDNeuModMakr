@@ -12,6 +12,10 @@ import { exportPresetToTarget, type ExportPresetOptions } from '../export/writeT
 import { writeOutputFile } from '../intake/fsUtils.ts';
 import { findFormatEntry } from '../schema/formatCatalog.ts';
 import type { DspConditioningOptions } from '../intake/dspConditioning.ts';
+import { loadAkpProgramForConversion } from '../export/akaiS56AkpSource.ts';
+import { loadAkaiS950ProgramForConversion } from '../export/akaiS950DiskSource.ts';
+import { loadAkaiS3KProgramForConversion } from '../export/akaiS3KDiskSource.ts';
+import { loadAkaiZ48ProgramForConversion } from '../export/akaiZ48DiskSource.ts';
 
 export async function handleConvertCommand(args: ParsedCliArgs): Promise<number> {
   const file = args.positionals[1];
@@ -55,11 +59,27 @@ export async function handleConvertCommand(args: ParsedCliArgs): Promise<number>
 
   const preset = await loadSamplerInput(file, programIdx, dspOptions);
 
+  const isAbdbank = toFormat.toLowerCase() === 'abdbank';
+  const akaiProgram = isAbdbank ? await loadAkpProgramForConversion(file) : undefined;
+  const akaiS950Program = isAbdbank ? await loadAkaiS950ProgramForConversion(file) : undefined;
+  // La deteccion de S3K es excluyente: una imagen S950 no debe convertirse dos veces.
+  const akaiS3KProgram = isAbdbank && !akaiS950Program
+    ? await loadAkaiS3KProgramForConversion(file)
+    : undefined;
+  // Un descriptor `.z48.json` es data-only: nunca se confunde con una imagen S950/S3K.
+  const akaiZ48Program = isAbdbank && !akaiS950Program && !akaiS3KProgram
+    ? await loadAkaiZ48ProgramForConversion(file)
+    : undefined;
+
   const exportOpts: ExportPresetOptions = {
     author: (args.options['author'] as string) || preset.author,
     bankName: (args.options['bank-name'] as string) || preset.presetName,
     isDrumKit: Boolean(args.options['drum-kit']),
     category: args.options['category'] as string | undefined,
+    akaiProgram,
+    akaiS950Program,
+    akaiS3KProgram,
+    akaiZ48Program,
   };
 
   const exportRes = await exportPresetToTarget(preset, toFormat, exportOpts);

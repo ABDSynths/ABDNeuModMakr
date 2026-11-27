@@ -41,6 +41,15 @@ export interface CanonicalBankBuildOptions {
   drumMapMode?: AbdbankDrumMapMode;
   categoryId?: number;
   category?: string;
+  /**
+   * Extensión data-only del manifiesto (p. ej. el bloque `akaiS56`). La forma
+   * de función recibe el mapa sampleName -> waveId calculado por el builder,
+   * para que el emisor pueda referirse a las olas deduplicadas sin volver a
+   * hash-ears. No altera las claves canónicas v1.0.0.
+   */
+  manifestExtra?:
+    | Record<string, unknown>
+    | ((ctx: { sampleNameToWaveId: Map<string, string> }) => Record<string, unknown>);
 }
 
 export interface AbdbankSampleEntry {

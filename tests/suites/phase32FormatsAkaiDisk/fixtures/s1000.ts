@@ -4,6 +4,15 @@
 
 import { AKAI_BLOCK_SIZE } from '../../../../vendor/@abdsynths/shared/Code/SamplerFormats/AkaiDiskFormat.ts';
 
+const AKAI_PARTITION_SIGNATURE = [0x05, 0x0d, 0x0a, 0x1a, 0x0f, 0x27, 0x14, 0x34];
+
+function stampPartition(disk: Uint8Array, view: DataView, offset: number, sizeBlocks: number): void {
+  view.setUint16(offset, sizeBlocks, true);
+  disk.set(AKAI_PARTITION_SIGNATURE, offset + 4);
+  view.setUint16(offset + 0xc6, (sizeBlocks + 47573) & 0xffff, true);
+  view.setUint16(offset + 0xc8, 47, true);
+}
+
 export function createMockS1000Disk(): Uint8Array {
   // Allocate 128 KB for synthetic image (16 blocks of 8192 bytes)
   const totalBlocks = 16;
@@ -12,7 +21,7 @@ export function createMockS1000Disk(): Uint8Array {
 
   // Partition A starts at offset 0
   // Partition size in blocks: 8 blocks
-  view.setInt16(0, 8, true);
+  stampPartition(disk, view, 0, 8);
 
   // FAT offset at 0x70A: mark some blocks allocated
   view.setInt16(0x70a + 1 * 2, 0, true);
@@ -23,7 +32,7 @@ export function createMockS1000Disk(): Uint8Array {
   const vol1Pos = 0xca;
   const vol1Name = new Uint8Array([11, 12, 13, 10, 10, 10, 10, 10, 10, 10, 10, 10]); // "ABC" in Akai encoding
   disk.set(vol1Name, vol1Pos);
-  view.setInt16(vol1Pos + 12, 1, true); // type = S1000
+  disk[vol1Pos + 12] = 1; // type = S1000 (byte; +13 is a separate field)
   view.setInt16(vol1Pos + 14, 1, true); // start block = 1
 
   // Inside Volume 1 (Block 1):
@@ -114,13 +123,13 @@ export function createMockS1000Disk(): Uint8Array {
 
   // Partition B starts at offset 8 * AKAI_BLOCK_SIZE
   const partBOffset = 8 * AKAI_BLOCK_SIZE;
-  view.setInt16(partBOffset, 8, true); // 8 blocks
+  stampPartition(disk, view, partBOffset, 8);
 
   // Root directory in Partition B:
   const partBVolPos = partBOffset + 0xca;
   const partBVolName = new Uint8Array([28, 30, 28, 10, 10, 10, 10, 10, 10, 10, 10, 10]); // "RTR"
   disk.set(partBVolName, partBVolPos);
-  view.setInt16(partBVolPos + 12, 1, true); // S1000
+  disk[partBVolPos + 12] = 1; // S1000
   view.setInt16(partBVolPos + 14, 1, true); // start block = 1 relative to part B
 
   const partBVol1Pos = partBOffset + 1 * AKAI_BLOCK_SIZE;

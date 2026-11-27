@@ -35,7 +35,7 @@ export function buildCanonicalAbdbank(
   const tones = buildTonePatches(dedup.wavePool, optsWithCleanName);
   const drumKits = buildDrumKitPatches(dedup.wavePool, optsWithCleanName, samples);
 
-  const manifest: AbdStructuredRomplerBank = {
+  const baseManifest: AbdStructuredRomplerBank = {
     schemaVersion: '1.0.0',
     formatId: 'abd_structured_rompler',
     bankName: cleanBankName,
@@ -45,6 +45,11 @@ export function buildCanonicalAbdbank(
     tones,
     drumKits: drumKits.length > 0 ? drumKits : undefined,
   };
+
+  const extra = typeof options.manifestExtra === 'function'
+    ? options.manifestExtra({ sampleNameToWaveId: dedup.sampleNameToWaveId })
+    : options.manifestExtra;
+  const manifest = { ...baseManifest, ...(extra ?? {}) } as AbdStructuredRomplerBank;
 
   // Contract rule: manifest.json MUST be serialized compactly without extra spaces or indentation
   const manifestJson = JSON.stringify(manifest);

@@ -27,6 +27,37 @@ export async function runPart01(): Promise<void> {
     assert.match(programs[1].detail ?? '', /Part B/);
   });
 
+  await test('1b. Akai partition header hardening: signature/echo required and volume type is a byte', async () => {
+    const noSignature = createMockS1000Disk();
+    noSignature.fill(0, 4, 12);
+    assert.equal(identifyAkaiDisk(noSignature), 'none');
+
+    const separateByte = createMockS1000Disk();
+    separateByte[0xca + 13] = 7;
+    assert.equal(identifyAkaiDisk(separateByte), 's1000');
+    assert.equal(listAkaiDiskPrograms(separateByte).length, 2);
+  });
+
+  await test('1c. AKAI_SIG with a broken 0xC6 echo never falls back to the S900 heuristic', async () => {
+    const corrupt = createMockS1000Disk();
+    // Entry 0 of the S900 heuristic: type 'P', length 64, start block 2.
+    corrupt[16] = 'P'.charCodeAt(0);
+    corrupt[17] = 0x40;
+    corrupt[18] = 0;
+    corrupt[19] = 0;
+    corrupt[20] = 2;
+    corrupt[21] = 0;
+    corrupt[0xc6] ^= 0xff;
+    corrupt[0xc7] ^= 0xff;
+    assert.equal(identifyAkaiDisk(corrupt), 'none');
+    assert.equal(isAkaiDiskImage(corrupt), false);
+
+    // Same bytes without the signature do score as S900, so the guard is what stops it.
+    const noSignature = corrupt.slice();
+    noSignature.fill(0, 4, 12);
+    assert.equal(identifyAkaiDisk(noSignature), 's900');
+  });
+
   await test('2. Akai S1000 program parsing: keygroups, samples, loops and envelopes', async () => {
     const diskBytes = createMockS1000Disk();
     const parsed = await parseAkaiDiskProgram(diskBytes, '0:0:0');
