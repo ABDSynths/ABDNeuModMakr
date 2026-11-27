@@ -95,10 +95,19 @@ export const BANK_CATEGORY_LABELS = {
   es: { ...Object.fromEntries(MUSIC_ES.map((name, id) => [id, name])), ...PALETTE_ES },
 };
 
+export const HARTMANN_NEURON_LABELS = {
+  en: Object.fromEntries(CATEGORY_0_9.map((c) => [c.id, c.neuron])),
+  es: Object.fromEntries(CATEGORY_0_9.map((c) => [c.id, c.neuron])),
+};
+
+export const BANK_SHORT_CATEGORY_LABELS = Object.fromEntries(
+  CATEGORY_0_9.map((c) => [c.id, c.short])
+);
+
 /**
  * Devuelve el literal que corresponda a un ID canónico.
  * @param {number} paramId 0..9 (o 10..31 para la paleta de color)
- * @param {'music'|'neuron'|'short'} flavor
+ * @param {'musical'|'music'|'neuron'|'short'} flavor
  * @param {'en'|'es'} locale
  */
 export function getCategoryLiteral(paramId, flavor = 'music', locale = 'en') {
@@ -131,21 +140,34 @@ export function getBankCategoryLabel(paramId, locale, flavor = 'music') {
   return getCategoryLiteral(paramId, flavor, lang === 'es' ? 'es' : 'en');
 }
 
+export function listBankCategories(locale = 'en', flavor = 'musical') {
+  const lang = locale === 'es' ? 'es' : 'en';
+  return CATEGORY_0_9.map((entry) => ({
+    id: entry.id,
+    catClass: `cat-${entry.id}`,
+    icon: entry.icon,
+    neuron: entry.neuron,
+    short: entry.short,
+    label: getCategoryLiteral(entry.id, flavor, lang),
+  }));
+}
+
 /**
  * Clasificador canónico. Orden = precedencia: la primera regla que casa gana.
  * IDs 0..9 de Hartmann Neuron, sin desviaciones.
  */
 export function classifyBankCategory(category) {
   const cat = (category || '').toLowerCase();
+  if (/orchestra hit|sound effect|\bsfx\b|\bdj fx\b|fx kit|applause|helicopter|gunshot|siren/.test(cat)) return { catClass: 'cat-9', paramId: 9 };
   if (/drum|\bkit\b|snare|\bkick\b|hihat|\bhat\b|\btom\b|cymbal|conga|bongo|timpani|taiko|djembe|cajon|perc|rhythm|loop|\barp\b|groove|beat|sequenc|riff/.test(cat)) return { catClass: 'cat-8', paramId: 8 };
   if (/bell|marimba|vibes|vibraphone|xylophone|glock|kalimba|chime|mallet|gong|tubular|celesta|music box|world|ethnic/.test(cat)) return { catClass: 'cat-2', paramId: 2 };
-  if (/\bbass\b|\bsub\b|808|fretless|slap|contrabass|acid|pluck|plugged|guitar|harp|banjo|mandolin|\blute\b|sitar|koto|shamisen|\boud\b|pipa|ukulele/.test(cat)) return { catClass: 'cat-3', paramId: 3 };
-  if (/morph|atmos|texture|shimmer|ethereal|soundscape|extreme/.test(cat)) return { catClass: 'cat-7', paramId: 7 };
-  if (/pad|showcase|warm|halo|choir|vocal|voice|\bvox\b|\baah\b|\booh\b|soprano|tenor|opera|acapella|chant/.test(cat)) return { catClass: 'cat-4', paramId: 4 };
+  if (/\bbass\b|\bsub\b|808|fretless|slap|contrabass|acid|pluck|plugged|guitar|harp|banjo|mandolin|\blute\b|sitar|koto|shamisen|\boud\b|pipa|ukulele|pizz/.test(cat)) return { catClass: 'cat-3', paramId: 3 };
+  if (/morph|atmos|texture|shimmer|ethereal|soundscape|extreme|evolving|motion/.test(cat)) return { catClass: 'cat-7', paramId: 7 };
+  if (/pad|carpet|showcase|warm pad|halo|choir|vocal|voice|\bvox\b|\baah\b|\booh\b|soprano|tenor|opera|acapella|chant/.test(cat)) return { catClass: 'cat-4', paramId: 4 };
   if (/\bkey\b|piano|grand|upright|organ|harpsi|spinel|accord|rhodes|wurli|clav|epiano|tine|dx7/.test(cat)) return { catClass: 'cat-5', paramId: 5 };
   if (/wind|\breed\b|sax|flute|oboe|clarinet|bassoon|harmonica|pipe|panflute|recorder|bagpipe|brass|trumpet|trombone|\btuba\b|cornet|horn|fanfare/.test(cat)) return { catClass: 'cat-6', paramId: 6 };
-  if (/sfx|\bfx\b|noise|laser|riser|hit|impact|glitch|drop|drone|cinematic|experimental/.test(cat)) return { catClass: 'cat-9', paramId: 9 };
-  if (/string|violin|viola|cello|orchestra|ensemble|arco|pizz|quartet|symphon/.test(cat)) return { catClass: 'cat-1', paramId: 1 };
+  if (/sfx|\bfx\b|noise|laser|riser|hit|impact|glitch|drop|drone|cinematic|experimental|multipurpose/.test(cat)) return { catClass: 'cat-9', paramId: 9 };
+  if (/string|violin|viola|cello|orchestra|ensemble|arco|quartet|symphon/.test(cat)) return { catClass: 'cat-1', paramId: 1 };
   if (/lead|solo|\bmono\b|saw lead|square lead|sync lead|screamer/.test(cat)) return { catClass: 'cat-0', paramId: 0 };
   return { catClass: 'cat-0', paramId: 0 };
 }

@@ -68,25 +68,7 @@ export { createOverlayFocus, focusableWithin } from './overlayFocus.js';
 export { createLcdMachine, formatValue } from './lcdMachine.js';
 export { createLcdScreen } from './lcdScreen.js';
 export { createLcdPanel } from './lcdPanel.js';
-// El catalogo de patches del S950 tampoco es un control: es un INDICE de lo que
-// hay que pintar y con que rango, y lo mismo que modMatrix.js, vive aqui y no
-// en la familia de controles. El JSON que indexa se genera desde el C++ del
-// motor (scripts/generate_s950_patch_contract.py), asi que un panel y el motor
-// no pueden dejar de decir lo mismo del mismo byte.
-export {
-  buildS950Catalogue,
-  formatS950Name,
-  isS950Bipolar,
-  S950_ENCODINGS,
-  S950_GROUPS,
-} from './s950PatchFields.js';
-// Y las CURVAS de calibracion del S950 son el otro indice que no es un control:
-// dicen en que unidad esta cada magnitud y sobre que rango de panel, que es
-// justo lo que un panel necesita para dibujar los ejes. El JSON sale del mismo
-// sitio autoritativo del catalogo (SynthCore/S950Calibration.h via
-// scripts/generate_s950_calibration_contract.py), y comparte su argumento:
-// `valueAt()` devuelve SIEMPRE null porque nadie ha medido una sola curva en este
-// repo, y un panel tiene que poder ENSENAR eso en vez de inventar un 0.
+export { buildS950Catalogue, formatS950Name, isS950Bipolar, S950_ENCODINGS, S950_GROUPS } from './s950PatchFields.js';
 export { buildS950Calibration, s950AxisFor, s950Coverage, S950_UNITS } from './s950Calibration.js';
 export { enhanceRangeInputs, destroyEnhancedRangeInputs } from '../Utils/index.js';
 export { WAVE_ICONS, FILTER_ICONS, CONTROL_ICONS, FLAG_ICONS } from './icons.js';
@@ -182,7 +164,7 @@ export {
 export { SHARED_EN, SHARED_ES, SHARED_LOCALES, DEFAULT_STORAGE_KEY, deepMergeLocales, collectLocaleKeys, createSynthI18n } from './i18n.js';
 
 // Universal Modals: Multi-Bus Effects Rack & Master Global LFOs
-export { MultiBusFxRackModal, MultiBusFxRackLcd, TOPOLOGY_NAMES, REVERB_MACROS, CHORUS_MACROS, DELAY_MODES, AUX_MODES, findAlgorithmById, FX_ALGORITHMS } from './multiBusFxRackModal.js';
+export { MultiBusFxRackModal, FxPickerModal, openFxPicker, buildFxCoverPopupData, MultiBusFxRackLcd, FxTopologyDiagram, renderTopologySvg, TOPOLOGY_NAMES, REVERB_MACROS, CHORUS_MACROS, DELAY_MODES, AUX_MODES, findAlgorithmById, findAlgorithmByFxId, getAllAlgorithms, FX_ALGORITHMS, FX_CATEGORIES } from './multiBusFxRackModal.js';
 export { GlobalLfoModal, GLOBAL_LFO_WAVES, LFO_SYNC_DIVISIONS, GLOBAL_LFO1_TARGETS, GLOBAL_LFO2_TARGETS } from './globalLfoModal.js';
 export { PianoRollModal } from './PianoRoll/pianoRollModal.js';
 export { MpcPadModal } from './Pads/MpcPadModal.js';
@@ -190,6 +172,17 @@ export { GrooveArpeggiatorModal } from './Arpeggiator/GrooveArpeggiatorModal.js'
 export { ARP_MOTIFS, ARP_RATES, ARP_LATCH_MODES, DEFAULT_ARP_STATE } from './Arpeggiator/grooveArpeggiatorContract.js';
 export { GrooveShuffleModal } from './GrooveShuffle/grooveShuffleModal.js';
 export { GROOVE_ALGORITHMS, GROOVE_RESOLUTIONS, GROOVE_MODES, calculateGrooveTick } from './GrooveShuffle/grooveShuffleContract.js';
+export {
+  renderCoverArtHtml,
+  showCoverHoverPopover,
+  hideCoverHoverPopover,
+  openCoverModal,
+  closeCoverModal,
+  closeAllCoverPopups,
+  attachCoverPopup,
+} from './CoverPopup/coverPopup.js';
 export * from './SynthEngines/index.js';
 export * from './FxFaceplates/index.js';
+export * from './MidiFaceplates/index.js';
+export * from './WebFrame/index.js';
 

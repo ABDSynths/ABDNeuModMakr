@@ -5,25 +5,11 @@
  */
 
 import { createGenericEnginePanel } from './genericEnginePanel.js';
+import { DEFAULT_ENGINE_METADATA } from './engineMetadata.js';
+
+export { DEFAULT_ENGINE_METADATA };
 
 const panelFactories = new Map();
-
-export const DEFAULT_ENGINE_METADATA = Object.freeze({
-  structured_rompler: {
-    typeId: 'structured_rompler', displayName: 'Structured Rompler', shortBadge: 'ROMP',
-    category: 'sampler', accentToken: 'var(--color-cat-4)',
-    iconSvg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="10" r="2"/><path d="M16 10h.01M16 14h.01M12 14h.01M8 14h.01"/></svg>',
-    defaultImage: '/assets/engines/rompler_chassis.webp',
-    description: 'Motor híbrido PCM / VA / DDSP de 4 parciales con modulación vectorial 2D.',
-  },
-  external_midi: {
-    typeId: 'external_midi', displayName: 'External Hardware MIDI', shortBadge: 'MIDI',
-    category: 'hardware', accentToken: 'var(--color-cat-6)',
-    iconSvg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="7" cy="12" r="1.5"/><circle cx="17" cy="12" r="1.5"/><circle cx="9" cy="8" r="1.5"/><circle cx="15" cy="8" r="1.5"/><circle cx="12" cy="16" r="1.5"/></svg>',
-    defaultImage: '/assets/engines/midi_interface.webp',
-    description: 'Enrutador directo a sintetizadores y cajas de ritmos hardware vía USB/DIN MIDI.',
-  },
-});
 
 const engineMetadataMap = new Map(Object.entries(DEFAULT_ENGINE_METADATA));
 
@@ -121,6 +107,10 @@ export class EnginePanelHost {
   setLocale(locale) {
     this.options.locale = locale;
     this.activePanel?.setLocale?.(locale);
+  }
+
+  refreshBrowser() {
+    this.activePanel?.refreshBrowser?.();
   }
 
   getActivePanel() {

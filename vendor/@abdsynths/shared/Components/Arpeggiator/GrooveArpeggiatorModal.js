@@ -40,6 +40,9 @@ export class GrooveArpeggiatorModal {
 
   bindEvents() {
     this.el.querySelector('[data-act="close"]')?.addEventListener('click', () => this.close());
+    this.el.querySelector('[data-act="print-seq"]')?.addEventListener('click', () => {
+      this.opts.onPrintToSeq?.(this.partIndex, { ...this.state });
+    });
 
     // Power Toggle
     this.el.querySelector('[data-act="toggle-power"]')?.addEventListener('click', () => {

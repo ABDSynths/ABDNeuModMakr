@@ -58,8 +58,6 @@ interface EmuSample {
   loopEnd: number;
   numFrames: number;
   pcmData: Int16Array;
-  /** Second PCM channel of a stereo EBL sample (channels are stored sequentially). */
-  rightPcmData?: Int16Array;
 }
 
 function getU16LE(bytes: Uint8Array, offset: number): number {
@@ -113,94 +111,6 @@ function decodeUtf16LE(bytes: Uint8Array, offset: number, maxBytes: number): str
     }
   }
   return str.trim();
-}
-
-/** Encodes an E-mu sample as PCM16 WAV, preserving stereo EBL channel data. */
-function encodeEmuSampleWav(sample: EmuSample): ArrayBuffer {
-  const toFloat = (pcm: Int16Array): Float32Array => {
-    const out = new Float32Array(pcm.length);
-    for (let i = 0; i < pcm.length; i++) out[i] = pcm[i] / 32768.0;
-    return out;
-  };
-  const left = toFloat(sample.pcmData);
-  const right = sample.rightPcmData ? toFloat(sample.rightPcmData) : undefined;
-  const channels = right && right.length === left.length ? [left, right] : [left];
-  return encodeWavPcm16(channels, sample.sampleRate);
-}
-
-/**
- * Parses one E-mu Emulator X `.ebl` SamplePool file.
- *
- * The file is a single sample, not a sequence of IFF chunks:
- *   FORM <size> E5B0TOC2 <78> E5S1 <dataSize> <h4Offset> <name[64]>
- *   E5S1 <size> <6 bytes> <name[64]> <v1..v12> <comment[64]> <PCM channels>
- * The two `E5S1` signatures are header 3 and header 4 of the same sample; the
- * second one is nested inside the first header's declared size.
- */
-function parseEblSample(bytes: Uint8Array, fallbackName: string): EmuSample | null {
-  if (bytes.length < 290) return null;
-  if (decodeAscii(bytes, 0, 4) !== 'FORM' || decodeAscii(bytes, 8, 8) !== 'E5B0TOC2') return null;
-  if (decodeAscii(bytes, 20, 4) !== 'E5S1') return null;
-
-  const h4Offset = getU32BE(bytes, 28);
-  if (h4Offset < 98 || h4Offset + 14 > bytes.length || decodeAscii(bytes, h4Offset, 4) !== 'E5S1') {
-    return null;
-  }
-
-  const name =
-    decodeUtf16LE(bytes, 34, 64) || decodeUtf16LE(bytes, 112, 64) || fallbackName;
-  const v2 = getU32LE(bytes, 180);
-  const v3 = getU32LE(bytes, 184);
-  const v4 = getU32LE(bytes, 188);
-  const v5 = getU32LE(bytes, 192);
-  let channel1Bytes = v3 - v2;
-  let channel2Bytes = v5 - v4;
-  if (channel1Bytes === 0 && channel2Bytes === 0) {
-    channel1Bytes = v4 - v3 + 2;
-    channel2Bytes = 0;
-  }
-  if (
-    channel1Bytes <= 0 ||
-    channel2Bytes < 0 ||
-    channel1Bytes % 2 !== 0 ||
-    channel2Bytes % 2 !== 0
-  ) {
-    return null;
-  }
-
-  const dataPadding = Math.max(0, v5 - channel1Bytes - channel2Bytes - 178);
-  const audioStart = 288 + dataPadding;
-  if (audioStart + channel1Bytes + channel2Bytes > bytes.length) return null;
-
-  const rawRate = getU32LE(bytes, 212);
-  const sampleRate = rawRate >= 8000 && rawRate <= 192000 ? rawRate : 44100;
-  const readPcm = (offset: number, byteLength: number): Int16Array => {
-    const frames = Math.floor(byteLength / 2);
-    const pcm = new Int16Array(frames);
-    for (let i = 0; i < frames; i++) {
-      const u16 = getU16LE(bytes, offset + i * 2);
-      pcm[i] = u16 >= 0x8000 ? u16 - 0x10000 : u16;
-    }
-    return pcm;
-  };
-
-  const left = readPcm(audioStart, channel1Bytes);
-  const right = channel2Bytes > 0 ? readPcm(audioStart + channel1Bytes, channel2Bytes) : undefined;
-  if (left.length === 0) return null;
-
-  return {
-    index: 0,
-    name,
-    sampleRate,
-    rootKey: 60,
-    fineTune: 0,
-    hasLoop: false,
-    loopStart: 0,
-    loopEnd: 0,
-    numFrames: left.length,
-    pcmData: left,
-    rightPcmData: right,
-  };
 }
 
 /**
@@ -619,81 +529,53 @@ function parseE4bBank(
   const presetChunks: { id: number; name: string; body: Uint8Array; isE5?: boolean }[] = [];
 
   if (siblingFiles && siblingFiles.size > 0) {
-    const usedNames = new Set<string>();
-    const siblings = Array.from(siblingFiles.entries()).sort(([a], [b]) =>
-      a.localeCompare(b, undefined, { numeric: true }),
-    );
-
-    for (const [k, v] of siblings) {
-      const lowerKey = k.toLowerCase();
-      const baseName = (k.replace(/\\/g, '/').split('/').pop() ?? k).replace(/\.[^.]+$/, '');
-      let sample: EmuSample | null = null;
-
-      if (lowerKey.endsWith('.ebl')) {
-        sample = parseEblSample(v, baseName);
-      } else if (lowerKey.endsWith('.exb') || lowerKey.endsWith('.e4b')) {
-        let chunkPos = 12;
-        while (chunkPos + 8 <= v.length) {
-          const tag = getU32BE(v, chunkPos);
-          const size = getU32BE(v, chunkPos + 4);
-          const chunkEnd = chunkPos + 8 + size;
+    for (const [k, v] of siblingFiles.entries()) {
+      if (k.toLowerCase().endsWith('.ebl') || k.toLowerCase().endsWith('.exb') || k.toLowerCase().endsWith('.e4b')) {
+        let eblPos = (v.length > 4 && v[0] === 0x46 && v[1] === 0x4f && v[2] === 0x52 && v[3] === 0x4d) ? 12 : 0;
+        while (eblPos + 8 <= v.length) {
+          const tag = getU32BE(v, eblPos);
+          const size = getU32BE(v, eblPos + 4);
+          const chunkEnd = eblPos + 8 + size;
           if (size <= 0 || chunkEnd > v.length) break;
-          if ((tag === E5S1_TAG || tag === E3S1_TAG) && size >= 190) {
-            const sampleOffset = chunkPos + 8;
+          if (tag === E5S1_TAG && size >= 190) {
+            const sampleOffset = eblPos + 8;
+            const sampleIdx = getU16BE(v, sampleOffset) || (samplesByIndex.size + 1);
+            const name =
+              decodeUtf16LE(v, sampleOffset + 6, 64) ||
+              decodeAscii(v, sampleOffset + 6, 32) ||
+              (k.replace(/\\/g, '/').split('/').pop() ?? k).replace(/\.[^.]+$/, '');
             const rawRate = getU32LE(v, sampleOffset + 106);
             const sampleRate = rawRate >= 8000 && rawRate <= 192000 ? rawRate : 44100;
-            const frames = Math.floor((size - 190) / 2);
-            if (frames > 0) {
-              const pcmData = new Int16Array(frames);
-              for (let i = 0; i < frames; i++) {
-                const u16 = getU16LE(v, sampleOffset + 190 + i * 2);
-                pcmData[i] = u16 >= 0x8000 ? u16 - 0x10000 : u16;
+            const actualFrames = Math.floor((size - 190) / 2);
+            if (actualFrames > 0) {
+              const pcmData = new Int16Array(v.buffer, v.byteOffset + sampleOffset + 190, actualFrames);
+              let rootKey = 60;
+              const noteMatch = name.match(/_([A-G]#?)(-?\d+)$/i) || name.match(/[\s-]([A-G]#?)(-?\d+)/i);
+              if (noteMatch) {
+                const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+                const nIdx = noteNames.indexOf(noteMatch[1].toUpperCase());
+                if (nIdx >= 0) {
+                  const oct = parseInt(noteMatch[2], 10);
+                  rootKey = Math.max(0, Math.min(127, (oct + 2) * 12 + nIdx));
+                }
               }
-              sample = {
-                index: 0,
-                name: decodeUtf16LE(v, sampleOffset + 6, 64) || baseName,
-                sampleRate,
-                rootKey: 60,
+              samplesByIndex.set(sampleIdx, {
+                index: sampleIdx,
+                name,
+                sampleRate: sampleRate > 0 ? sampleRate : 44100,
+                rootKey,
                 fineTune: 0,
                 hasLoop: false,
                 loopStart: 0,
                 loopEnd: 0,
-                numFrames: frames,
+                numFrames: actualFrames,
                 pcmData,
-              };
-              break;
+              });
             }
           }
-          chunkPos = chunkEnd + (size % 2 === 0 ? 0 : 1);
+          eblPos = chunkEnd + (size % 2 === 0 ? 0 : 1);
         }
       }
-
-      if (!sample) continue;
-
-      const digitMatch = baseName.match(/(\d+)$/);
-      const numericIdx = digitMatch ? parseInt(digitMatch[1], 10) : 0;
-      let sampleIdx = numericIdx > 0 ? numericIdx : samplesByIndex.size + 1;
-      while (samplesByIndex.has(sampleIdx)) sampleIdx++;
-
-      let name = sample.name || baseName;
-      if (usedNames.has(name)) name = `${name} (${sampleIdx})`;
-      usedNames.add(name);
-
-      const noteMatch = name.match(/_([A-G]#?)(-?\d+)$/i) || name.match(/[\s-]([A-G]#?)(-?\d+)/i);
-      let rootKey = 60;
-      if (noteMatch) {
-        const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-        const nIdx = noteNames.indexOf(noteMatch[1].toUpperCase());
-        if (nIdx >= 0) {
-          const oct = parseInt(noteMatch[2], 10);
-          rootKey = Math.max(0, Math.min(127, (oct + 2) * 12 + nIdx));
-        }
-      }
-
-      sample.index = sampleIdx;
-      sample.name = name;
-      sample.rootKey = rootKey;
-      samplesByIndex.set(sampleIdx, sample);
     }
   }
 
@@ -825,7 +707,11 @@ function parseE4bBank(
       for (let idx = 0; idx < samplesList.length; idx++) {
         const sample = samplesList[idx];
         const sWavName = `${sample.name}.wav`;
-        const wavBuf = encodeEmuSampleWav(sample);
+        const float32 = new Float32Array(sample.pcmData.length);
+        for (let i = 0; i < sample.pcmData.length; i++) {
+          float32[i] = sample.pcmData[i] / 32768.0;
+        }
+        const wavBuf = encodeWavPcm16([float32], sample.sampleRate);
         audioBuffers.set(sample.name, wavBuf);
         audioBuffers.set(sWavName, wavBuf);
 
@@ -926,7 +812,11 @@ function parseE4bBank(
       const sampleWavName = `${sample.name}.wav`;
       if (!convertedSamples.has(sample.index)) {
         convertedSamples.add(sample.index);
-        const wavBuf = encodeEmuSampleWav(sample);
+        const float32 = new Float32Array(sample.pcmData.length);
+        for (let i = 0; i < sample.pcmData.length; i++) {
+          float32[i] = sample.pcmData[i] / 32768.0;
+        }
+        const wavBuf = encodeWavPcm16([float32], sample.sampleRate);
         audioBuffers.set(sample.name, wavBuf);
         audioBuffers.set(sampleWavName, wavBuf);
       }
@@ -961,7 +851,11 @@ function parseE4bBank(
     for (let idx = 0; idx < samplesList.length; idx++) {
       const sample = samplesList[idx];
       const sWavName = `${sample.name}.wav`;
-      const wavBuf = encodeEmuSampleWav(sample);
+      const float32 = new Float32Array(sample.pcmData.length);
+      for (let i = 0; i < sample.pcmData.length; i++) {
+        float32[i] = sample.pcmData[i] / 32768.0;
+      }
+      const wavBuf = encodeWavPcm16([float32], sample.sampleRate);
       audioBuffers.set(sample.name, wavBuf);
       audioBuffers.set(sWavName, wavBuf);
       const lowKey = idx === 0 ? 0 : Math.min(127, 24 + idx * span);
@@ -1084,7 +978,11 @@ function parseE3bBank(
     const sampleWavName = `${sample.name}.wav`;
     if (!convertedSamples.has(sample.index)) {
       convertedSamples.add(sample.index);
-      const wavBuf = encodeEmuSampleWav(sample);
+      const float32 = new Float32Array(sample.pcmData.length);
+      for (let i = 0; i < sample.pcmData.length; i++) {
+        float32[i] = sample.pcmData[i] / 32768.0;
+      }
+      const wavBuf = encodeWavPcm16([float32], sample.sampleRate);
       audioBuffers.set(sample.name, wavBuf);
       audioBuffers.set(sampleWavName, wavBuf);
     }
@@ -1144,18 +1042,14 @@ export function parseEmuExbBank(
 ): ParsedSamplerPreset {
   const cleanBankName = bankName.replace(/\.exb$/i, '') || 'EmulatorX_Bank';
 
-  // 0. EOS/Emulator X chunks (preset E5P1/E4P1 or sample E5S1/E3S1) -> full bank parser.
-  //    Real .exb banks contain only E5P1 chunks and keep PCM in a SamplePool of .ebl files,
-  //    so siblingFiles must be forwarded for those samples to be recovered.
+  // 0. If the bank container contains E5S1 / E3S1 or FORM chunks, parse via parseE4bBank
   for (let i = 0; i + 4 <= Math.min(bankData.length, 4096); i++) {
     if (
       (bankData[i] === 0x45 && bankData[i + 1] === 0x35 && bankData[i + 2] === 0x53 && bankData[i + 3] === 0x31) || // E5S1
-      (bankData[i] === 0x45 && bankData[i + 1] === 0x33 && bankData[i + 2] === 0x53 && bankData[i + 3] === 0x31) || // E3S1
-      (bankData[i] === 0x45 && bankData[i + 1] === 0x35 && bankData[i + 2] === 0x50 && bankData[i + 3] === 0x31) || // E5P1
-      (bankData[i] === 0x45 && bankData[i + 1] === 0x34 && bankData[i + 2] === 0x50 && bankData[i + 3] === 0x31)    // E4P1
+      (bankData[i] === 0x45 && bankData[i + 1] === 0x33 && bankData[i + 2] === 0x53 && bankData[i + 3] === 0x31)    // E3S1
     ) {
       try {
-        return parseE4bBank(bankData, cleanBankName, -1, siblingFiles);
+        return parseE4bBank(bankData, cleanBankName, -1);
       } catch {
         // Fallback to RIFF or sibling scan
       }
