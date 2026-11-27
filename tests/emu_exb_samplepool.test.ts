@@ -20,6 +20,25 @@ import {
 } from './support/samplerBytes.ts';
 
 describe('Fase 32.5 - Vintage Sampler Disk & ISO Importers (Ensoniq, Yamaha, Emulator X)', () => {
+  // .ebl layout the reader expects: FORM/E5B0, a TOC2 chunk, then an E5S1 chunk
+  // whose 190-byte header carries the name (+6) and rate (+106) and whose tail
+  // is mono PCM16. Stereo would need a channel field the reader does not read.
+  function makeEbl(index: number, name: string, sampleRate: number, pcm: number[]): Uint8Array {
+    const pcmBytes = pcm.length * 2;
+    const buf = new Uint8Array(32 + 190 + pcmBytes);
+    writeAscii(buf, 0, 'FORM');
+    writeU32BE(buf, 4, buf.length - 8);
+    writeAscii(buf, 8, 'E5B0');
+    writeAscii(buf, 12, 'TOC2');
+    writeU32BE(buf, 16, 4);
+    writeAscii(buf, 24, 'E5S1');
+    writeU32BE(buf, 28, 190 + pcmBytes);
+    writeU16BE(buf, 32, index);
+    for (let i = 0; i < name.length; i++) buf[38 + i * 2] = name.charCodeAt(i);
+    writeU32LE(buf, 138, sampleRate);
+    for (let i = 0; i < pcm.length; i++) writeU16LE(buf, 222 + i * 2, pcm[i] & 0xffff);
+    return buf;
+  }
   it('4. Ensoniq EPS/ASR and Yamaha A-Series detection and parsing', () => {
     // 4a. Ensoniq Standalone EFE Instrument
     const efeBuf = new Uint8Array(2048);
@@ -76,26 +95,6 @@ describe('Fase 32.5 - Vintage Sampler Disk & ISO Importers (Ensoniq, Yamaha, Emu
   });
 
   it('6. Emulator X .exb recovers PCM from SamplePool .ebl siblings', async () => {
-    // .ebl layout the reader expects: FORM/E5B0, a TOC2 chunk, then an E5S1 chunk
-    // whose 190-byte header carries the name (+6) and rate (+106) and whose tail
-    // is mono PCM16. Stereo would need a channel field the reader does not read.
-    function makeEbl(index: number, name: string, sampleRate: number, pcm: number[]): Uint8Array {
-      const pcmBytes = pcm.length * 2;
-      const buf = new Uint8Array(32 + 190 + pcmBytes);
-      writeAscii(buf, 0, 'FORM');
-      writeU32BE(buf, 4, buf.length - 8);
-      writeAscii(buf, 8, 'E5B0');
-      writeAscii(buf, 12, 'TOC2');
-      writeU32BE(buf, 16, 4);
-      writeAscii(buf, 24, 'E5S1');
-      writeU32BE(buf, 28, 190 + pcmBytes);
-      writeU16BE(buf, 32, index);
-      for (let i = 0; i < name.length; i++) buf[38 + i * 2] = name.charCodeAt(i);
-      writeU32LE(buf, 138, sampleRate);
-      for (let i = 0; i < pcm.length; i++) writeU16LE(buf, 222 + i * 2, pcm[i] & 0xffff);
-      return buf;
-    }
-
     const kick = makeEbl(1, 'Kick_C1', 18000, [100, -200, 300, -400]);
     const snare = makeEbl(2, 'Snare_D2', 24000, [1000, 2000, -1000, -2000]);
 
@@ -138,5 +137,63 @@ describe('Fase 32.5 - Vintage Sampler Disk & ISO Importers (Ensoniq, Yamaha, Emu
     );
 
     console.log('  PASS  6. Emulator X .exb + SamplePool .ebl PCM recovery');
+  });
+
+  it('7. Emulator X .exb reads an E5P1 preset voice and its zone', async () => {
+    // E5P1 payload the reader walks: an 82-byte preset header, then one 284-byte
+    // voice and its 22-byte zone. The voice count lives at body+20, inside the
+    // UTF-16 name field, so the name keeps that byte non-zero and the walk ends
+    // on the chunk bound instead of inventing a second voice.
+    const preset = new Uint8Array(388);
+    writeU16BE(preset, 0, 0);
+    const presetName = 'PresetOne';
+    for (let i = 0; i < presetName.length; i++) {
+      writeU16LE(preset, 14 + i * 2, presetName.charCodeAt(i));
+    }
+
+    const voice = 82;
+    writeU16BE(preset, voice + 2, 284 + 22);
+    preset[voice + 17] = 127;
+    preset[voice + 21] = 127;
+    preset[voice + 54] = 0xfa;
+    const zone = voice + 284;
+    preset[zone + 2] = 24;
+    preset[zone + 5] = 47;
+    preset[zone + 6] = 10;
+    preset[zone + 9] = 100;
+    writeU16BE(preset, zone + 10, 1);
+    preset[zone + 14] = 36;
+
+    const exb = new Uint8Array(20 + preset.length);
+    writeAscii(exb, 0, 'FORM');
+    writeU32BE(exb, 4, exb.length - 8);
+    writeAscii(exb, 8, 'E5B0');
+    writeAscii(exb, 12, 'E5P1');
+    writeU32BE(exb, 16, preset.length);
+    exb.set(preset, 20);
+
+    const kick = makeEbl(1, 'Kick_C1', 18000, [100, -200, 300, -400]);
+    const parsed = await parseUniversalSampler(
+      'PresetBank.exb',
+      exb.buffer,
+      new Map([
+        ['PresetBank.exb', exb],
+        ['SamplePool/SL001.ebl', kick],
+      ]),
+    );
+
+    assert.equal(parsed.presetName, presetName);
+    assert.equal(parsed.regions.length, 1);
+    const [region] = parsed.regions;
+    assert.equal(region.sampleName, 'Kick_C1');
+    assert.equal(region.rootKey, 36);
+    assert.equal(region.lowKey, 24);
+    assert.equal(region.highKey, 47);
+    assert.equal(region.lowVel, 10);
+    assert.equal(region.highVel, 100);
+    assert.equal(region.volumeDb, -6);
+    assert.ok(parsed.audioBuffers.has('Kick_C1.wav'));
+
+    console.log('  PASS  7. Emulator X .exb E5P1 preset voice and zone');
   });
 });
