@@ -7,13 +7,15 @@ import { bridgeClient } from '../../../core/bridge/BridgeClient.ts';
 import { applyInspectionError, applyPreflightResult } from './inspectionState.ts';
 import { handleNeuronBankInput } from './neuronBankFlow.ts';
 import { handleZipProgramSelection } from './zipProgramFlow.ts';
+import {
+  collectImportSiblings,
+  pairedBinName as findPairedBin,
+} from '../../../core/import/rawSampler/akaiCue.ts';
 import type { ImportModalHost } from './types.ts';
 
 const PROGRAM_FILE_RE =
   /\.(xpm|xty|xtd|adv|exs|fxp|talsmpl|txprog|kmp|akp|exb|e4b|esi|s3p|sxt|dwp|pgm|set)$/i;
 const AUDIO_FILE_RE = /\.(wav|aif|aiff|aifc|flac|mp3|ogg|oga|m4a|aac|opus|webm|caf|ncw)$/i;
-const SIBLING_SAMPLE_RE =
-  /\.(wav|aif|aiff|aifc|flac|mp3|ogg|oga|m4a|aac|opus|webm|caf|ncw|ksf)$/i;
 const KONTAKT_RE = /\.(nki|nkm|nkx|nksn|nkc|nkr)$/i;
 const REX_RE = /\.(rx2|rex|rcy)$/i;
 
@@ -27,7 +29,15 @@ export async function handleFileSelection(
 
   // Fase 31 + 32.4: a program file dropped together with its WAVs/.KSFs is the primary file
   const primaryProgFile = Array.from(allFiles).find((f) => PROGRAM_FILE_RE.test(f.name));
-  const file = primaryProgFile ?? selectedFile;
+  // Un .cue seleccionado es la hoja de su .bin: el primario es el .bin.
+  const allNames = Array.from(allFiles).map((f) => f.name);
+  const pairedBinFile = /\.cue$/i.test(selectedFile.name)
+    ? findPairedBin(selectedFile.name, allNames)
+    : undefined;
+  const pairedBin = pairedBinFile
+    ? Array.from(allFiles).find((f) => f.name === pairedBinFile)
+    : undefined;
+  const file = primaryProgFile ?? pairedBin ?? selectedFile;
   const filename = file.name;
 
   // If multiple raw audio files are dropped, offer standard audio batch import
@@ -69,20 +79,25 @@ export async function handleFileSelection(
     }
 
     // Fase 35.1: Hartmann Neuron / Neuronik bank & model container detection
-    const allNames = Array.from(allFiles).map((f) => f.name);
     if (importers.isNeuronBankOrModelInput(filename, buffer, allNames)) {
       await handleNeuronBankInput(host, filename, buffer, allFiles, file);
       return;
     }
 
+    // Siblings solo donde ya se usaban: fichero de programa primario (WAVs/
+    // KSFs) o un .bin con su .cue. El resto (audio, Kontakt, .sf2) conserva
+    // su ruta sin mapa para no alterar la resolución de samples.
+    const { siblings, binWithCue } = await collectImportSiblings(
+      filename,
+      Array.from(allFiles)
+    );
+
     let source: Map<string, Uint8Array> | ArrayBuffer | undefined = decodedWavBuffer;
     if (primaryProgFile) {
-      // Sibling WAVs / KSFs selected alongside the program file are resolved by sample name
-      const siblings = new Map<string, Uint8Array>();
-      for (const f of Array.from(allFiles)) {
-        if (SIBLING_SAMPLE_RE.test(f.name)) {
-          siblings.set(f.name, new Uint8Array(await f.arrayBuffer()));
-        }
+      source = siblings;
+    } else if (binWithCue) {
+      if (await handleZipProgramSelection(host, filename, buffer, decodedWavBuffer, siblings)) {
+        return;
       }
       source = siblings;
     } else if (await handleZipProgramSelection(host, filename, buffer, decodedWavBuffer)) {

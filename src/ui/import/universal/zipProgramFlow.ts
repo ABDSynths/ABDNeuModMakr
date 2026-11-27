@@ -19,14 +19,15 @@ export async function handleZipProgramSelection(
   host: ImportModalHost,
   filename: string,
   buffer: ArrayBuffer,
-  decodedWavBuffer: ArrayBuffer | undefined
+  decodedWavBuffer: ArrayBuffer | undefined,
+  siblings?: ReadonlyMap<string, Uint8Array>
 ): Promise<boolean> {
   if (!MULTI_PROGRAM_RE.test(filename)) {
     return false;
   }
 
   const importers = host.context.importers;
-  const programs = await importers.listZipSamplerProgramsCapped(filename, buffer);
+  const programs = await importers.listZipSamplerProgramsCapped(filename, buffer, siblings);
   if (programs.length <= 1) {
     return false;
   }
@@ -43,7 +44,7 @@ export async function handleZipProgramSelection(
       folderPath: p.entryPath || p.id,
     })),
     selectProgram: (programId) =>
-      importers.parseUniversalSamplerCapped(filename, buffer, undefined, decodedWavBuffer, programId),
+      importers.parseUniversalSamplerCapped(filename, buffer, siblings, decodedWavBuffer, programId),
     batchFile: { name: filename, buffer },
   });
   return true;
