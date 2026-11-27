@@ -13,10 +13,10 @@ Este documento es solo inventario. No propone implementación.
 
 ## Resumen
 
-- Cadenas únicas inventariadas: **1615** (repeticiones idénticas dentro del mismo fichero fusionadas).
-- Por idioma: `en`: 789 · `técnico/sin marcas`: 332 · `es`: 133 · `sin determinar`: 237 · `mixto`: 124.
-- Por contexto: `toast`: 215 · `html`: 425 · `confirmDialog`: 11 · `prop:message`: 9 · `prop:label`: 101 · `locale`: 542 · `attr:title`: 236 · `textContent`: 38 · `attr:alt`: 3 · `attr:placeholder`: 8 · `attr:aria-label`: 27.
-- Con interpolaciones `${...}` (requieren parámetros en i18n): **375**.
+- Cadenas únicas inventariadas: **1620** (repeticiones idénticas dentro del mismo fichero fusionadas).
+- Por idioma: `en`: 792 · `técnico/sin marcas`: 333 · `es`: 133 · `sin determinar`: 238 · `mixto`: 124.
+- Por contexto: `toast`: 218 · `html`: 427 · `confirmDialog`: 11 · `prop:message`: 9 · `prop:label`: 101 · `locale`: 542 · `attr:title`: 236 · `textContent`: 38 · `attr:alt`: 3 · `attr:placeholder`: 8 · `attr:aria-label`: 27.
+- Con interpolaciones `${...}` (requieren parámetros en i18n): **377**.
 - Ficheros con más cadenas: `src/core/i18n/locales/navbar.ts` (132), `src/core/i18n/locales/zoneInspector.ts` (117), `src/core/i18n/locales/processPanel.ts` (87), `src/ui/navbar/docModal.ts` (84), `src/ui/chopper/renderOps.ts` (60), `src/core/i18n/locales/terms.ts` (57), `src/core/i18n/locales/spectralView.ts` (54), `src/core/i18n/locales/bankDrawer.ts` (44).
 
 ## Notas importantes para la futura i18n
@@ -156,11 +156,12 @@ Este documento es solo inventario. No propone implementación.
 |---|---|---|---|
 | 17 | confirmDialog | en | You have unsaved changes in the current session. Do you want to discard them and open another session? |
 | 41 | toast | en | Failed to load session JSON: ${msg} |
-### `src/app/import/mixedImport.ts` (1 cadenas)
+### `src/app/import/mixedImport.ts` (2 cadenas)
 
 | Línea(s) | Contexto | Idioma | Cadena |
 |---|---|---|---|
-| 437 | toast | en | Failed to import files: ${msg} |
+| 82 | toast | en | Skipped ${rejected.length} unreadable file(s) before decoding — ${rejected[0]} |
+| 451 | toast | en | Failed to import files: ${msg} |
 ### `src/app/import/triage/batch.ts` (2 cadenas)
 
 | Línea(s) | Contexto | Idioma | Cadena |
@@ -183,12 +184,24 @@ Este documento es solo inventario. No propone implementación.
 |---|---|---|---|
 | 28 | toast | en | Could not locate "${item.name}" data — import it with Universal Import (Ctrl+I). |
 | 55 | toast | en | "${item.name}" (${item.formatLabel}) goes through Batch or Universal Import (Ctrl+I) — direct session load here supports audio packs and SF2. |
-### `src/app/import/webkitImport.ts` (2 cadenas)
+### `src/app/import/webkitImport.ts` (4 cadenas)
 
 | Línea(s) | Contexto | Idioma | Cadena |
 |---|---|---|---|
-| 205 | toast | en | No valid audio or .model files found in the selected folder. |
-| 227 | toast | en | Failed to import folder: ${msg} |
+| 80 | toast | en | No readable model files after the import preflight. |
+| 215 | toast | en | No valid audio or .model files found in the selected folder. |
+| 236 | toast | en | Skipped ${rejectedAudio} unreadable audio file(s) before decoding. |
+| 247 | toast | en | Failed to import folder: ${msg} |
+### `src/core/abdbank/akaiS3KBank.ts` (1 cadenas)
+
+| Línea(s) | Contexto | Idioma | Cadena |
+|---|---|---|---|
+| 34 | html | sin determinar | (v |
+### `src/core/abdbank/types.ts` (1 cadenas)
+
+| Línea(s) | Contexto | Idioma | Cadena |
+|---|---|---|---|
+| 52 | html | técnico/sin marcas | Record |
 ### `src/core/ai/copilot/copilotUndoStack.ts` (3 cadenas)
 
 | Línea(s) | Contexto | Idioma | Cadena |
