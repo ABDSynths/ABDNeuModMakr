@@ -117,6 +117,19 @@ export function syncVendor() {
     fs.rmSync(dupFont, { force: true });
   }
 
+  // Resolve basename collision: roland-d550.webp duplicates engines/roland-d550.webp
+  // byte for byte, so the engines/ copy is canonical and models/ is not synced.
+  const dupRolandD550 = path.join(
+    targetShared,
+    'Assets',
+    'assets',
+    'models',
+    'roland-d550.webp'
+  );
+  if (fs.existsSync(dupRolandD550)) {
+    fs.rmSync(dupRolandD550, { force: true });
+  }
+
   // Copy needed Code folders from ABDShared
   const codeItems = [
     'NeuronFormats',
