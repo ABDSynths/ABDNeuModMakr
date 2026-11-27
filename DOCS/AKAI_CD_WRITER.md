@@ -9,6 +9,22 @@ Este documento existe para que un futuro intento no se apoye solo en el round-tr
 de `vendor/@abdsynths/shared/Code/SamplerFormats/AkaiDiskFormat.ts` ignora varios campos que el
 sampler sí lee, así que una imagen puede round-tripear y seguir siendo inválida en hardware.
 
+## Estado de implementación (2026-11-27)
+
+- Writer en `src/core/export/akaiCdWriter.ts`, sobre `akaiCdLayout.ts` (texto Akai, FAT,
+  directorio y cabecera de partición) y `akaiCdObjects.ts` (sample y programa): una partición,
+  un volumen, 126 entradas de directorio, ficheros contiguos desde el clúster 4 y FAT coherente.
+- **S1000/S2000** (`target: 's1000' | 's2000'`): cabeceras de 150 B y tipos `0x70`/`0x73`.
+  Es el alcance validado por los tests.
+- **S3000**: experimental y cerrado por defecto (`experimentalS3000`), con cabeceras de 192 B y
+  tipos `0xF0`/`0xF3`; usa un solo clúster de directorio, así que no cubre el segundo directorio
+  ni las ~510 entradas del modo real.
+- **Verificación**: `tests/akai_cd_writer.test.ts` comprueba el layout byte a byte contra las
+  tablas de este documento, hace round-trip con `AkaiS1000DiskReader` (programa, zonas, tasas,
+  loops y PCM) y la imagen se leyó además con el lector MIT `AKAI-CD-ISO-MAKER` (descargado
+  aparte, no vendorizado): mismo programa, mismas zonas, mismos loops y mismo audio.
+- **Sigue pendiente** el punto 3 de abajo: una imagen real o una prueba en S1000/S2000/S3000.
+
 ## Fuentes disponibles (solo MIT)
 
 | Fuente | Licencia | Qué aporta | Límite |

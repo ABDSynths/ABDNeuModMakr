@@ -33,6 +33,12 @@ export async function importUniversalSamplerFiles(
       siblingMap.set(uf.name, new Uint8Array(uf.buffer));
       siblingMap.set(uf.path, new Uint8Array(uf.buffer));
     }
+    // Un .cue seleccionado junto a su .bin no es un sampler: viaja como pareja.
+    for (const ef of expanded) {
+      if (ef.name.toLowerCase().endsWith('.cue')) {
+        siblingMap.set(ef.name, new Uint8Array(ef.buffer));
+      }
+    }
 
     const importUniversalProgram = async (
       targetSampler: { name: string; path: string; buffer: ArrayBuffer },
@@ -163,7 +169,11 @@ export async function importUniversalSamplerFiles(
 
     const primarySampler = universalSamplerFiles[0];
     if (universalSamplerFiles.length === 1) {
-      const programs = await listZipSamplerProgramsCapped(primarySampler.name, primarySampler.buffer);
+      const programs = await listZipSamplerProgramsCapped(
+        primarySampler.name,
+        primarySampler.buffer,
+        siblingMap
+      );
       if (programs.length > 1) {
         const multiModal = new MultiInstrumentModal();
         multiModal.open({
@@ -205,7 +215,7 @@ export async function importUniversalSamplerFiles(
       folderPath: string;
     }> = [];
     for (const uf of universalSamplerFiles) {
-      const subProgs = await listZipSamplerProgramsCapped(uf.name, uf.buffer);
+      const subProgs = await listZipSamplerProgramsCapped(uf.name, uf.buffer, siblingMap);
       if (subProgs.length > 0) {
         const prefix = uf.path.replace(/\.[^.]+$/, '');
         for (const sp of subProgs) {

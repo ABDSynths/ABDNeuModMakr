@@ -4,7 +4,7 @@
  * mapping each shared control to the active engine's real key/range or marking disabled.
  * Strictly < 200 lines.
  */
-
+import { AKAI_Z48_UNIFIED_BINDINGS } from './akaiZ48UnifiedBindings.js';
 export const UNIFIED_COMMON_SPECS = Object.freeze([
   { id: 'coarse', section: 'osc', semanticRole: 'OscCoarseTune', label: 'Coarse', labelEs: 'Semitonos', min: -48, max: 48, defaultValue: 0, bipolar: true, intStep: true },
   { id: 'fine', section: 'osc', semanticRole: 'OscFineTune', label: 'Fine', labelEs: 'Centésimas', min: -100, max: 100, defaultValue: 0, bipolar: true },
@@ -142,6 +142,7 @@ const ENGINE_BINDINGS = {
     chorusSend: { key: 'fx2Send', min: 0, max: 100, defaultValue: 0 },
     level: { key: 'masterLevel', label: 'Level', labelEs: 'Nivel', min: 0, max: 127, defaultValue: 100 }, pan: { key: 'masterPan', label: 'Pan', labelEs: 'Panorama', min: 0, max: 127, defaultValue: 64, bipolar: false },
   },
+  akai_z48_synth: AKAI_Z48_UNIFIED_BINDINGS,
   external_midi: {
     cutoffHz: {}, resonance: {}, attack: {}, decay: {}, release: {}, lfoDepth: {}, chorusSend: {}, level: {}, pan: {},
   },

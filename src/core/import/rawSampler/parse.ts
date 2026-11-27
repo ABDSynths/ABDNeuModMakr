@@ -3,6 +3,7 @@ import {
   type ParsedSamplerPreset,
 } from '@abdsynths/shared/formats/sampler/rawSamplerParsers.ts';
 import { parseAbdbankPreset } from '../../abdbank/reader.ts';
+import { unwrapAkaiBinBufferWithCue } from './akaiCue.ts';
 
 import {
   ALWAYS_TEXT_EXTENSIONS,
@@ -18,6 +19,20 @@ import { isGzipMagicBytes, isNestedContainer } from './nested.ts';
 import { assertZipContentsSafe } from './sweep.ts';
 
 type VendorPreset = { regions?: unknown[] };
+
+/**
+ * `.bin` + `.cue`: el vendor recibe la imagen ya aplanada por la hoja. Sin
+ * pareja, o si el .bin no es Akai, se entrega el buffer original intacto.
+ */
+function withCueSheet(
+  filename: string,
+  data: ArrayBuffer | string,
+  siblings: unknown
+): ArrayBuffer | string {
+  if (typeof data === 'string' || !(siblings instanceof Map)) return data;
+  const flat = unwrapAkaiBinBufferWithCue(filename, data, siblings as ReadonlyMap<string, Uint8Array>);
+  return flat ?? data;
+}
 
 /** Llamada al vendor con su firma real; el resto de argumentos pasa intacto. */
 function callVendor(filename: string, payload: unknown, rest: unknown[]): Promise<VendorPreset> {
@@ -123,5 +138,5 @@ export async function parseUniversalSamplerCapped(
   if (textForTagCount !== undefined) {
     assertRegionTagCountSafe(filename, textForTagCount);
   }
-  return finish(filename, await callVendor(filename, data, rest));
+  return finish(filename, await callVendor(filename, withCueSheet(filename, data, rest[0]), rest));
 }

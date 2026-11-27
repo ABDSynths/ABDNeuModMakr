@@ -159,7 +159,7 @@ export async function loadExpandedFiles(modal: BatchModalCore, inputFiles: Triag
                 let parsedAsContainer = false;
                 if (!['wav', 'aif', 'aiff', 'aifc', 'flac', 'mp3', 'ogg', 'oga', 'm4a', 'aac', 'opus', 'webm', 'caf'].includes(ext)) {
                   try {
-                    const diskProgs = await modal.context.importers.listZipSamplerProgramsCapped(baseName, ef.buffer);
+                    const diskProgs = await modal.context.importers.listZipSamplerProgramsCapped(baseName, ef.buffer, siblings);
                     const progIdsToExtract = diskProgs.length > 0 ? diskProgs.map((p) => p.id) : [undefined];
                     for (let idx = 0; idx < progIdsToExtract.length; idx++) {
                       const progId = progIdsToExtract[idx];

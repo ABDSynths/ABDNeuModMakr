@@ -177,6 +177,24 @@ export {
   akaiNormToPhysicalDomain,
 } from './AkaiS56/akaiS56ParamSpecs.js';
 
+export {
+  AkaiZ48EnginePanel,
+  createAkaiZ48EnginePanel,
+} from './AkaiZ48/AkaiZ48EnginePanel.js';
+
+export {
+  AKAI_Z48_PARAM_SPECS,
+  AKAI_Z48_PARAM_LOOKUP,
+  AKAI_Z48_PAGES,
+  AKAI_Z48_SECTION_TAB,
+  AKAI_Z48_TOP_TABS,
+  akaiZ48EngineKey,
+  akaiZ48WireToNorm,
+  akaiZ48NormToWire,
+  akaiZ48WireToEngine,
+  akaiZ48EngineToWire,
+} from './AkaiZ48/akaiZ48ParamSpecs.js';
+
 export * from './AkaiS950/index.js';
 export * from './AkaiS3000/index.js';
 

@@ -4,6 +4,7 @@ import {
 } from '@abdsynths/shared/formats/sampler/rawSamplerParsers.ts';
 import { inspectAbdbankBytes } from '../../abdbank/reader.ts';
 
+import { unwrapAkaiBinBufferWithCue } from './akaiCue.ts';
 import { isNestedContainer } from './nested.ts';
 import { assertZipContentsSafe } from './sweep.ts';
 
@@ -19,6 +20,7 @@ import { assertZipContentsSafe } from './sweep.ts';
 export async function listZipSamplerProgramsCapped(
   filename: string,
   data: ArrayBuffer,
+  siblings?: ReadonlyMap<string, Uint8Array>,
 ): Promise<ArchiveSamplerProgramInfo[]> {
   const bytes = new Uint8Array(data);
   const lowerName = filename.toLowerCase();
@@ -51,5 +53,6 @@ export async function listZipSamplerProgramsCapped(
   if (isNestedContainer(lowerName, bytes)) {
     await assertZipContentsSafe(filename, bytes);
   }
-  return listZipSamplerPrograms(filename, data);
+  const payload = unwrapAkaiBinBufferWithCue(filename, data, siblings) ?? data;
+  return listZipSamplerPrograms(filename, payload);
 }
