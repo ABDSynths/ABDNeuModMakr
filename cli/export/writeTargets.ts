@@ -17,6 +17,7 @@ import { assertAkaiSampleRates, buildAkaiS56Block } from '../../src/core/abdbank
 import { buildAkaiS950Block, type AkaiS950ProgramSource } from '../../src/core/abdbank/akaiS950Bank.ts';
 import { buildAkaiS3KBlock, type AkaiS3KProgramSource } from '../../src/core/abdbank/akaiS3KBank.ts';
 import { buildAkaiZ48Block, type AkaiZ48ProgramSource } from '../../src/core/abdbank/akaiZ48Bank.ts';
+import { buildEmuEosBlock } from '../../src/core/abdbank/emuEosBank.ts';
 
 export interface ExportPresetOptions {
   author?: string;
@@ -32,12 +33,22 @@ export interface ExportPresetOptions {
   akaiS3KProgram?: AkaiS3KProgramSource;
   /** Descriptor Z4/Z8 `.z48.json`; habilita el bloque data-only `akaiZ48`. */
   akaiZ48Program?: AkaiZ48ProgramSource;
+  /** Preset E4/E5/EIII ya parseado; habilita el bloque data-only `eos`. */
+  emuEos?: { sourceFormat?: 'e5p1' | 'e4p1' | 'e3b' };
 }
 
 export interface ExportTargetResult {
   filename: string;
   data: Uint8Array;
   format: string;
+}
+
+function detectEmuEos(preset: ParsedSamplerPreset): { sourceFormat: 'e5p1' | 'e4p1' | 'e3b' } | undefined {
+  const label = `${preset.format} ${preset.formatLabel || ''} ${preset.modelName || ''}`;
+  if (!/e-?mu|emulator|\beos\b|e[345]b0/i.test(label)) return undefined;
+  if (/e5p1|emulator x|proteus x/i.test(label)) return { sourceFormat: 'e5p1' };
+  if (/e4p1|eos/i.test(label)) return { sourceFormat: 'e4p1' };
+  return { sourceFormat: 'e3b' };
 }
 
 export async function exportPresetToTarget(
@@ -70,27 +81,33 @@ export async function exportPresetToTarget(
       }
     }
 
-    const hasAkaiExtra = Boolean(options.akaiProgram || options.akaiS950Program
+    const emuEos = options.emuEos ?? detectEmuEos(preset);
+    const hasDataExtra = Boolean(emuEos || options.akaiProgram || options.akaiS950Program
       || options.akaiS3KProgram || options.akaiZ48Program);
     const bankOpts: CanonicalBankBuildOptions = {
       bankName: baseName,
       author: options.author || preset.author || 'ABDSynths',
-      targetHardwareFamily: options.akaiS950Program
-        ? 'Akai S900/S950 Clean-Room Compatible'
-        : options.akaiS3KProgram
-          ? 'Akai S2000/S3000XL Clean-Room Compatible'
-          : options.akaiZ48Program
-            ? 'Akai Z4/Z8/MPC4000 Clean-Room Compatible'
-            : options.akaiProgram
-              ? 'Akai S5000 / S6000 Clean-Room Compatible'
-              : undefined,
+      targetHardwareFamily: emuEos
+        ? 'E-mu EOS / E5B0 Clean-Room Compatible'
+        : options.akaiS950Program
+          ? 'Akai S900/S950 Clean-Room Compatible'
+          : options.akaiS3KProgram
+            ? 'Akai S2000/S3000XL Clean-Room Compatible'
+            : options.akaiZ48Program
+              ? 'Akai Z4/Z8/MPC4000 Clean-Room Compatible'
+              : options.akaiProgram
+                ? 'Akai S5000 / S6000 Clean-Room Compatible'
+                : undefined,
       isDrumKit: options.isDrumKit,
       category: options.category || preset.detectedCategory,
       categoryId: options.categoryId ?? preset.suggestedParameterSet,
-      manifestExtra: hasAkaiExtra
+      manifestExtra: hasDataExtra
         ? ({ sampleNameToWaveId }) => {
-            assertAkaiSampleRates(preset.audioBuffers);
             const extra: Record<string, unknown> = {};
+            if (emuEos)
+              extra.eos = buildEmuEosBlock(preset, sampleNameToWaveId, emuEos.sourceFormat ?? 'e5p1');
+            if (options.akaiProgram || options.akaiS950Program || options.akaiS3KProgram || options.akaiZ48Program)
+              assertAkaiSampleRates(preset.audioBuffers);
             if (options.akaiProgram)
               extra.akaiS56 = buildAkaiS56Block(options.akaiProgram, sampleNameToWaveId);
             if (options.akaiS950Program)
