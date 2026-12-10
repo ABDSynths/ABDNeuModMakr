@@ -67,7 +67,7 @@ function renderFichaActions({
 
 export function renderPresetsPane({
   selectedBank, presets = [], selectedPresetIndex = -1, searchQuery = '', activeCategory = 'all',
-  presetFavorites = new Set(), favPresetsOnly = false, modelCoverUrl = '',
+  presetFavorites = new Set(), favPresetsOnly = false, modelCoverUrl = '', bankSlotLimit = 0,
   hasSendToHardware = false, hasFetchFromHardware = false,
   hasExportBank = false, hasExportPreset = false,
   hasEditPreset = false, hasReorderPreset = false, hasDeleteBank = false,
@@ -132,7 +132,7 @@ export function renderPresetsPane({
     <div class="abd-ubm-ficha">
       <div class="abd-ubm-ficha-cover" data-act="zoom-cover" data-rel="${escAttr(selectedBank.relPath)}" title="${escAttr(selectedBank.name)}">${coverHtml}</div>
       <div class="abd-ubm-ficha-meta">
-        <div><strong class="abd-ubm-pane-title">${escHtml(selectedBank.name)}</strong><span class="abd-ubm-card-sub"> (${presets.length} ${escHtml(L.presetsCount)})</span></div>
+        <div><strong class="abd-ubm-pane-title">${escHtml(selectedBank.name)}</strong><span class="abd-ubm-card-sub"> (${bankSlotLimit > 0 ? `${presets.length}/${bankSlotLimit}` : presets.length} ${escHtml(L.presetsCount)})</span></div>
         ${subParts.length ? `<span class="abd-ubm-card-sub">${escHtml(subParts.join(' · '))}</span>` : ''}
         ${selectedBank.description ? `<p class="abd-ubm-ficha-desc">${escHtml(selectedBank.description)}</p>` : ''}
         ${tagsHtml ? `<div class="abd-ubm-ficha-tags">${tagsHtml}</div>` : ''}

@@ -114,7 +114,7 @@ export function renderUnifiedShellHtml({
   modelId, allBanks = [], filteredBanks = [], selectedBank = null, presets = [], selectedPresetIndex = -1,
   unclassifiedCount = 0, activeOrigin = 'all', activeCategory = 'all', allTags = [], selectedTags = [],
   searchQuery = '', favorites = new Set(), favBanksOnly = false, presetFavorites = new Set(), favPresetsOnly = false,
-  modelCatalog = [], activeBrand = 'all', activeModel = 'all', modelCoverUrl = '', capabilities = [], hasPickFolder = false,
+  modelCatalog = [], activeBrand = 'all', activeModel = 'all', modelCoverUrl = '', bankSlotLimit = 0, capabilities = [], hasPickFolder = false,
   hasSendToHardware = false, hasFetchFromHardware = false, hasExportBank = false, hasExportPreset = false,
   hasEditPreset = false, hasReorderPreset = false, hasNewBank = false, hasDeleteBank = false, confirmDeleteRel = '',
   canUndo = false, canRedo = false,
@@ -164,7 +164,7 @@ export function renderUnifiedShellHtml({
         <aside class="abd-ubm-banks-col">${renderBanksList({ banks: filteredBanks, selectedBankRel: selectedBank?.relPath || '', favorites, modelCatalog, modelCoverUrl, L })}</aside>
         <section class="abd-ubm-presets-col">${renderPresetsPane({
           selectedBank, presets, selectedPresetIndex, searchQuery, activeCategory, presetFavorites, favPresetsOnly,
-          modelCoverUrl: selectedModelCover, hasSendToHardware, hasFetchFromHardware, hasExportBank, hasExportPreset,
+          modelCoverUrl: selectedModelCover, bankSlotLimit, hasSendToHardware, hasFetchFromHardware, hasExportBank, hasExportPreset,
           hasEditPreset, hasReorderPreset, hasDeleteBank, confirmDeleteRel, hwStatus, selectedTarget, L,
         })}</section>
       </div>

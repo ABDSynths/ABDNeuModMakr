@@ -123,8 +123,9 @@ export class UnifiedBankView {
     const allTags = Array.from(new Set(this.state.banks.flatMap((b) => b.tags || []))).sort();
     const filteredBanks = this.getFilteredBanks();
     const selectedBank = this.state.banks.find((b) => b.relPath === this.state.selectedBankRel) || filteredBanks[0] || null;
+    const bankSlotLimit = Number(selectedBank?.slotLimit) || Number(this.options.bankSlotLimit) || Number(this.options.hardwareContracts?.[0]?.programsPerBank) || 0;
     this.el.innerHTML = renderUnifiedShellHtml({
-      modelId: this.options.modelId, allBanks: this.state.banks, filteredBanks, selectedBank,
+      modelId: this.options.modelId, allBanks: this.state.banks, filteredBanks, selectedBank, bankSlotLimit,
       presets: this.state.presets, selectedPresetIndex: this.state.selectedPresetIndex, unclassifiedCount: this.state.unclassified.length,
       activeOrigin: this.state.activeOrigin, activeCategory: this.state.activeCategory, allTags, selectedTags: this.state.selectedTags,
       searchQuery: this.state.searchQuery, favorites: this.state.favorites,
