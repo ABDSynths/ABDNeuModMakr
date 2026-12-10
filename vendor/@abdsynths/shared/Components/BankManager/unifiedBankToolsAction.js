@@ -5,6 +5,8 @@
 
 import { openBankToolsModal } from './bankToolsModal.js';
 import { openPresetHexModal } from './presetHexModal.js';
+import { openPresetParamsModal } from './presetParamsModal.js';
+import { openHardwareMidiModal } from './hardwareMidiModal.js';
 import { findCrossBankDuplicates } from '../../Code/BankManager/Core/deduplication.js';
 import { planBankTransfer } from '../../Code/BankManager/Core/patchBulk.js';
 import { encodeSysexToSmf } from '../../Code/BankManager/Core/midiSmfExport.js';
@@ -138,5 +140,39 @@ export function openHexForPreset(view, bank, preset, slotIdx) {
       await view.loadSelectedBankPresets();
       view.render();
     },
+  });
+}
+
+export function hasPresetParams(view, preset) {
+  return Boolean(view.options.parameterSchema || (preset?.patchData?.params && Object.keys(preset.patchData.params).length > 0));
+}
+
+export function openParamsForPreset(view, bank, preset, slotIdx) {
+  const bytes = resolvePresetBytes(view, preset, slotIdx, bank);
+  const canEdit = Boolean(bank && !bank.isBuiltIn && typeof view.options.onEditPreset === 'function');
+  const prevParams = preset?.patchData?.params ? { ...preset.patchData.params } : {};
+  return openPresetParamsModal({
+    preset, slotIdx, bank, bytes, parameterSchema: view.options.parameterSchema || null, canEdit, L: view.L,
+    onSaveParams: async ({ params }) => {
+      if (!params || !Object.keys(params).length) return;
+      const nextParams = { ...prevParams, ...params };
+      await runRecordedEdit(view, bank, slotIdx, { params: prevParams }, { params: nextParams }, 'Edit Parameters');
+      await view.loadSelectedBankPresets(); view.render();
+    },
+  });
+}
+
+export function openHardwareMidiForView(view) {
+  const dropFn = view.options.onDropFiles;
+  return openHardwareMidiModal({
+    contracts: view.options.hardwareContracts || [],
+    midiServiceFactory: view.options.midiServiceFactory || null,
+    onStatusChange: (status) => view.setHardwareStatus(status),
+    onReceiveSysex: typeof dropFn === 'function' ? async (bytes, header) => {
+      const name = `${(header?.matchedModelId || 'capture').replace(/[^a-z0-9_-]+/gi, '-')}_${Date.now()}.syx`;
+      await dropFn([{ name, arrayBuffer: async () => bytes.slice().buffer }]);
+      view.setStatus(`${view.L.capturedSysex}: ${name}`);
+    } : null,
+    L: view.L,
   });
 }

@@ -8,8 +8,8 @@ import { openBankPropertiesModal } from './bankPropertiesModal.js';
 import { openUnclassifiedTrayModal } from './unclassifiedTrayModal.js';
 import { openPresetMenu } from './presetContextMenu.js';
 import {
-  exportPresetMid, handleUndoRedoAction, openHexForPreset, openToolsForBank,
-  resolvePresetBytes, runRecordedEdit, runRecordedSwap,
+  exportPresetMid, handleUndoRedoAction, hasPresetParams, openHardwareMidiForView, openHexForPreset,
+  openParamsForPreset, openToolsForBank, resolvePresetBytes, runRecordedEdit, runRecordedSwap,
 } from './unifiedBankToolsAction.js';
 
 const PRESET_MIME = 'application/x-abd-preset-slot';
@@ -67,6 +67,7 @@ export async function dispatchUnifiedBankAction(view, act, rel, presetIdx, ancho
       hasProConvert: typeof options.onConvertExportSyx === 'function',
       hasEditPreset: typeof options.onEditPreset === 'function',
       hasClipboard: Boolean(state.copiedSlot), hasInspectHex: true,
+      hasInspectParams: hasPresetParams(view, preset),
       hasExportMid: Boolean(resolvePresetBytes(view, preset, idx, bank)), L,
       onExportPreset: options.onExportPreset,
       onConvertExportSyx: options.onConvertExportSyx,
@@ -75,11 +76,13 @@ export async function dispatchUnifiedBankAction(view, act, rel, presetIdx, ancho
       onToggleFavorite: () => options.onEditPreset?.(bank, idx, { isFavorite: !preset?.isFavorite }),
       onCopy: () => { state.copiedSlot = { preset: preset?.patchData || preset, name: preset?.name }; view.setStatus(`Copied ${preset?.name || idx}`); },
       onPaste: () => state.copiedSlot && options.onEditPreset?.(bank, idx, { pastedPatch: state.copiedSlot.preset, name: state.copiedSlot.name }),
+      onInspectParams: () => openParamsForPreset(view, bank, preset, idx),
       onInspectHex: () => openHexForPreset(view, bank, preset, idx),
       onExportMid: () => exportPresetMid(view, bank, preset, idx),
     });
     return undefined;
   }
+  if (act === 'open-hw-midi') return openHardwareMidiForView(view);
   if (act === 'undo' || act === 'redo') return handleUndoRedoAction(view, act);
   if (act === 'bank-tools') return openToolsForBank(view, findBank());
   if (act === 'send-bank') { const b = findBank(); if (b) return target ? options.onLoadBank?.(b, target) : options.onLoadBank?.(b); return undefined; }

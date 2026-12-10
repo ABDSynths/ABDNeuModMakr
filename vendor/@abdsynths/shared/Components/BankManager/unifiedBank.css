@@ -21,7 +21,7 @@
 .abd-ubm-btn.is-primary { background: var(--color-accent); color: var(--color-bg-base); border-color: var(--color-accent); font-weight: 700; }
 .abd-ubm-btn.is-danger { background: var(--color-danger-dim, var(--color-accent-dim)); color: var(--color-danger, var(--color-accent)); border-color: var(--color-danger, var(--color-accent)); font-weight: 700; }
 .abd-ubm-chip.is-active, .abd-ubm-mini-btn.is-active { background: var(--color-accent-dim); color: var(--color-accent); border-color: var(--color-accent); font-weight: 600; }
-.abd-ubm-hw-pill { font-size: 11px; padding: 4px 8px; border-radius: var(--radius-sm, 4px); border: 1px solid var(--color-panel-border); color: var(--color-text-muted, var(--color-text-main)); opacity: 0.75; }
+.abd-ubm-hw-pill { font-size: 11px; padding: 4px 8px; border-radius: var(--radius-sm, 4px); border: 1px solid var(--color-panel-border); background: var(--color-panel-surface); color: var(--color-text-muted, var(--color-text-main)); opacity: 0.85; cursor: pointer; }
 .abd-ubm-hw-pill.is-online { border-color: var(--color-accent); color: var(--color-accent); background: var(--color-accent-dim); opacity: 1; font-weight: 600; }
 .abd-ubm-root.is-dragover { outline: 2px dashed var(--color-accent); outline-offset: -4px; }
 .abd-ubm-split { display: grid; grid-template-columns: 310px 1fr; gap: 12px; flex: 1; min-height: 0; }

@@ -132,7 +132,7 @@ export function renderUnifiedShellHtml({
     ? `<select class="abd-ubm-input" data-el="hw-target" title="${escAttr(L.hwTargetLabel)}">${hardwareTargets.map((t) => `<option value="${escAttr(t.id)}"${t.id === selectedTargetId ? ' selected' : ''}>${escHtml(t.label)}</option>`).join('')}</select>`
     : '';
   const hwPill = (hasSendToHardware || hasFetchFromHardware)
-    ? `<span class="abd-ubm-hw-pill${hwStatus?.connected ? ' is-online' : ''}" title="${escAttr(hwStatus?.deviceName || (hwStatus?.connected ? L.hwConnected : L.hwDisconnected))}">${escHtml(hwStatus?.connected ? L.hwConnected : L.hwDisconnected)}</span>`
+    ? `<button type="button" class="abd-ubm-hw-pill${hwStatus?.connected ? ' is-online' : ''}" data-act="open-hw-midi" title="${escAttr(hwStatus?.deviceName || (hwStatus?.connected ? L.hwConnected : L.hwDisconnected))}">${escHtml(hwStatus?.connected ? L.hwConnected : L.hwDisconnected)}</button>`
     : '';
   const selectedTarget = Array.isArray(hardwareTargets)
     ? (hardwareTargets.find((t) => t.id === selectedTargetId) || hardwareTargets[0] || null)

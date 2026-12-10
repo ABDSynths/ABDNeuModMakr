@@ -44,8 +44,10 @@ function promptTextDialog({ title, label, initialValue = '', suggestions = [], s
 
 export function openPresetMenu({
   anchorEl, preset, slotIdx, bank, existingCategories = [],
-  hasExportPreset = false, hasProConvert = false, hasEditPreset = false, hasClipboard = false, hasInspectHex = false, hasExportMid = false,
-  L, onExportPreset, onConvertExportSyx, onRename, onSetCategory, onToggleFavorite, onCopy, onPaste, onInspectHex, onExportMid,
+  hasExportPreset = false, hasProConvert = false, hasEditPreset = false, hasClipboard = false,
+  hasInspectHex = false, hasInspectParams = false, hasExportMid = false,
+  L, onExportPreset, onConvertExportSyx, onRename, onSetCategory, onToggleFavorite, onCopy, onPaste,
+  onInspectHex, onInspectParams, onExportMid,
 }) {
   const host = anchorEl?.closest?.('dialog') || document.body;
   host.querySelectorAll('.abd-ubm-menu').forEach((n) => n.remove());
@@ -66,6 +68,7 @@ export function openPresetMenu({
     items.push({ id: 'copy', label: L.copySlot });
     if (hasClipboard) items.push({ id: 'paste', label: L.pasteSlot });
   }
+  if (hasInspectParams) items.push({ id: 'inspect-params', label: L.inspectParams });
   if (hasInspectHex) items.push({ id: 'inspect-hex', label: L.inspectHex });
   if (hasExportMid) items.push({ id: 'export-mid', label: L.exportMid });
   if (!items.length) return;
@@ -93,6 +96,7 @@ export function openPresetMenu({
     else if (act === 'fav') await onToggleFavorite?.();
     else if (act === 'copy') onCopy?.();
     else if (act === 'paste') await onPaste?.();
+    else if (act === 'inspect-params') await onInspectParams?.();
     else if (act === 'inspect-hex') await onInspectHex?.();
     else if (act === 'export-mid') await onExportMid?.();
     else if (act === 'rename') {

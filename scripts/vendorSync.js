@@ -136,6 +136,7 @@ export function syncVendor() {
     'SamplerFormats',
     'visualizers',
     'AiCore',
+    'BankManager',
     path.join('DiagnosticProbe', 'WebUI'),
     path.join('DspCore', 'NeuronAnalysis'),
     path.join('DspCore', 'TakeDsp'),

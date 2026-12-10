@@ -37,6 +37,7 @@ const SHARED_ITEMS = [
   'Code/SamplerFormats',
   'Code/visualizers',
   'Code/AiCore',
+  'Code/BankManager',
   'Code/DiagnosticProbe/WebUI',
   'Code/DspCore/NeuronAnalysis',
   'Code/DspCore/TakeDsp',
