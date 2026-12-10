@@ -26,7 +26,8 @@
     "check:head": "node scripts/check-clean-head.mjs",
     "audit:css": "node scripts/audit-css.mjs",
     "verify": "npm run test:types:all && npm run lint:security && npm run check:assets && npm run check:i18n && tsx tests/run_all.ts && npm run check:head",
-    "vendor:sync": "node scripts/vendorSync.js"
+    "vendor:sync": "node scripts/vendorSync.js",
+    "vendor:sync:keep": "node scripts/vendorSync.js --keep-extras"
   },
   "dependencies": {
     "@abdsynths/midi-keyb": "file:./vendor/@abdsynths/midi-keyb",

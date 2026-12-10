@@ -63,8 +63,11 @@ function copyRecursiveSync(src, dest, ignoreFilter = () => false) {
   }
 }
 
-export function syncVendor() {
-  console.log('[SYNC] Sincronizando módulos de @abdsynths a vendor/ ...');
+export function syncVendor({ prune = true } = {}) {
+  console.log(
+    '[SYNC] Sincronizando módulos de @abdsynths a vendor/ ...' +
+      (prune ? '' : ' (modo conservar: no se borra nada)')
+  );
 
   if (!fs.existsSync(SHARED_SRC)) {
     console.error(`[ERROR] No se encontró la ruta de ABDShared: ${SHARED_SRC}`);
@@ -78,11 +81,16 @@ export function syncVendor() {
   const targetShared = path.join(VENDOR_DIR, 'shared');
   const targetMidiKeyb = path.join(VENDOR_DIR, 'midi-keyb');
 
-  if (fs.existsSync(targetShared)) {
-    fs.rmSync(targetShared, { recursive: true, force: true });
-  }
-  if (fs.existsSync(targetMidiKeyb)) {
-    fs.rmSync(targetMidiKeyb, { recursive: true, force: true });
+  // prune=false copia encima y deja intactos los ficheros que solo existen en
+  // vendor/ (assets locales, fuentes C++ heredadas). La guardia los admite como
+  // vendor-only; borrarlos era el unico motivo para no poder resincronizar.
+  if (prune) {
+    if (fs.existsSync(targetShared)) {
+      fs.rmSync(targetShared, { recursive: true, force: true });
+    }
+    if (fs.existsSync(targetMidiKeyb)) {
+      fs.rmSync(targetMidiKeyb, { recursive: true, force: true });
+    }
   }
   fs.mkdirSync(targetShared, { recursive: true });
   fs.mkdirSync(targetMidiKeyb, { recursive: true });
@@ -192,5 +200,6 @@ export function syncVendor() {
 
 // Run directly if invoked as main
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  syncVendor();
+  const keepExtras = process.argv.includes('--keep-extras');
+  syncVendor({ prune: !keepExtras });
 }
