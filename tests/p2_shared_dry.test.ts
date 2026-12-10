@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FLAG_ICONS } from '@abdsynths/shared/components';
+import { FLAG_ICONS } from '@abdsynths/shared/components/icons.js';
 import { FftEngine } from '../src/core/dsp/FftEngine.ts';
 import { clusterTraces } from '../src/core/dsp/LayerClustering.ts';
 import { evaluateGridIndicator, SpectralModelData } from '../src/core/dsp/GridIndicator.ts';
@@ -74,12 +74,12 @@ for (const file of srcTsFiles) {
 }
 console.log('  [OK] P2.1.2 Zero relative vendor/@abdsynths imports in src/**/*.ts');
 
-// 3. ICONS consumes FLAG_ICONS from @abdsynths/shared/components with no hardcoded dev path
+// 3. ICONS consumes FLAG_ICONS from @abdsynths/shared/components/icons.js with no hardcoded dev path
 const iconsSrc = fs.readFileSync(path.join(ROOT, 'src/ui/icons.ts'), 'utf8');
 assert.ok(!/D:\\desarrollos/i.test(iconsSrc), 'icons.ts must not contain hardcoded dev paths');
 assert.equal(ICONS.flagEs, FLAG_ICONS.es, 'ICONS.flagEs must come from FLAG_ICONS');
 assert.equal(ICONS.flagEn, FLAG_ICONS.en, 'ICONS.flagEn must come from FLAG_ICONS');
-console.log('  [OK] P2.1.3 ICONS.flagEs / flagEn consume FLAG_ICONS from @abdsynths/shared/components');
+console.log('  [OK] P2.1.3 ICONS.flagEs / flagEn consume FLAG_ICONS from @abdsynths/shared/components/icons.js');
 
 // 4. Unified ssrf.ts & escape.ts preserve IPv6 loopback and single-quote escaping
 assert.equal(assertSafeLoopbackHttpUrl('http://[::1]:11434'), 'http://[::1]:11434');

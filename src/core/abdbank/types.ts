@@ -6,6 +6,8 @@
 export type {
   AbdStructuredRomplerBank,
   McxDeBakeProvenance,
+  McxDefaultSequence,
+  McxDefaultSequenceNote,
   McxDrumKeySlot,
   McxDrumKitPatch,
   McxEnv4T4L,
@@ -18,6 +20,12 @@ export type {
   McxWaveDescriptor,
   McxWaveSourceKind,
 } from '@abdsynths/shared/contracts/abdStructuredRompler.ts';
+
+import type { McxDefaultSequence, McxPartialConfig } from '@abdsynths/shared/contracts/abdStructuredRompler.ts';
+
+import type { EngineBankProfile } from '@abdsynths/shared/contracts/engineBrowserTypes.ts';
+
+export type { EngineBankProfile };
 
 export {
   ABD_STRUCTURED_ROMPLER_CONTRACT_VERSION,
@@ -35,12 +43,21 @@ export type AbdbankDrumMapMode =
 export interface CanonicalBankBuildOptions {
   bankName: string;
   bankId?: string;
+  bankProfile?: EngineBankProfile;
+  compatibleEngines?: string[];
   author?: string;
   targetHardwareFamily?: string;
   isDrumKit?: boolean;
   drumMapMode?: AbdbankDrumMapMode;
+  defaultSequence?: McxDefaultSequence;
   categoryId?: number;
   category?: string;
+  /**
+   * Plantilla opcional de parámetros físicos canónicos (Hz, ms, factores normalizados)
+   * extraídos desde el formato origen (Akai, SF2, E-mu, etc.) para que viajen en el
+   * manifest.json universal (partials[] / ampEnv4T4L / cutoffHz).
+   */
+  physicalPatchTemplate?: Partial<McxPartialConfig>;
   /**
    * Extensión data-only del manifiesto (p. ej. el bloque `akaiS56`). La forma
    * de función recibe el mapa sampleName -> waveId calculado por el builder,
@@ -87,6 +104,8 @@ export interface AbdbankValidationResult {
 export interface AbdbankInspectionSummary {
   bankName: string;
   bankId?: string;
+  bankProfile?: EngineBankProfile;
+  compatibleEngines?: string[];
   author?: string;
   schemaVersion: string;
   formatId: string;

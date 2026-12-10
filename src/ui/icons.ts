@@ -4,7 +4,7 @@
 // Conforms to ICONS_GUIDE.md (Method C: inlined for zero runtime disk IO)
 // ─────────────────────────────────────────────────────────
 
-import { FLAG_ICONS } from '@abdsynths/shared/components';
+import { FLAG_ICONS } from '@abdsynths/shared/components/icons.js';
 
 export const ICONS = {
   check: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,

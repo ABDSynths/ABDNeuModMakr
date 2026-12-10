@@ -6,6 +6,8 @@
 // No se copia ninguna curva, tabla ni preset. Las curvas físicas siguen en
 // `ABDShared/AkaiS950Curves` con measured=false y tolerancia declarada.
 
+import type { McxPartialConfig } from './types.ts';
+
 export const AKAI_S950_ENGINE_TYPE = 'akai_s950_synth';
 export const AKAI_S950_SCHEMA_VERSION = 1;
 export const AKAI_S950_TOLERANCE = 0.25;
@@ -273,5 +275,44 @@ export function buildAkaiS950Block(
     schemaVersion: AKAI_S950_SCHEMA_VERSION,
     calibration: { measured: false, tolerance: AKAI_S950_TOLERANCE },
     keygroups: zones,
+  };
+}
+
+/**
+ * Extrae parámetros físicos canónicos desde un AkaiS950ProgramSource para el manifest universal.
+ */
+export function extractAkaiS950PhysicalPatch(program: AkaiS950ProgramSource): Partial<McxPartialConfig> {
+  const kg = program.keygroups[0];
+  const p = kg?.params ?? {};
+  const filterPanel = clamp(kg?.loudFilter ?? kg?.softFilter ?? 99, 0, 99);
+  // Ley S950: 40 * (16000/40)^(panel/99)
+  const cutoffHz = Math.round(40.0 * Math.pow(400.0, filterPanel / 99.0));
+
+  const aPanel = clamp(p.vcaAttack ?? 5, 0, 99);
+  const dPanel = clamp(p.vcaDecay ?? 40, 0, 99);
+  const sPanel = clamp(p.vcaSustain ?? 80, 0, 99);
+  const rPanel = clamp(p.vcaRelease ?? 30, 0, 99);
+
+  // VCA attack: 3.6ms a 2700ms exp
+  const aMs = Math.round(3.6 * Math.pow(750.0, aPanel / 99.0));
+  // Decay/Release: 3.6ms a 11000ms exp
+  const dMs = Math.round(3.6 * Math.pow(3055.0, dPanel / 99.0));
+  const sLev = Number((sPanel / 99.0).toFixed(2));
+  const rMs = Math.round(3.6 * Math.pow(3055.0, rPanel / 99.0));
+
+  return {
+    cutoffHz,
+    resonance: 0.2,
+    filterModel: 'roland_tc6116_tvf',
+    filterType: 'lpf24',
+    ampEnv4T4L: {
+      t1Ms: Math.max(1, aMs),
+      t2Ms: Math.max(1, dMs),
+      t3Ms: Math.max(1, dMs * 2),
+      t4Ms: Math.max(1, rMs),
+      l1: 1.0,
+      l2: sLev,
+      l3: sLev,
+    },
   };
 }

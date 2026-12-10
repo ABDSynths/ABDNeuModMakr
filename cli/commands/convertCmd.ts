@@ -8,6 +8,7 @@ import type { ParsedCliArgs } from '../args.ts';
 import { EXIT_CODES } from '../schema/exitCodes.ts';
 import { reporter } from '../render/reporter.ts';
 import { loadSamplerInput } from '../intake/loadInput.ts';
+import { describeSfPackPasswordError, resolveSfPackPassword } from '../intake/sfpackPassword.ts';
 import { exportPresetToTarget, type ExportPresetOptions } from '../export/writeTargets.ts';
 import { writeOutputFile } from '../intake/fsUtils.ts';
 import { findFormatEntry } from '../schema/formatCatalog.ts';
@@ -53,11 +54,25 @@ export async function handleConvertCommand(args: ParsedCliArgs): Promise<number>
     normalize: Boolean(args.options['normalize']),
   };
 
+  const passwordRes = resolveSfPackPassword(args.options);
+  if (!passwordRes.ok) {
+    reporter.error(passwordRes.message);
+    return passwordRes.exitCode;
+  }
+
   if (!args.options['quiet']) {
     reporter.info(`Loading intake file: ${basename(file)}...`);
   }
 
-  const preset = await loadSamplerInput(file, programIdx, dspOptions);
+  let preset: Awaited<ReturnType<typeof loadSamplerInput>>;
+  try {
+    preset = await loadSamplerInput(file, programIdx, dspOptions, passwordRes.password);
+  } catch (error) {
+    const passwordError = describeSfPackPasswordError(file, error);
+    if (!passwordError) throw error;
+    reporter.error(passwordError.message);
+    return passwordError.exitCode;
+  }
 
   const isAbdbank = toFormat.toLowerCase() === 'abdbank';
   const akaiProgram = isAbdbank ? await loadAkpProgramForConversion(file) : undefined;

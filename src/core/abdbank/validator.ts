@@ -130,6 +130,9 @@ export async function validateAbdbankBytes(bytes: Uint8Array): Promise<AbdbankVa
         errors.push(`DrumKit '${kit.id}' slot ${slot.midiNote} references unknown toneId/waveId '${slot.toneId}'`);
       }
     }
+    if (kit.defaultSequence && !Array.isArray(kit.defaultSequence.notes)) {
+      errors.push(`DrumKit '${kit.id}' defaultSequence.notes must be an array`);
+    }
   }
 
   if (tones.length === 0 && drumKits.length === 0) {

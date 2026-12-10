@@ -28,7 +28,6 @@ const LAST_DATA_FAT_INDEX = 0xfff5;
 const FAT_END_OF_CHAIN = 0xfff8;
 
 const NUM_PATCH_ENTRIES = 1024;
-const NUM_PARTIAL_ENTRIES = 4096;
 const NUM_SAMPLE_ENTRIES = 8192;
 
 const SAMPLING_FREQUENCIES = [48000, 44100, 24000, 22050, 30000, 15000];
@@ -98,6 +97,11 @@ interface RolandDirectoryEntry {
 interface RolandPartial {
   index: number;
   name: string;
+  filterMode: number;
+  cutoff: number;
+  resonance: number;
+  tvaRates: [number, number, number, number];
+  tvaLevels: [number, number, number];
   samples: {
     sampleIndex: number;
     velLow: number;
@@ -105,6 +109,16 @@ interface RolandPartial {
     coarseTune: number;
     fineTune: number;
   }[];
+}
+
+function rolandTvfToHz(cutoff: number): number {
+  const norm = Math.max(0, Math.min(127, cutoff)) / 127.0;
+  return 20.0 * Math.pow(1000.0, norm);
+}
+
+function rolandRateToSec(rate: number): number {
+  const clamped = Math.max(0, Math.min(127, rate));
+  return (4.0 * Math.pow(2.0, (127.0 - clamped) / 12.0)) / 1000.0;
 }
 
 interface RolandSample {
@@ -247,8 +261,8 @@ export function parseRolandDiskProgram(
     throw new Error('No active patches found in Roland S-7xx disk image.');
   }
 
-  // 4. Read Patch parameters
-  const patchParamOffset = 0x10d800 + 128 * 128 + 512 * 128 + selectedIdx * 256;
+  // 4. Read Patch parameters (Base 0x155800, 512 bytes per Patch; verified on S-770 CD-ROMs)
+  const patchParamOffset = 0x155800 + selectedIdx * 512;
   const coarseTune = (bytes[patchParamOffset + 26] << 24) >> 24;
   const fineTune = (bytes[patchParamOffset + 27] << 24) >> 24;
 
@@ -258,11 +272,11 @@ export function parseRolandDiskProgram(
     keysPartial.push(bytes[partialsOffset + k]);
   }
 
-  // 5. Read Partials
-  const partialBaseOffset = 0x10d800 + 128 * 128 + 512 * 128 + 1024 * 256;
+  // 5. Read Partials (Base 0x1D5800, 128 bytes per Partial; offsets verified from SP-700 ROM v1.12)
+  const partialBaseOffset = 0x1d5800;
   const partialsMap = new Map<number, RolandPartial>();
 
-  const neededPartials = new Set<number>(keysPartial.filter((id) => id >= 0 && id < 128));
+  const neededPartials = new Set<number>(keysPartial.filter((id) => id >= 0 && id < 255));
   for (const partId of neededPartials) {
     const off = partialBaseOffset + partId * 128;
     if (off + 128 > bytes.length) continue;
@@ -297,12 +311,26 @@ export function parseRolandDiskProgram(
     partialsMap.set(partId, {
       index: partId,
       name: pName,
+      filterMode: bytes[off + 75] ?? 0,
+      cutoff: bytes[off + 76] ?? 127,
+      resonance: bytes[off + 77] ?? 0,
+      tvaRates: [
+        bytes[off + 103] ?? 127,
+        bytes[off + 104] ?? 80,
+        bytes[off + 105] ?? 80,
+        bytes[off + 106] ?? 70,
+      ],
+      tvaLevels: [
+        bytes[off + 100] ?? 127,
+        bytes[off + 101] ?? 127,
+        bytes[off + 102] ?? 100,
+      ],
       samples,
     });
   }
 
-  // 6. Read Samples parameters
-  const sampleParamBaseOffset = partialBaseOffset + NUM_PARTIAL_ENTRIES * 128;
+  // 6. Read Samples parameters (Base 0x255800, 48 bytes per Sample)
+  const sampleParamBaseOffset = 0x255800;
   const samplesMap = new Map<number, RolandSample>();
   const neededSampleIndices = new Set<number>();
 
@@ -453,6 +481,10 @@ export function parseRolandDiskProgram(
     regions.map((r) => r.sampleName),
   );
 
+  const primaryPartial = partialsMap.values().next().value as RolandPartial | undefined;
+  const filterTypes = ['lpf', 'lpf', 'bpf', 'hpf'] as const;
+  const fMode = primaryPartial ? primaryPartial.filterMode : 0;
+
   return {
     format: 'roland_disk' as any,
     formatLabel: 'Roland S-7xx Disk Image',
@@ -463,5 +495,22 @@ export function parseRolandDiskProgram(
     regions,
     audioBuffers,
     polyphony: 24,
+    ...(primaryPartial
+      ? {
+          envelope: {
+            attack: rolandRateToSec(primaryPartial.tvaRates[0]),
+            decay: rolandRateToSec(primaryPartial.tvaRates[1]),
+            sustain: Math.max(0, Math.min(1, primaryPartial.tvaLevels[2] / 127)),
+            release: rolandRateToSec(primaryPartial.tvaRates[3]),
+          },
+          filter: {
+            enabled: fMode > 0 && fMode <= 3,
+            type: filterTypes[fMode] ?? 'lpf',
+            cutoffHz: Math.round(rolandTvfToHz(primaryPartial.cutoff)),
+            resonanceDb: Math.round((primaryPartial.resonance / 127) * 24 * 10) / 10,
+            poles: 4,
+          },
+        }
+      : {}),
   };
 }

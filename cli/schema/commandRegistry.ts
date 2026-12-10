@@ -29,6 +29,8 @@ export const COMMAND_REGISTRY: readonly CommandSpec[] = [
       { name: 'json', alias: 'j', type: 'boolean', description: 'Emit machine-readable JSON output' },
       { name: 'verbose', alias: 'v', type: 'boolean', description: 'Display extensive region and sample tables' },
       { name: 'program', alias: 'p', type: 'number', description: 'Program index to inspect (multi-program containers)' },
+      { name: 'password', type: 'string', description: 'Password for an encrypted .sfpack archive' },
+      { name: 'password-file', type: 'string', description: 'Read the .sfpack password from a UTF-8 file' },
     ],
     examples: [
       'nmm inspect vintage.iso',
@@ -44,6 +46,8 @@ export const COMMAND_REGISTRY: readonly CommandSpec[] = [
       { name: 'to', alias: 't', type: 'string', required: true, description: 'Target format (e.g. abdbank, sfz, dspreset, sf2, wav-chain)' },
       { name: 'out', alias: 'o', type: 'string', description: 'Output destination file or directory' },
       { name: 'program', alias: 'p', type: 'number', description: 'Program index to extract from multi-program inputs' },
+      { name: 'password', type: 'string', description: 'Password for an encrypted .sfpack archive' },
+      { name: 'password-file', type: 'string', description: 'Read the .sfpack password from a UTF-8 file' },
       { name: 'auto-loop', type: 'boolean', description: 'Perform intelligent zero-crossing forward loop detection' },
       { name: 'auto-slice', type: 'string', description: 'Slice mode: grid (e.g. 16) or transient onset detection' },
       { name: 'detect-pitch', type: 'boolean', description: 'YIN/F0 fundamental frequency detection and root key retuning' },

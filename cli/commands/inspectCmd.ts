@@ -10,6 +10,7 @@ import { reporter } from '../render/reporter.ts';
 import { readFileToExactBuffer } from '../intake/fsUtils.ts';
 import { inspectAbdbankBytes } from '../../src/core/abdbank/reader.ts';
 import { loadSamplerInput } from '../intake/loadInput.ts';
+import { describeSfPackPasswordError, resolveSfPackPassword } from '../intake/sfpackPassword.ts';
 
 export async function handleInspectCommand(args: ParsedCliArgs): Promise<number> {
   const file = args.positionals[1];
@@ -61,7 +62,21 @@ export async function handleInspectCommand(args: ParsedCliArgs): Promise<number>
   }
 
   // Universal sampler / audio format inspection
-  const preset = await loadSamplerInput(file, programIdx);
+  const passwordRes = resolveSfPackPassword(args.options);
+  if (!passwordRes.ok) {
+    reporter.error(passwordRes.message);
+    return passwordRes.exitCode;
+  }
+
+  let preset: Awaited<ReturnType<typeof loadSamplerInput>>;
+  try {
+    preset = await loadSamplerInput(file, programIdx, undefined, passwordRes.password);
+  } catch (error) {
+    const passwordError = describeSfPackPasswordError(file, error);
+    if (!passwordError) throw error;
+    reporter.error(passwordError.message);
+    return passwordError.exitCode;
+  }
 
   if (args.json) {
     reporter.json({

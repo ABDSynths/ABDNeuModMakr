@@ -12,6 +12,7 @@ import {
   type MultiAssetDiscoveryReport,
 } from '../formats/MultiAssetDiscovery.ts';
 import { isSupportedAudioFileName } from '@abdsynths/shared/formats/neuron';
+import { CONTAINER_EXTENSIONS } from '../core/import/importFileTypes.ts';
 import type { FolderFileInput } from '../core/batch/FolderBatchExtractor';
 import { extractFolderFilesToCandidates } from '../core/batch/FolderBatchExtractor';
 import type { BatchModelCandidate } from '../core/batch/types.ts';
@@ -32,80 +33,12 @@ export interface TriageExpandedFile {
 }
 
 /** Preset-container extensions ignored by the single-format folder flows. */
-export const TRIAGE_CONTAINER_EXTENSIONS = [
-  '.sf2',
-  '.sfz',
-  '.sfpack',
-  '.iso',
-  '.img',
-  '.dsk',
-  '.bin',
-  '.hda',
-  '.out',
-  '.efe',
-  '.ede',
-  '.gkh',
-  '.e4b',
-  '.esi',
-  '.exb',
-  '.akp',
-  '.pgm',
-  '.set',
-  '.xpn',
-  '.dspreset',
-  '.nki',
-  '.vstpreset',
-  '.fxp',
-  '.zip',
-  '.multisample',
-  '.rx2',
-  '.rex',
-  '.rcy',
-  '.adv',
-  '.exs',
-  '.xpm',
-  '.xty',
-  '.xtd',
-  '.talsmpl',
-  '.txprog',
-  '.kmp',
-  '.ksf',
-  '.dls',
-  '.akp',
-  '.pgm',
-  '.set',
-  '.krz',
-  '.k25',
-  '.k26',
-  '.x7u',
-  '.x8u',
-  '.x3a',
-  '.fzv',
-  '.fzf',
-  '.s3p',
-  '.sxt',
-  '.dwp',
-  '.sbpack',
-  '.zmap',
-  '.prt_omn',
-  '.mxsnd',
-  '.mxgrp',
-  '.nicnt',
-  '.model',
-  '.nmpack',
-  '.neuronikmodel',
-  '.nmmodel',
-  '.abdsmpl',
-  '.abdsmpl.zip',
-  '.scape',
-  '.sphere',
-  '.script',
-];
+export { CONTAINER_EXTENSIONS as TRIAGE_CONTAINER_EXTENSIONS } from '../core/import/importFileTypes.ts';
 
 export function isTriageContainerFileName(name: string): boolean {
   const lower = triageBasename(name).toLowerCase();
   if (lower === 'mname' || lower === 'map.script') return true;
-  return TRIAGE_CONTAINER_EXTENSIONS.some((ext) => lower.endsWith(ext));
+  return CONTAINER_EXTENSIONS.some((ext) => lower.endsWith(ext));
 }
 
 function normalizeTriagePath(p: string): string {

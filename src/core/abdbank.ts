@@ -15,3 +15,4 @@ export * from './abdbank/patchBuilder.ts';
 export * from './abdbank/builder.ts';
 export * from './abdbank/validator.ts';
 export * from './abdbank/reader.ts';
+export * from './abdbank/sliceSequenceBuilder.ts';

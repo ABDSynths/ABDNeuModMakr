@@ -16,6 +16,8 @@ export interface ImportContext {
   readonly bank: BankDrawer;
   readonly neuronDb: LibraryPickerPort;
   onDropCoverImage?: (file: File) => Promise<void> | void;
+  /** Opens the universal import modal (masked password + preflight gate). */
+  onOpenUniversalImportFiles?: (files: FileList | File[]) => void;
   onOpenBatchProcessorWithSf2?: (buffer: ArrayBuffer, fileName: string) => void;
   onOpenBatchProcessorWithCandidates?: (candidates: BatchModelCandidate[], originTitle?: string) => void;
   onOpenBatchProcessorWithFiles?: (files: Array<{ name: string; buffer: ArrayBuffer }>, originTitle?: string) => void;

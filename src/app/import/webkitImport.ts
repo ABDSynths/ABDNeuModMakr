@@ -12,6 +12,7 @@ import { stickModesToComplexity, type NeuronDbModelEntry } from '../../ui/bank/t
 import { toast } from '../../ui/notify';
 import type { FolderFileInput } from '../../core/batch/FolderBatchExtractor';
 import { importDeducedAudioDirectoryOrPrompt } from './directoryImport.ts';
+import { preflightFailureText, preflightFileBeforeRead } from '../../core/import/preflightGate.ts';
 
 export async function importFromWebkitFileList(
   ui: WebkitImportContext,
@@ -67,8 +68,17 @@ export async function importFromWebkitFileList(
         const loaded: { name: string; buffer: ArrayBuffer }[] = [];
         for (const f of targetFiles) {
           const relPath = (f.webkitRelativePath || f.name).replace(/\\/g, '/');
+          const preflight = await preflightFileBeforeRead(f, { strict: false });
+          if (!preflight.ok) {
+            ui.ctx.log(`Skipped ${relPath}: ${preflightFailureText(preflight)}`);
+            continue;
+          }
           const buffer = await f.arrayBuffer();
           loaded.push({ name: relPath, buffer });
+        }
+        if (loaded.length === 0) {
+          toast('No readable model files after the import preflight.', 'warning');
+          return;
         }
         const model = await ui.ctx.core.importModelFiles(loaded);
         ui.ctx.session = ui.ctx.core.getSession()!;
@@ -208,12 +218,22 @@ export async function importFromWebkitFileList(
 
     const folderInputs: FolderFileInput[] = [];
     let rootFolderName = 'Sample Folder';
+    let rejectedAudio = 0;
     for (const f of audioFileEntries) {
       const relPath = (f.webkitRelativePath || f.name).replace(/\\/g, '/');
+      const preflight = await preflightFileBeforeRead(f, { strict: false });
+      if (!preflight.ok) {
+        rejectedAudio++;
+        ui.ctx.log(`Skipped ${relPath}: ${preflightFailureText(preflight)}`);
+        continue;
+      }
       const firstSeg = relPath.split('/')[0];
       if (firstSeg && relPath.includes('/')) rootFolderName = firstSeg;
       const buffer = await f.arrayBuffer();
       folderInputs.push({ path: relPath, name: f.name, buffer });
+    }
+    if (rejectedAudio > 0) {
+      toast(`Skipped ${rejectedAudio} unreadable audio file(s) before decoding.`, 'warning');
     }
     await importDeducedAudioDirectoryOrPrompt(ui, 
       folderInputs,
@@ -252,6 +272,8 @@ async function readMixedWebkitFilesForTriage(
   const expanded: TriageExpandedFile[] = [];
   for (const k of kept) {
     try {
+      const preflight = await preflightFileBeforeRead(k.file, { strict: false });
+      if (!preflight.ok) continue;
       const buf = await k.file.arrayBuffer();
       const bytes = new Uint8Array(buf);
       const isPkZip =

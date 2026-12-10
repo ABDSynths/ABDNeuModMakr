@@ -26,6 +26,8 @@ import { identifyDiskImageFormat } from '@abdsynths/shared/formats/sampler';
 import type { MixedImportContext } from './types.ts';
 import { importSf2SfzFiles } from './sf2SfzImport.ts';
 import { importUniversalSamplerFiles } from './universalSamplerImport.ts';
+import { preflightFileBeforeRead } from '../../core/import/preflightGate.ts';
+import { UNIVERSAL_SAMPLER_RE } from '../../core/import/importFileTypes.ts';
 
 /**
  * Folder (webkit FileList) variant: preset containers are ignored by the
@@ -41,10 +43,17 @@ export async function importMixedFilesOrZip(
 ): Promise<void> {
   try {
     const expanded: { name: string; buffer: ArrayBuffer }[] = [];
+    const rejected: string[] = [];
     let sessionJsonText: string | null = null;
 
     for (let i = 0; i < fileList.length; i++) {
       const f = fileList[i];
+      // Solo cabecera: un fichero enorme o truncado no llega a reservarse.
+      const preflight = await preflightFileBeforeRead(f, { strict: false });
+      if (!preflight.ok) {
+        rejected.push(`${f.name}: ${preflight.message}`);
+        continue;
+      }
       const lower = f.name.toLowerCase();
       if (lower.endsWith('.nmsession.json') || lower.endsWith('.json')) {
         sessionJsonText = await f.text();
@@ -67,6 +76,13 @@ export async function importMixedFilesOrZip(
       } else {
         expanded.push({ name: f.name, buffer: buf });
       }
+    }
+
+    if (rejected.length > 0) {
+      toast(
+        `Skipped ${rejected.length} unreadable file(s) before decoding — ${rejected[0]}`,
+        'error'
+      );
     }
 
     if (sessionJsonText && expanded.length === 0) {
@@ -95,8 +111,6 @@ export async function importMixedFilesOrZip(
     const sfzFiles: { name: string; buffer: ArrayBuffer }[] = [];
     const universalSamplerFiles: { name: string; path: string; buffer: ArrayBuffer }[] = [];
 
-    const universalSamplerExtRe =
-      /\.(iso|img|dsk|bin|hda|out|efe|ede|gkh|e4b|esi|exb|xpn|xpm|xty|xtd|dspreset|nki|vstpreset|fxp|multisample|adv|exs|talsmpl|txprog|kmp|ksf|dls|qpat|tvpst|dexpreset|grp|kit|s24|korgmultisample|3wv|svz|akp|pgm|set|krz|k25|k26|x7u|x8u|x3a|fzv|fzf|synx|cmi|cmi3|vc|s3p|sxt|dwp|sbpack|sbx|zmap|prt_omn|mxsnd|mxgrp|nicnt|rx2|rex|rcy|sfpack|abdsmpl|abdsmpl\.zip)$/i;
 
     for (const item of expanded) {
       const normPath = item.name.replace(/\\/g, '/');
@@ -113,7 +127,7 @@ export async function importMixedFilesOrZip(
         sfzFiles.push({ name: base, buffer: item.buffer });
         continue;
       }
-      if (universalSamplerExtRe.test(lower) || identifyDiskImageFormat(item.buffer) !== 'unknown') {
+      if (UNIVERSAL_SAMPLER_RE.test(lower) || identifyDiskImageFormat(item.buffer) !== 'unknown') {
         universalSamplerFiles.push({ name: base, path: normPath, buffer: item.buffer });
         continue;
       }

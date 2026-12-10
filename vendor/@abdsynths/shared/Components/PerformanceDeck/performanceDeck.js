@@ -4,14 +4,9 @@
  * Strict line limit: < 195 lines. 0 #hex colors.
  */
 
-import { attachDialogDrag, bringToFront } from '../../Code/DiagnosticProbe/WebUI/DiagnosticProbeI18n.js';
-import {
-  applyTargetCurve, assignMacroSlot, assignXyAxis, buildDefaultPerformanceMap,
-} from './performanceMapStore.js';
-import {
-  bindDeckInlineEdit, buildDeckSlots, buildDeckXyState,
-  formatSlotValue, mountDeckKnobs, mountDeckStick, openDeckSlotPicker, openDeckXyPicker,
-} from './performanceDeckControls.js';
+import { attachDialogDrag, bringToFront, registerFloatingDialog } from '../WebFrame/dialogDragCore.js';
+import { applyTargetCurve, assignMacroSlot, assignXyAxis, buildDefaultPerformanceMap } from './performanceMapStore.js';
+import { bindDeckInlineEdit, buildDeckSlots, buildDeckXyState, formatSlotValue, mountDeckKnobs, mountDeckStick, openDeckSlotPicker, openDeckXyPicker } from './performanceDeckControls.js';
 import { buildDeckShellHtml } from './performanceDeckViews.js';
 import { PerformanceParamPicker } from './performanceParamPicker.js';
 
@@ -27,6 +22,7 @@ export class PerformanceDeck {
     this.pinLabel = options.pinLabel || '';
     this.hasAutomationOverride = Boolean(options.hasAutomationOverride);
     this.learnTarget = null;
+    this.extraRows = Number.isInteger(options.extraRows) ? Math.max(0, options.extraRows) : 0;
     this.spec = options.spec || null;
     this.map = options.map || (this.spec ? buildDefaultPerformanceMap(this.spec) : null);
     this.values = { ...(options.values || {}) };
@@ -36,6 +32,7 @@ export class PerformanceDeck {
     this.picker = new PerformanceParamPicker();
     this.stickToolbarSlot = Object.assign(document.createElement('div'), { className: 'abd-perf-stick-toolbar-inner' });
     this.footerSlot = Object.assign(document.createElement('div'), { className: 'abd-perf-footer-inner' });
+    this._unregEsc = null;
     this._onKeyDown = (ev) => {
       if (ev.key !== 'Escape' || !this.isOpen) return;
       if (this.picker.isOpen) { this.picker.close(); return; }
@@ -49,7 +46,7 @@ export class PerformanceDeck {
       this.el.addEventListener('close', () => {
         const wasOpen = this.isOpen; this.isOpen = false;
         this.picker.close();
-        window.removeEventListener('keydown', this._onKeyDown);
+        this._unregEsc?.(); this._unregEsc = null;
         if (wasOpen) this.options.onClose?.();
       });
     }
@@ -80,9 +77,9 @@ export class PerformanceDeck {
     else this.el.style.removeProperty('--perf-accent');
     this.el.classList.toggle('is-editing', this.editMode);
 
-    const slots = buildDeckSlots(this.map, this.spec, this.values, this.options);
+    const slots = buildDeckSlots(this.map, this.spec, this.values, { ...this.options, extraRows: this.extraRows });
     const xyState = buildDeckXyState(this.map, this.values, this.options, this.spec);
-    const uiState = { domPrefix: this.options.domPrefix || '', editMode: this.editMode, pinned: this.pinned, pinLabel: this.pinLabel, hasAutomationOverride: this.hasAutomationOverride, learnTarget: this.learnTarget };
+    const uiState = { domPrefix: this.options.domPrefix || '', editMode: this.editMode, pinned: this.pinned, pinLabel: this.pinLabel, hasAutomationOverride: this.hasAutomationOverride, learnTarget: this.learnTarget, extraRows: this.extraRows };
     this.el.innerHTML = buildDeckShellHtml(this.options, uiState, slots, xyState);
 
     const tbMount = this.el.querySelector('[data-slot="stick-toolbar"]');
@@ -95,8 +92,14 @@ export class PerformanceDeck {
       onSlotDragStart: (idx, slot) => this.options.onSlotDragStart?.(idx, slot.target?.paramId),
       onSlotDragEnd: (idx, slot) => this.options.onSlotDragEnd?.(idx, slot.target?.paramId),
       onSlotChange: (idx, norm, raw, txt, slot) => {
-        if (this.map && slot.target) { this.values[slot.target.paramId] = norm; this.options.onParamChange?.(slot.target.paramId, applyTargetCurve(norm, slot.target), idx, txt); }
-        else if (idx < 4) this.options.onMacroChange?.(slot.id, raw, txt);
+        const tgts = slot.targets?.length ? slot.targets : (slot.target ? [slot.target] : []);
+        if (this.map && tgts.length) {
+          this.values[`slot:${idx}`] = norm;
+          for (const tgt of tgts) {
+            this.values[tgt.paramId] = norm;
+            this.options.onParamChange?.(tgt.paramId, applyTargetCurve(norm, tgt), idx, txt);
+          }
+        } else if (idx < 4) this.options.onMacroChange?.(slot.id, raw, txt);
         else this.options.onControllerDepthChange?.(slot.id, raw);
       },
     });
@@ -122,6 +125,8 @@ export class PerformanceDeck {
         else if (act === 'edit') (this.options.inlineEdit ? this.setEditMode(!this.editMode) : this.options.onEdit?.());
         else if (act === 'toggle-pin') { this.setPinned(!this.pinned); this.options.onPinChange?.(this.pinned); }
         else if (act === 're-enable-auto') { this.setAutomationOverride(false); this.options.onReEnableAuto?.(); }
+        else if (act === 'add-row') { this.extraRows = Math.min(2, this.extraRows + 1); this.render(); }
+        else if (act === 'rem-row') { this.extraRows = Math.max(0, this.extraRows - 1); this.render(); }
         else if (act === 'v-dec' || act === 'v-inc') this.setVoiceLimit(Math.max(1, Math.min(this.options.maxVoices ?? 64, (this.options.voiceLimit ?? 16) + (act === 'v-inc' ? 1 : -1))));
         return;
       }
@@ -161,9 +166,27 @@ export class PerformanceDeck {
   setVoiceLimit(voices) { this.options.voiceLimit = voices; const v = this.el.querySelector('[data-el="v-val"]'); if (v) v.textContent = String(voices).padStart(2, '0'); this.options.onVoiceLimitChange?.(voices); }
   setPinned(pinned, label = null) { this.pinned = Boolean(pinned); if (label !== null) this.pinLabel = label; const b = this.el.querySelector('[data-act="toggle-pin"]'); if (b) { b.classList.toggle('is-active', this.pinned); b.textContent = this.pinLabel || (this.pinned ? 'PIN' : 'FOLLOW'); } }
   setAutomationOverride(hasOverride) { this.hasAutomationOverride = Boolean(hasOverride); const b = this.el.querySelector('[data-act="re-enable-auto"]'); if (b) b.hidden = !this.hasAutomationOverride; }
-  syncTheme() { const theme = document.documentElement.getAttribute('data-theme'); if (theme) { this.el.setAttribute('data-theme', theme); this.picker.dialog.setAttribute('data-theme', theme); } }
-  open() { this.isOpen = true; this.syncTheme(); if (this.options.layout === 'modeless') { if (!this.el.open) (typeof this.el.show === 'function' ? this.el.show() : this.el.setAttribute('open', '')); bringToFront(this.el); window.addEventListener('keydown', this._onKeyDown); } else this.el.classList.add('is-open'); }
-  close() { if (!this.isOpen) return; this.isOpen = false; this.picker.close(); window.removeEventListener('keydown', this._onKeyDown); if (this.options.layout === 'modeless') { if (this.el.open) (typeof this.el.close === 'function' ? this.el.close() : this.el.removeAttribute('open')); } else this.el.classList.remove('is-open'); this.options.onClose?.(); }
+  syncTheme() { this.el.removeAttribute('data-theme'); this.picker.dialog.removeAttribute('data-theme'); }
+  open() {
+    this.isOpen = true; this.syncTheme();
+    if (this.options.layout === 'modeless') {
+      if (!this.el.open) (typeof this.el.show === 'function' ? this.el.show() : this.el.setAttribute('open', ''));
+      bringToFront(this.el); this._unregEsc?.();
+      this._unregEsc = registerFloatingDialog(this.el, () => (this.picker.isOpen ? this.picker.close() : this.close()));
+    } else { this.el.classList.add('is-open'); window.addEventListener('keydown', this._onKeyDown); }
+  }
+  close() {
+    if (!this.isOpen) return;
+    this.isOpen = false; this.picker.close(); this._unregEsc?.(); this._unregEsc = null;
+    window.removeEventListener('keydown', this._onKeyDown);
+    if (this.options.layout === 'modeless') { if (this.el.open) (typeof this.el.close === 'function' ? this.el.close() : this.el.removeAttribute('open')); }
+    else this.el.classList.remove('is-open');
+    this.options.onClose?.();
+  }
   toggle() { this.isOpen ? this.close() : this.open(); }
-  destroy() { window.removeEventListener('keydown', this._onKeyDown); this.picker.destroy(); for (const it of this.macroKnobs.values()) it.knob.destroy(); this.macroKnobs.clear(); this.centralStick?.destroy(); this.el.remove(); }
+  destroy() {
+    this._unregEsc?.(); this._unregEsc = null; window.removeEventListener('keydown', this._onKeyDown);
+    this.picker.destroy(); for (const it of this.macroKnobs.values()) it.knob.destroy();
+    this.macroKnobs.clear(); this.centralStick?.destroy(); this.el.remove();
+  }
 }

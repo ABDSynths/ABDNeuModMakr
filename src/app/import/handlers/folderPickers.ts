@@ -130,6 +130,12 @@ export async function handleDroppedFiles(
     await ctx.onDropCoverImage(imgFile);
     if (files.length === 1) return;
   }
+  // Encrypted .sfpack drops use the universal modal so the masked password
+  // prompt and the preflight gate run before anything is injected.
+  if (files.length === 1 && /\.sfpack$/i.test(files[0].name) && ctx.onOpenUniversalImportFiles) {
+    ctx.onOpenUniversalImportFiles(fileList);
+    return;
+  }
   await importMixed(fileList, 'model', 'samples', 'Drag & Drop');
 }
 

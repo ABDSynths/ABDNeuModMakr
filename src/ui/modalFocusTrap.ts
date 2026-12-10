@@ -1,11 +1,16 @@
 // ─────────────────────────────────────────────────────────
 // ABDNeuModMakr — Accessible Modal Keyboard Focus Trap
 // Thin wrapper around the shared overlay focus contract
-// (@abdsynths/shared/components / createOverlayFocus) paired
-// with the LIFO Escape overlay stack (overlayStack.ts).
+// (@abdsynths/shared/components/overlayFocus.js / createOverlayFocus)
+// paired with the LIFO Escape overlay stack (overlayStack.ts).
+// Se importa el módulo concreto, no el barril: el barril arrastra el CSS de
+// Mcs48 y rompe cualquier test de Node que importe `notify`.
 // ─────────────────────────────────────────────────────────
 
-import { createOverlayFocus, focusableWithin } from '@abdsynths/shared/components';
+import {
+  createOverlayFocus,
+  focusableWithin,
+} from '@abdsynths/shared/components/overlayFocus.js';
 import {
   pushOverlayEscape,
   removeOverlayEscape,

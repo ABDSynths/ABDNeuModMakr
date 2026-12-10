@@ -23,7 +23,7 @@ function renderOledDom(targetEl, lines) {
   targetEl.appendChild(mid);
   if (lines.bot) {
     const bot = document.createElement('span');
-    bot.className = 'lcd-val';
+    bot.className = 'lcd-val lcd-value';
     bot.textContent = lines.bot;
     targetEl.append(document.createElement('br'), bot);
   }

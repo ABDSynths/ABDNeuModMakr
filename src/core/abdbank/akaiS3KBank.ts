@@ -10,6 +10,8 @@
 // CONVERTIDOR para el bloque nuestro, no una transcripción del formato Akai.
 // Lo que no se sabe se declara: `measuredHardware: false`, `sin medir`.
 
+import type { McxPartialConfig } from './types.ts';
+
 export const AKAI_S3K_ENGINE_TYPE = 'akai_s3k_synth';
 export const AKAI_S3K_SCHEMA_VERSION = 1;
 export const AKAI_S3K_TOLERANCE = 'sin medir';
@@ -298,5 +300,46 @@ export function buildAkaiS3KBlock(
     zones,
     missingSamples,
     provenance: { sourceFormat, measuredHardware: false, tolerance: AKAI_S3K_TOLERANCE, copiedCoefficients: false },
+  };
+}
+
+/**
+ * Extrae parámetros físicos canónicos desde un AkaiS3KProgramSource para el manifest universal.
+ */
+export function extractAkaiS3KPhysicalPatch(program: AkaiS3KProgramSource): Partial<McxPartialConfig> {
+  const p = program.params;
+  const cutoffWire = clamp(p.filter1Cutoff ?? 70, 0, 99);
+  // Ley S3K: 8 * 2^(cutoff / 9.5) Hz
+  const cutoffHz = Math.round(Math.min(20000, Math.max(20, 8.0 * Math.pow(2.0, cutoffWire / 9.5))));
+  const resoWire = clamp(p.filter1Resonance ?? 0, 0, 99);
+  const resonance = Number((0.7 + (resoWire / 99.0) * 19.3).toFixed(2));
+
+  // Tiempos de envolvente de Akai S3K:
+  // attack: 2ms * 2^(wire / 12)
+  // decay/release: 10ms * 2^(wire / 14)
+  const aWire = clamp(p.env1Attack ?? 5, 0, 99);
+  const dWire = clamp(p.env1Decay ?? 35, 0, 99);
+  const sWire = clamp(p.env1Sustain ?? 80, 0, 99);
+  const rWire = clamp(p.env1Release ?? 30, 0, 99);
+
+  const aMs = Math.round(2.0 * Math.pow(2.0, aWire / 12.0));
+  const dMs = Math.round(10.0 * Math.pow(2.0, dWire / 14.0));
+  const sLev = Number((sWire / 99.0).toFixed(2));
+  const rMs = Math.round(10.0 * Math.pow(2.0, rWire / 14.0));
+
+  return {
+    cutoffHz,
+    resonance,
+    filterModel: 'roland_tc6116_tvf',
+    filterType: 'lpf24',
+    ampEnv4T4L: {
+      t1Ms: Math.max(1, aMs),
+      t2Ms: Math.max(1, dMs),
+      t3Ms: Math.max(1, dMs * 2),
+      t4Ms: Math.max(1, rMs),
+      l1: 1.0,
+      l2: sLev,
+      l3: sLev,
+    },
   };
 }

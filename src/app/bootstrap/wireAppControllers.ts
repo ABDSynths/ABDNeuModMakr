@@ -83,6 +83,7 @@ export function createImportHandlers(ctx: AppContext): ImportHandlers {
       return createLibraryPickerAdapter(ctx.bankDrawer);
     },
     onDropCoverImage: (file: File) => ctx.handleCoverImageUpload(file),
+    onOpenUniversalImportFiles: (files) => ctx.universalImportModal.openWithFiles(files),
     onOpenBatchProcessorWithSf2: (buffer: ArrayBuffer, fileName: string) => {
       ctx.batchModal.loadSf2Buffer(buffer, fileName);
     },

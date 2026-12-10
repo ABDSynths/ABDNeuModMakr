@@ -75,11 +75,28 @@ console.log('  [OK] 4. Nested ZIP expansion keeps honest files and rejects an ex
 
 // 5. DirectoryHandle: sin contenedor no hay triage; con un .zip se expande.
 {
-  type FakeEntry = { name: string; kind: 'file'; getFile: () => Promise<{ arrayBuffer: () => Promise<ArrayBuffer> }> };
+  // Doble de File con los metadatos que el preflight consulta antes de leer el
+  // resto: `size` y `slice(0, 64).arrayBuffer()`. Sin ellos la compuerta cae en
+  // su rama `too-small`, descarta el fichero y la función devuelve `undefined`.
+  // Se construye a mano (no `new File`) porque `File` global llega en Node 20 y
+  // el paquete declara `node >= 18`.
+  const fakeFile = (name: string, bytes: Uint8Array): File => {
+    const copy = Uint8Array.from(bytes);
+    const buffer = copy.buffer as ArrayBuffer;
+    return {
+      name,
+      size: copy.byteLength,
+      slice: (start: number, end: number) => ({
+        arrayBuffer: async () => buffer.slice(start, end),
+      }),
+      arrayBuffer: async () => buffer.slice(0),
+    } as unknown as File;
+  };
+  type FakeEntry = { name: string; kind: 'file'; getFile: () => Promise<File> };
   const file = (name: string, bytes: Uint8Array): FakeEntry => ({
     name,
     kind: 'file',
-    getFile: async () => ({ arrayBuffer: async () => bytes.buffer as ArrayBuffer }),
+    getFile: async () => fakeFile(name, bytes),
   });
   const dir = (entries: FakeEntry[]): FileSystemDirectoryHandle =>
     ({

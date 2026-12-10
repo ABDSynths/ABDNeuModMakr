@@ -14,6 +14,7 @@ import { toast } from '../../ui/notify';
 import { loadingModal, withLoading } from '../../ui/LoadingModal';
 import { yieldToUI } from '../../core/asyncUtils.ts';
 import { MultiInstrumentModal, type MultiInstrumentItem } from '../../ui/MultiInstrumentModal';
+import { preflightFailureText, preflightFileBeforeRead } from '../../core/import/preflightGate.ts';
 import {
   extractFolderFilesToCandidates,
   extractFolderFilesToCandidatesWithAi,
@@ -278,6 +279,11 @@ export async function importFromDirectoryHandle(
       if (entry.kind === 'file') {
         if (isSupportedAudioFileName(entry.name)) {
           const file = await (entry as FileSystemFileHandle).getFile();
+          const preflight = await preflightFileBeforeRead(file, { strict: false });
+          if (!preflight.ok) {
+            ui.ctx.log(`Skipped ${relPath}: ${preflightFailureText(preflight)}`);
+            continue;
+          }
           const buffer = await file.arrayBuffer();
           folderInputs.push({ path: relPath, name: entry.name, buffer });
         }

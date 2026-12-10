@@ -22,6 +22,7 @@ import type { AbdbankSampleEntry } from '../../../src/core/abdbank/types.ts';
 import {
   assertAkaiSampleRates,
   buildAkaiS56Block,
+  extractAkaiS56PhysicalPatch,
   mapAkpZones,
   mapPlaybackMode,
   AKAI_S56_LOOP_GUARD_FRAMES,
@@ -179,6 +180,7 @@ test('Fase 4.5: round-trip .abdbank con bloque akaiS56 y manifest compacto prime
     bankName: 'Synthetic Akai',
     bankId: 'synthetic_akai',
     targetHardwareFamily: 'Akai S5000 / S6000 Clean-Room Compatible',
+    physicalPatchTemplate: extractAkaiS56PhysicalPatch(program),
     manifestExtra: ({ sampleNameToWaveId }) => ({
       akaiS56: buildAkaiS56Block(program, sampleNameToWaveId),
     }),
@@ -192,6 +194,11 @@ test('Fase 4.5: round-trip .abdbank con bloque akaiS56 y manifest compacto prime
   const manifest = JSON.parse(manifestText) as Record<string, unknown>;
   assert.equal(manifest.schemaVersion, '1.0.0');
   assert.equal(manifest.formatId, 'abd_structured_rompler');
+
+  const tones = manifest.tones as Array<{ partials: Array<{ cutoffHz: number; ampEnv4T4L: { t1Ms: number } }> }>;
+  assert.ok(tones && tones.length > 0);
+  assert.ok(tones[0].partials[0].cutoffHz > 500, 'cutoffHz canónico presente');
+  assert.ok(tones[0].partials[0].ampEnv4T4L.t1Ms > 0, 'ampEnv4T4L presente');
 
   const block = manifest.akaiS56 as ReturnType<typeof buildAkaiS56Block>;
   assert.equal(block.engineTypeId, 'akai_s56_synth');

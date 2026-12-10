@@ -23,8 +23,9 @@
     "lint:security": "node scripts/security-grep.mjs",
     "check:assets": "node scripts/check-dist-assets.mjs",
     "check:i18n": "node scripts/i18n-inventory.mjs --check",
+    "check:head": "node scripts/check-clean-head.mjs",
     "audit:css": "node scripts/audit-css.mjs",
-    "verify": "npm run test:types:all && npm run lint:security && npm run check:assets && npm run check:i18n && tsx tests/run_all.ts",
+    "verify": "npm run test:types:all && npm run lint:security && npm run check:assets && npm run check:i18n && tsx tests/run_all.ts && npm run check:head",
     "vendor:sync": "node scripts/vendorSync.js"
   },
   "dependencies": {

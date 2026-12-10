@@ -11,34 +11,10 @@ import {
   listZipSamplerPrograms,
   parseUniversalSampler,
 } from '../vendor/@abdsynths/shared/Code/SamplerFormats/index.ts';
-import {
-  writeAscii,
-  writeU16LE,
-  writeU32LE,
-  writeU16BE,
-  writeU32BE,
-} from './support/samplerBytes.ts';
+import { writeAscii, writeU16LE, writeU16BE, writeU32BE } from './support/samplerBytes.ts';
+import { makeEbl, makeExbWithPreset } from './suites/emuExbSamplePool/fixtures.ts';
 
 describe('Fase 32.5 - Vintage Sampler Disk & ISO Importers (Ensoniq, Yamaha, Emulator X)', () => {
-  // .ebl layout the reader expects: FORM/E5B0, a TOC2 chunk, then an E5S1 chunk
-  // whose 190-byte header carries the name (+6) and rate (+106) and whose tail
-  // is mono PCM16. Stereo would need a channel field the reader does not read.
-  function makeEbl(index: number, name: string, sampleRate: number, pcm: number[]): Uint8Array {
-    const pcmBytes = pcm.length * 2;
-    const buf = new Uint8Array(32 + 190 + pcmBytes);
-    writeAscii(buf, 0, 'FORM');
-    writeU32BE(buf, 4, buf.length - 8);
-    writeAscii(buf, 8, 'E5B0');
-    writeAscii(buf, 12, 'TOC2');
-    writeU32BE(buf, 16, 4);
-    writeAscii(buf, 24, 'E5S1');
-    writeU32BE(buf, 28, 190 + pcmBytes);
-    writeU16BE(buf, 32, index);
-    for (let i = 0; i < name.length; i++) buf[38 + i * 2] = name.charCodeAt(i);
-    writeU32LE(buf, 138, sampleRate);
-    for (let i = 0; i < pcm.length; i++) writeU16LE(buf, 222 + i * 2, pcm[i] & 0xffff);
-    return buf;
-  }
   it('4. Ensoniq EPS/ASR and Yamaha A-Series detection and parsing', () => {
     // 4a. Ensoniq Standalone EFE Instrument
     const efeBuf = new Uint8Array(2048);
@@ -98,11 +74,12 @@ describe('Fase 32.5 - Vintage Sampler Disk & ISO Importers (Ensoniq, Yamaha, Emu
     const kick = makeEbl(1, 'Kick_C1', 18000, [100, -200, 300, -400]);
     const snare = makeEbl(2, 'Snare_D2', 24000, [1000, 2000, -1000, -2000]);
 
-    // .exb without an E5P1 preset: the reader falls back to one region per sample.
-    const exb = new Uint8Array(12);
-    writeAscii(exb, 0, 'FORM');
-    writeU32BE(exb, 4, 4);
-    writeAscii(exb, 8, 'E5B0');
+    // .exb with an E5P1 preset: one voice with one zone per SamplePool sample,
+    // so the regions come from the preset and not from the per-sample fallback.
+    const exb = makeExbWithPreset([
+      { sampleIdx: 1, rootKey: 36, lowKey: 24, highKey: 47 },
+      { sampleIdx: 2, rootKey: 50, lowKey: 48, highKey: 71 },
+    ]);
 
     const parsed = await parseUniversalSampler(
       'Bank.exb',
@@ -115,8 +92,16 @@ describe('Fase 32.5 - Vintage Sampler Disk & ISO Importers (Ensoniq, Yamaha, Emu
     );
 
     assert.equal(parsed.format, 'emu_disk');
+    assert.equal(parsed.presetName, 'Kit 1');
     assert.equal(parsed.regions.length, 2);
-    assert.deepEqual(parsed.regions.map((r) => r.rootKey), [36, 50]);
+    assert.deepEqual(parsed.regions.map((r) => r.sampleName), ['Kick_C1', 'Snare_D2']);
+    assert.deepEqual(
+      parsed.regions.map((r) => [r.rootKey, r.lowKey, r.highKey, r.lowVel, r.highVel, r.volumeDb]),
+      [
+        [36, 24, 47, 10, 100, -6],
+        [50, 48, 71, 10, 100, -6],
+      ]
+    );
     assert.ok(parsed.audioBuffers.has('Kick_C1.wav'));
     assert.ok(parsed.audioBuffers.has('Snare_D2.wav'));
 

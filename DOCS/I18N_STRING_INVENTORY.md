@@ -196,12 +196,12 @@ Este documento es solo inventario. No propone implementación.
 
 | Línea(s) | Contexto | Idioma | Cadena |
 |---|---|---|---|
-| 34 | html | sin determinar | (v |
+| 36 | html | sin determinar | (v |
 ### `src/core/abdbank/types.ts` (1 cadenas)
 
 | Línea(s) | Contexto | Idioma | Cadena |
 |---|---|---|---|
-| 52 | html | técnico/sin marcas | Record |
+| 69 | html | técnico/sin marcas | Record |
 ### `src/core/ai/copilot/copilotUndoStack.ts` (3 cadenas)
 
 | Línea(s) | Contexto | Idioma | Cadena |

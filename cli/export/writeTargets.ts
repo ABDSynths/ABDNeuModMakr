@@ -9,6 +9,7 @@ import type { ProcessConfig } from '../../src/core/types/processConfig.ts';
 import type { ExtendedRegion } from '../../src/core/types/shared.ts';
 import { exportRawSamplerLibrary } from '../../src/core/export/RawSamplerExporter.ts';
 import { buildCanonicalAbdbank } from '../../src/core/abdbank/builder.ts';
+import { buildSliceDefaultSequence } from '../../src/core/abdbank/sliceSequenceBuilder.ts';
 import { exportPresetToResynator } from './resynatorTarget.ts';
 import type { AbdbankSampleEntry, CanonicalBankBuildOptions } from '../../src/core/abdbank/types.ts';
 import type { RawExportOptions, RawSamplerFormat } from '../../src/core/export/rawSamplerTypes.ts';
@@ -60,6 +61,8 @@ export async function exportPresetToTarget(
   const baseName = options.bankName || preset.presetName || 'Preset';
 
   if (normFormat === 'abdbank') {
+    const isSliceChain = Boolean(preset.isSliceChain);
+    const isDrumKit = options.isDrumKit ?? isSliceChain;
     const samples: AbdbankSampleEntry[] = [];
     for (const reg of preset.regions) {
       const buf = preset.audioBuffers.get(reg.sampleName);
@@ -76,10 +79,20 @@ export async function exportPresetToTarget(
           highKey: reg.highKey,
           volumeDb: reg.volumeDb,
           pan: reg.pan,
-          muteGroup: reg.muteGroup,
+          muteGroup: reg.muteGroup ?? (isSliceChain ? 1 : 0),
         });
       }
     }
+
+    const defaultSequence = isDrumKit && isSliceChain && preset.sliceFrames?.length
+      ? buildSliceDefaultSequence({
+          sliceFrames: preset.sliceFrames,
+          totalFrames: preset.totalFrames,
+          sampleRate: preset.sampleRate,
+          sourceBpm: preset.sourceBpm,
+          midiNotes: preset.regions.map((r) => r.lowKey),
+        })
+      : undefined;
 
     const emuEos = options.emuEos ?? detectEmuEos(preset);
     const hasDataExtra = Boolean(emuEos || options.akaiProgram || options.akaiS950Program
@@ -98,7 +111,8 @@ export async function exportPresetToTarget(
               : options.akaiProgram
                 ? 'Akai S5000 / S6000 Clean-Room Compatible'
                 : undefined,
-      isDrumKit: options.isDrumKit,
+      isDrumKit,
+      defaultSequence,
       category: options.category || preset.detectedCategory,
       categoryId: options.categoryId ?? preset.suggestedParameterSet,
       manifestExtra: hasDataExtra

@@ -4,6 +4,7 @@
 
 import { isTriageContainerFileName, type TriageExpandedFile } from '../../triageGate.ts';
 import { expandNestedZipBuffer } from './zipExpansion.ts';
+import { preflightFileBeforeRead } from '../../../core/import/preflightGate.ts';
 
 /**
  * DirectoryHandle (`showDirectoryPicker`) variant: reads mixed folders carrying
@@ -42,6 +43,8 @@ export async function readMixedDirectoryHandleForTriage(
   for (const item of entries) {
     try {
       const f = await item.handle.getFile();
+      const preflight = await preflightFileBeforeRead(f, { strict: false });
+      if (!preflight.ok) continue;
       const buf = await f.arrayBuffer();
       const bytes = new Uint8Array(buf);
       const isPkZip =

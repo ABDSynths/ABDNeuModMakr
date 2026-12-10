@@ -7,6 +7,7 @@
 // ABDShared/AkaiS56Curves; aquí solo se normalizan rangos de control.
 
 import type { AkpProgram, AkpZone } from '@abdsynths/shared/formats/sampler/AkaiAkpFormat.ts';
+import type { McxPartialConfig } from './types.ts';
 import { decodeWav } from '../dsp/WavDecoder.ts';
 
 export const AKAI_S56_ENGINE_TYPE = 'akai_s56_synth';
@@ -184,4 +185,48 @@ export function assertAkaiSampleRates(buffers: Map<string, ArrayBuffer>): void {
       throw new Error(`Akai source sample '${name}' is ${rate} Hz; expected 44100 or 48000 Hz`);
     }
   }
+}
+
+/**
+ * Extrae parámetros físicos canónicos (Hz, ms, factores normalizados) desde un AkpProgram
+ * para que viajen en los parciales universales de .abdbank, permitiendo que cualquier otro
+ * motor (E-mu, Roland JV, etc.) los reproduzca fielmente a través de sus curvas inversas.
+ */
+export function extractAkaiS56PhysicalPatch(program: AkpProgram): Partial<McxPartialConfig> {
+  const kg = program.keygroups[0];
+  const clamp01 = (v: number): number => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0));
+  const cutoffFreqNorm = clamp01((kg?.filterCutoff ?? 70) / 100);
+  const cutoffHz = Math.round(20 * Math.pow(1000, cutoffFreqNorm));
+  const resoNorm = clamp01((kg?.filterResonance ?? 2) / 12);
+  const resonance = Number((0.7 + 19.3 * resoNorm * resoNorm).toFixed(2));
+
+  // Tiempos de envolvente de Akai S56: 0.001 * exp(v * ln(20000)) segundos
+  const envNormToMs = (val: number): number => {
+    const v = clamp01(val / 100);
+    return Math.round(1000 * 0.001 * Math.pow(20000, v));
+  };
+
+  const aMs = envNormToMs(kg?.ampAttack ?? 5);
+  const dMs = envNormToMs(kg?.ampDecay ?? 35);
+  const sLev = clamp01((kg?.ampSustain ?? 80) / 100);
+  const rMs = envNormToMs(kg?.ampRelease ?? 30);
+
+  const filterType = mapFilterType(kg?.filterMode ?? 0);
+  const fType: 'lpf24' | 'bpf' | 'hpf' = filterType === 1 ? 'bpf' : (filterType === 2 ? 'hpf' : 'lpf24');
+
+  return {
+    cutoffHz,
+    resonance,
+    filterModel: 'roland_tc6116_tvf',
+    filterType: fType,
+    ampEnv4T4L: {
+      t1Ms: Math.max(1, aMs),
+      t2Ms: Math.max(1, dMs),
+      t3Ms: Math.max(1, dMs * 2),
+      t4Ms: Math.max(1, rMs),
+      l1: 1.0,
+      l2: Number(sLev.toFixed(2)),
+      l3: Number(sLev.toFixed(2)),
+    },
+  };
 }

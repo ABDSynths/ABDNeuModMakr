@@ -2,9 +2,19 @@
 // ABDNeuModMakr — Universal Import: file selection preflight
 // ─────────────────────────────────────────────────────────
 
-import { withSfPackPassword } from '../sfPackPassword.ts';
+import { askSfPackPassword, withSfPackPassword } from '../sfPackPassword.ts';
+import {
+  preflightFailureText,
+  preflightFileBeforeRead,
+} from '../../../core/import/preflightGate.ts';
+import { getAppLocale } from '../../../core/i18n.ts';
 import { bridgeClient } from '../../../core/bridge/BridgeClient.ts';
-import { applyInspectionError, applyPreflightResult } from './inspectionState.ts';
+import {
+  applyInspectionError,
+  applyInspectionFailure,
+  applyPreflightResult,
+  applySfPackPasswordFailure,
+} from './inspectionState.ts';
 import { handleNeuronBankInput } from './neuronBankFlow.ts';
 import { handleZipProgramSelection } from './zipProgramFlow.ts';
 import {
@@ -12,12 +22,12 @@ import {
   pairedBinName as findPairedBin,
 } from '../../../core/import/rawSampler/akaiCue.ts';
 import type { ImportModalHost } from './types.ts';
-
-const PROGRAM_FILE_RE =
-  /\.(xpm|xty|xtd|adv|exs|fxp|talsmpl|txprog|kmp|akp|exb|e4b|esi|s3p|sxt|dwp|pgm|set)$/i;
-const AUDIO_FILE_RE = /\.(wav|aif|aiff|aifc|flac|mp3|ogg|oga|m4a|aac|opus|webm|caf|ncw)$/i;
-const KONTAKT_RE = /\.(nki|nkm|nkx|nksn|nkc|nkr)$/i;
-const REX_RE = /\.(rx2|rex|rcy)$/i;
+import {
+  KONTAKT_FILE_RE,
+  PROGRAM_FILE_RE,
+  REX_FILE_RE,
+  isSupportedAudioFileName,
+} from '../../../core/import/importFileTypes.ts';
 
 export async function handleFileSelection(
   host: ImportModalHost,
@@ -41,7 +51,7 @@ export async function handleFileSelection(
   const filename = file.name;
 
   // If multiple raw audio files are dropped, offer standard audio batch import
-  const isAudioOnly = Array.from(allFiles).every((f) => AUDIO_FILE_RE.test(f.name));
+  const isAudioOnly = Array.from(allFiles).every((f) => isSupportedAudioFileName(f.name));
   if (isAudioOnly && allFiles.length > 1 && host.context.onImportRawAudioFiles) {
     host.close();
     host.context.onImportRawAudioFiles(allFiles);
@@ -53,12 +63,30 @@ export async function handleFileSelection(
   host.render();
 
   try {
+    // Preflight: tipo y tamaño con metadatos + 64 bytes, antes de leer el resto.
+    const preflight = await preflightFileBeforeRead(file);
+    if (!preflight.ok) {
+      applyInspectionFailure(host, preflightFailureText(preflight));
+      return;
+    }
+    // Un .sfpack cifrado se detecta en la cabecera: la contraseña se pide
+    // antes de reservar el buffer completo.
+    let prefetchedPassword: string | undefined;
+    if (preflight.encryptedSfPack) {
+      const entered = await askSfPackPassword(false);
+      if (entered === null) {
+        applySfPackPasswordFailure(host, 'cancelled', getAppLocale() === 'es');
+        return;
+      }
+      prefetchedPassword = entered;
+    }
+
     const buffer = await file.arrayBuffer();
     host.rawFileBuffer = buffer;
     host.rawFilename = filename;
 
     // Fase 28: early Kontakt DRM preflight — never crash on protected libraries
-    if (KONTAKT_RE.test(filename)) {
+    if (KONTAKT_FILE_RE.test(filename)) {
       const diag = media.inspectKontaktFile(filename, new Uint8Array(buffer));
       if (!diag.importable) {
         host.isInspecting = false;
@@ -69,7 +97,7 @@ export async function handleFileSelection(
     }
 
     let decodedWavBuffer: ArrayBuffer | undefined;
-    if (REX_RE.test(filename) && bridgeClient.isConnected()) {
+    if (REX_FILE_RE.test(filename) && bridgeClient.isConnected()) {
       try {
         const res = await bridgeClient.decodeRx2Audio(buffer, filename);
         decodedWavBuffer = res.wavBuffer;
@@ -106,11 +134,17 @@ export async function handleFileSelection(
 
     // Un .sfpack cifrado solo lee la contraseña en la 6.ª posición del vendor.
     const parsed = await withSfPackPassword((password) =>
-      importers.parseUniversalSamplerCapped(filename, buffer, source, undefined, undefined, password)
+      importers.parseUniversalSamplerCapped(
+        filename,
+        buffer,
+        source,
+        undefined,
+        undefined,
+        password ?? prefetchedPassword
+      )
     );
     if (!parsed.ok) {
-      host.isInspecting = false;
-      host.render();
+      applySfPackPasswordFailure(host, parsed.reason, getAppLocale() === 'es');
       return;
     }
     const preset = parsed.value;

@@ -35,7 +35,8 @@ export function formatDisplayLines(s = {}) {
   }
   const l1 = s.lines?.[0] ?? (s.dirty ? `${s.title} *` : s.title) ?? 'INITIAL PATCH';
   const l2 = s.lines?.[1] ?? (s.subtitle || s.bankLabel || '');
-  return { top: s.bankLabel || '', mid: s.title || 'INITIAL PATCH', bot: s.subtitle || '', line1: l1, line2: l2, compact: s.dirty ? `${s.title} *` : s.title, seg: '' };
+  const baseCompact = s.dirty ? `${s.title} *` : s.title;
+  return { top: s.bankLabel || '', mid: s.title || 'INITIAL PATCH', bot: s.subtitle || '', line1: l1, line2: l2, compact: s.compare ? `[CMP] ${baseCompact}` : baseCompact, seg: '' };
 }
 
 export function createDisplayStateBus(options = {}) {
@@ -49,22 +50,16 @@ export function createDisplayStateBus(options = {}) {
     subtitle: String(options.idleSubtitle || ''),
     bankLabel: String(options.bankLabel || ''),
     modeBadge: String(options.modeBadge || ''),
-    dirty: Boolean(options.dirty),
+    dirty: Boolean(options.dirty), compare: Boolean(options.compare),
     lines: Array.isArray(options.idleLines) ? [...options.idleLines] : null,
   };
   let transient = null, noticeLock = null, sticky = null;
   let timerId = null, noticeTimerId = null;
   const listeners = new Set();
-
   const clearTimer = () => { if (timerId !== null) { clearTimeout(timerId); timerId = null; } };
   const clearNoticeTimer = () => { if (noticeTimerId !== null) { clearTimeout(noticeTimerId); noticeTimerId = null; } };
   const getState = () => sticky || noticeLock || transient || idleState;
-
-  const notify = () => {
-    const snap = { ...getState() };
-    for (const fn of listeners) fn(snap);
-    return snap;
-  };
+  const notify = () => { const snap = { ...getState() }; for (const fn of listeners) fn(snap); return snap; };
 
   const scheduleRevert = (overrideMs) => {
     clearTimer();
@@ -103,6 +98,7 @@ export function createDisplayStateBus(options = {}) {
         bankLabel: meta.bankLabel !== undefined ? String(meta.bankLabel) : idleState.bankLabel,
         modeBadge: meta.modeBadge !== undefined ? String(meta.modeBadge) : idleState.modeBadge,
         dirty: meta.dirty !== undefined ? Boolean(meta.dirty) : idleState.dirty,
+        compare: meta.compare !== undefined ? Boolean(meta.compare) : idleState.compare,
         lines: meta.lines !== undefined ? (Array.isArray(meta.lines) ? [...meta.lines] : null) : idleState.lines,
       };
       return notify();

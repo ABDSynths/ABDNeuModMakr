@@ -13,7 +13,7 @@ import { buildCanonicalAbdbank } from '../src/core/abdbank/builder.ts';
 import type { AbdbankSampleEntry } from '../src/core/abdbank/types.ts';
 import {
   AKAI_S3K_BLOCK_SIZE, AKAI_S3K_HEADER_SIZE, AKAI_S3K_KEYGROUP_SIZE,
-  AKAI_S3K_ZONE_SIZE, buildAkaiS3KBlock, isAkaiS3KImage,
+  AKAI_S3K_ZONE_SIZE, buildAkaiS3KBlock, extractAkaiS3KPhysicalPatch, isAkaiS3KImage,
   parseAkaiS3KProgram, parseAkaiS3KProgramFile,
   type AkaiS3KBankBlock, type AkaiS3KZoneMeta,
 } from '../src/core/abdbank/akaiS3KBank.ts';
@@ -140,11 +140,17 @@ test('Fase 4 S3K: round-trip .abdbank con bloque akaiS3K', async () => {
   const built = buildCanonicalAbdbank(samples, {
     bankName: 'Synthetic S3000XL',
     targetHardwareFamily: 'Akai S2000/S3000XL Clean-Room Compatible',
+    physicalPatchTemplate: extractAkaiS3KPhysicalPatch(program),
     manifestExtra: ({ sampleNameToWaveId }) => ({ akaiS3K: buildAkaiS3KBlock(program, sampleNameToWaveId) }),
   });
   const index = indexZipArchiveCapped(built.zipBytes);
   const bytes = await extractZipEntryCapped(built.zipBytes, index[0]);
   const manifest = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
+  const tones = manifest.tones as Array<{ partials: Array<{ cutoffHz: number; ampEnv4T4L: { t1Ms: number } }> }>;
+  assert.ok(tones && tones.length > 0);
+  assert.ok(tones[0].partials[0].cutoffHz > 500, 'cutoffHz canónico S3K presente');
+  assert.ok(tones[0].partials[0].ampEnv4T4L.t1Ms > 0, 'ampEnv4T4L S3K presente');
+
   const block = manifest.akaiS3K as AkaiS3KBankBlock;
   assert.equal(block.engineTypeId, 'akai_s3k_synth');
   assert.equal((block.zones as AkaiS3KZoneMeta[])[0].waveId.startsWith('w_'), true);

@@ -25,7 +25,8 @@ dialog.abd-perf-picker {
   z-index: 160;
 }
 
-dialog.abd-perf-picker:not([open]) { display: none; }
+dialog.abd-perf-picker:not([open]):not(:popover-open) { display: none; }
+dialog.abd-perf-picker:popover-open { display: flex; }
 
 .abd-perf-picker-head {
   display: flex;
@@ -121,6 +122,14 @@ dialog.abd-perf-picker:not([open]) { display: none; }
   color: var(--perf-accent, var(--color-accent));
   border-color: var(--perf-accent, var(--color-accent));
 }
+
+.abd-perf-picker-targets { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 var(--space-3); }
+.abd-perf-picker-targets:empty { display: none; }
+.abd-perf-tgt-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 9.5px; padding: 2px 6px; border: 1px solid var(--color-panel-border, var(--color-border)); border-radius: var(--radius-sm); cursor: pointer; }
+.abd-perf-tgt-chip.is-active { border-color: var(--perf-accent, var(--color-accent)); color: var(--perf-accent, var(--color-accent)); }
+.abd-perf-picker-item.is-in-slot { border-color: var(--perf-accent, var(--color-accent)); color: var(--perf-accent, var(--color-accent)); }
+.abd-perf-picker-item.is-used-elsewhere { opacity: 0.62; }
+.abd-perf-picker-tag { padding: 1px 4px; border: 1px solid var(--color-panel-border, var(--color-border)); border-radius: var(--radius-sm); font-size: 8.5px; color: var(--color-text-dim); }
 
 .abd-perf-picker-list {
   flex: 1;

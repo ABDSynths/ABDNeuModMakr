@@ -41,9 +41,9 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      // El resto de `@abdsynths/shared` (incluido `utils/escape.js`) lo resuelve
+      // el mapa de `exports` del paquete, no hace falta fijarlo aquí.
       '@': path.resolve(__dirname, './src'),
-      '../utils/index.js': path.resolve(__dirname, './vendor/@abdsynths/shared/Utils/index.js'),
-      '@abdsynths/shared/utils': path.resolve(__dirname, './vendor/@abdsynths/shared/Utils/index.js')
     }
   }
 });

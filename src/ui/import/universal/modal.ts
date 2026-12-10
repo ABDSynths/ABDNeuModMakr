@@ -11,6 +11,7 @@ import { fromImportPreflightReport } from '../../preflightGateView.ts';
 import { createModalFocusTrap } from '../../modalFocusTrap.ts';
 import type { FocusTrap } from '../../modalFocusTrap.ts';
 import { bindEvents } from './bindEvents.ts';
+import { handleFileSelection } from './fileSelection.ts';
 import { renderDropZoneView, renderInspectingState } from './dropZoneView.ts';
 import { renderPreflightView } from './preflightView.ts';
 import {
@@ -49,6 +50,13 @@ export class UniversalImportModal implements ImportModalHost {
   public open(): void {
     this.resetState();
     this.render();
+  }
+
+  /** Open with files from a global drop, running inspection and preflight. */
+  public openWithFiles(files: FileList | File[]): void {
+    this.open();
+    const first = Array.from(files)[0];
+    if (first) void handleFileSelection(this, first, files);
   }
 
   public close(): void {

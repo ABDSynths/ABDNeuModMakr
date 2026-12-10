@@ -170,24 +170,24 @@ describe('Fase 32.5 — Vintage Sampler Disk & ISO Importers (E-mu, Roland)', ()
     writeAscii(rolandBuf, patchDirOffset, 'Analog Warmth');
     rolandBuf[patchDirOffset + 16] = 0x42; // File type PATCH
 
-    // Patch parameter at 0x10D800 + 128*128 + 512*128 (index 0 = 0x121800)
-    const patchParamOffset = 0x10d800 + 128 * 128 + 512 * 128;
+    // Patch parameter at 0x155800 (512 bytes per patch, index 0)
+    const patchParamOffset = 0x155800;
     writeAscii(rolandBuf, patchParamOffset, 'Analog Warmth');
     // Map keys 0..87 to Partial 0
     for (let k = 0; k < 88; k++) {
       rolandBuf[patchParamOffset + 32 + k] = 0;
     }
 
-    // Partial parameter at patchParamOffset + 1024 * 256 = 0x161800 (index 0)
-    const partialOffset = patchParamOffset + 1024 * 256;
+    // Partial parameter at 0x1D5800 (128 bytes per partial, index 0)
+    const partialOffset = 0x1d5800;
     writeAscii(rolandBuf, partialOffset, 'Warmth_Part');
     // Sample section 0 references sample 0
     writeU16LE(rolandBuf, partialOffset + 16, 0); // sample index 0
     rolandBuf[partialOffset + 16 + 6] = 1; // smtVelocityLower
     rolandBuf[partialOffset + 16 + 8] = 127; // smtVelocityUpper
 
-    // Sample parameter at partialOffset + 4096 * 128 = 0x1E1800
-    const sampleParamOffset = partialOffset + 4096 * 128;
+    // Sample parameter at 0x255800 (48 bytes per sample, index 0)
+    const sampleParamOffset = 0x255800;
     writeAscii(rolandBuf, sampleParamOffset, 'WarmPad_Sample');
     writeU32LE(rolandBuf, sampleParamOffset + 16, 0); // startAddr
     writeU32LE(rolandBuf, sampleParamOffset + 20, 100 << 8); // loop start

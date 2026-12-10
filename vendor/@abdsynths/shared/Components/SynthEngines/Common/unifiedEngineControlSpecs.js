@@ -5,6 +5,8 @@
  * Strictly < 200 lines.
  */
 import { AKAI_Z48_UNIFIED_BINDINGS } from './akaiZ48UnifiedBindings.js';
+import { MIKROVIUS_UNIFIED_BINDINGS } from './mikroViusUnifiedBindings.js';
+import { TR_DRUM_UNIFIED_BINDINGS, TR_DRUM_DRAWER_CAPABILITIES } from './trDrumsUnifiedBindings.js';
 export const UNIFIED_COMMON_SPECS = Object.freeze([
   { id: 'coarse', section: 'osc', semanticRole: 'OscCoarseTune', label: 'Coarse', labelEs: 'Semitonos', min: -48, max: 48, defaultValue: 0, bipolar: true, intStep: true },
   { id: 'fine', section: 'osc', semanticRole: 'OscFineTune', label: 'Fine', labelEs: 'Centésimas', min: -100, max: 100, defaultValue: 0, bipolar: true },
@@ -52,7 +54,8 @@ const LA50_BINDINGS = {
   pan: { key: 'u.balance', min: 0, max: 100, defaultValue: 50, intStep: true },
 };
 
-const ENGINE_BINDINGS = {
+export const ENGINE_BINDINGS = {
+  ...TR_DRUM_UNIFIED_BINDINGS,
   structured_rompler: ROMPLER_BINDINGS,
   jv880_synth: { ...ROMPLER_BINDINGS, pulseWidth: null },
   la50_synth: LA50_BINDINGS,
@@ -96,6 +99,7 @@ const ENGINE_BINDINGS = {
     level: { key: 'voiceLevel', label: 'Level', labelEs: 'Nivel', min: 0, max: 1, defaultValue: 1.0 },
     pan: { key: 'pan', min: 0, max: 1, defaultValue: 0.50, bipolar: false },
   },
+  eos_synth: { cutoffHz: { key: 'filterCutoffHz', min: 20, max: 18000, defaultValue: 8500, log: true }, resonance: { key: 'filterResonance', min: 0, max: 0.98, defaultValue: 0.18 }, filterEnvOct: { key: 'filterEnvDepth', min: -1200, max: 1200, defaultValue: 0, bipolar: true }, attack: { key: 'ampA1Rate', min: 0, max: 127, defaultValue: 34, intStep: true }, decay: { key: 'ampD1Rate', min: 0, max: 127, defaultValue: 58, intStep: true }, sustain: { key: 'ampSustain', min: 0, max: 1, defaultValue: 0.18 }, release: { key: 'ampR1Rate', min: 0, max: 127, defaultValue: 74, intStep: true }, lfoRate: { key: 'lfo1Rate', min: 0.08, max: 18.14, defaultValue: 2.4, log: true }, lfoDepth: { key: 'lfo1Depth', min: 0, max: 1, defaultValue: 0 }, level: { key: 'voiceLevelDb', min: -96, max: 10, defaultValue: 0 }, pan: { key: 'voicePan', min: -50, max: 50, defaultValue: 0, bipolar: true } },
   minimoog_synth: {
     coarse: { key: 'osc2Coarse', label: 'Osc2 Pitch', labelEs: 'Pitch Osc2', min: -24, max: 24, defaultValue: 0, intStep: true },
     fine: { key: 'osc2Fine', label: 'Osc2 Fine', labelEs: 'Afin. Osc2', min: -1, max: 1, defaultValue: 0, bipolar: true },
@@ -143,6 +147,7 @@ const ENGINE_BINDINGS = {
     level: { key: 'masterLevel', label: 'Level', labelEs: 'Nivel', min: 0, max: 127, defaultValue: 100 }, pan: { key: 'masterPan', label: 'Pan', labelEs: 'Panorama', min: 0, max: 127, defaultValue: 64, bipolar: false },
   },
   akai_z48_synth: AKAI_Z48_UNIFIED_BINDINGS,
+  mikrovius_synth: MIKROVIUS_UNIFIED_BINDINGS,
   external_midi: {
     cutoffHz: {}, resonance: {}, attack: {}, decay: {}, release: {}, lfoDepth: {}, chorusSend: {}, level: {}, pan: {},
   },
@@ -169,29 +174,21 @@ const FULL_DRAWER_CAPS = Object.freeze({
   envReleaseOffset: true, vibratoOffset: true, pitchCoarse: true, pitchFine: true,
   portaMode: true, eq: true, drive: true, sends: true, insertFx: true, pan: true, level: true,
 });
-
 export const ENGINE_DRAWER_CAPABILITIES = Object.freeze({
-  structured_rompler: FULL_DRAWER_CAPS,
-  jv880_synth: FULL_DRAWER_CAPS,
-  la50_synth: FULL_DRAWER_CAPS,
-  cm32_synth: FULL_DRAWER_CAPS,
-  ms2000_synth: FULL_DRAWER_CAPS,
+  ...TR_DRUM_DRAWER_CAPABILITIES,
+  structured_rompler: FULL_DRAWER_CAPS, jv880_synth: FULL_DRAWER_CAPS,
+  la50_synth: FULL_DRAWER_CAPS, cm32_synth: FULL_DRAWER_CAPS, ms2000_synth: FULL_DRAWER_CAPS,
+  mikrovius_synth: FULL_DRAWER_CAPS,
   emax_synth: { ...FULL_DRAWER_CAPS, pitchCoarse: false, portaMode: false, drive: false },
+  eos_synth: { ...FULL_DRAWER_CAPS, pitchCoarse: false, pitchFine: false, portaMode: false, drive: false },
   tb303_synth: { ...FULL_DRAWER_CAPS, envAttackOffset: false, envReleaseOffset: false },
   abyssmind_synth: { ...FULL_DRAWER_CAPS, pitchCoarse: false },
   juno601_synth: { ...FULL_DRAWER_CAPS, pitchCoarse: false },
-  mcs48_synth: {
-    ...FULL_DRAWER_CAPS,
-    cutoffOffset: false, resonanceOffset: false, envDecayOffset: false,
-    vibratoOffset: false, pitchCoarse: false,
-  },
-  external_midi: {
-    ...FULL_DRAWER_CAPS,
-    pitchCoarse: false, pitchFine: false, portaMode: false,
-    eq: false, drive: false, sends: false, insertFx: false, pan: false,
-  },
+  mcs48_synth: { ...FULL_DRAWER_CAPS, cutoffOffset: false, resonanceOffset: false, envDecayOffset: false,
+    vibratoOffset: false, pitchCoarse: false },
+  external_midi: { ...FULL_DRAWER_CAPS, pitchCoarse: false, pitchFine: false, portaMode: false,
+    eq: false, drive: false, sends: false, insertFx: false, pan: false },
 });
-
 export function getEngineDrawerCapabilities(engineTypeId, isExternalRoute = false) {
   const base = ENGINE_DRAWER_CAPABILITIES[engineTypeId] || FULL_DRAWER_CAPS;
   if (!isExternalRoute) return base;

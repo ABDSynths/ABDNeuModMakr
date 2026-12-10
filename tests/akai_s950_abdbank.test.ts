@@ -12,6 +12,7 @@ import { buildCanonicalAbdbank } from '../src/core/abdbank/builder.ts';
 import type { AbdbankSampleEntry } from '../src/core/abdbank/types.ts';
 import {
   buildAkaiS950Block,
+  extractAkaiS950PhysicalPatch,
   isAkaiS950DiskImage,
   parseAkaiS950Program,
   type AkaiS950ZoneMeta,
@@ -129,6 +130,7 @@ test('Fase 4 S950: round-trip .abdbank con bloque akaiS950', async () => {
   const built = buildCanonicalAbdbank(samples, {
     bankName: 'Synthetic S950',
     targetHardwareFamily: 'Akai S900/S950 Clean-Room Compatible',
+    physicalPatchTemplate: extractAkaiS950PhysicalPatch(program),
     manifestExtra: ({ sampleNameToWaveId }) => ({
       akaiS950: buildAkaiS950Block(program, sampleNameToWaveId),
     }),
@@ -138,6 +140,11 @@ test('Fase 4 S950: round-trip .abdbank con bloque akaiS950', async () => {
   assert.equal(index[0].path, 'manifest.json');
   const manifestBytes = await extractZipEntryCapped(built.zipBytes, index[0]);
   const manifest = JSON.parse(new TextDecoder().decode(manifestBytes)) as Record<string, unknown>;
+  const tones = manifest.tones as Array<{ partials: Array<{ cutoffHz: number; ampEnv4T4L: { t1Ms: number } }> }>;
+  assert.ok(tones && tones.length > 0);
+  assert.ok(tones[0].partials[0].cutoffHz > 500, 'cutoffHz canónico S950 presente');
+  assert.ok(tones[0].partials[0].ampEnv4T4L.t1Ms > 0, 'ampEnv4T4L S950 presente');
+
   const block = manifest.akaiS950 as ReturnType<typeof buildAkaiS950Block>;
   assert.equal(block.engineTypeId, 'akai_s950_synth');
   assert.equal((block.keygroups as AkaiS950ZoneMeta[]).length, 2);

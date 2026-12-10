@@ -3,7 +3,7 @@
 // ─────────────────────────────────────────────────────────
 
 import { parseModelFileSet } from '@abdsynths/shared/formats/neuron';
-import { PARAMETER_SETS } from '../../index.ts';
+import { PARAMETER_SETS } from '../../pipeline/parameterSets.ts';
 import { extractTimeCapsuleFromFiles } from '../../timeCapsule.ts';
 import {
   assertZipIndexWithinCaps,

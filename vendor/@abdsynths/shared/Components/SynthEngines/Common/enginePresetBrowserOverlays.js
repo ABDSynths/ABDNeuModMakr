@@ -5,6 +5,7 @@
  */
 
 import { BANK_ICONS } from '../../bank/bankIcons.js';
+import { openUniversalBankManager } from '../../BankManager/bankManagerEmbedLauncher.js';
 import { attachCoverPopup, closeCoverModal, hideCoverHoverPopover, openCoverModal } from '../../CoverPopup/coverPopup.js';
 import { getEngineMetadata, renderEngineCoverHtml } from '../enginePanelRegistry.js';
 import { escHtml, getHartmannCategoryInfo } from './engineUserPresetsStore.js';
@@ -110,7 +111,7 @@ export function attachBankHeadCoverPopup(btn, srcMeta, typeId, locale) {
 
 export function attachBankHoverPopover(sourcesSlot, getSourceById, typeId, locale) {
   sourcesSlot.addEventListener('scroll', hideBankHoverPopover, { passive: true });
-  sourcesSlot.querySelectorAll('.abd-epb-src-btn[data-src="factory"], .abd-epb-src-btn[data-src^="abdbank:"]').forEach((btn) => {
+  sourcesSlot.querySelectorAll('.abd-epb-src-btn[data-src="factory"], .abd-epb-src-btn[data-src^="abdbank:"], .abd-epb-src-btn[data-src^="syx:"], .abd-epb-src-btn[data-src^="syx_user:"], .abd-epb-src-btn[data-src^="sampler:"]').forEach((btn) => {
     attachCoverPopup(btn, () => buildBankCoverData(getSourceById(btn.dataset.src), typeId, locale), { click: false });
     btn.addEventListener('click', hideBankHoverPopover);
   });
@@ -123,6 +124,14 @@ export function downloadPresetFile(name, jsonText) {
   const url = URL.createObjectURL(new Blob([jsonText], { type: 'application/json' }));
   a.href = url; a.download = `${safe}.abdpreset`; a.click();
   setTimeout(() => URL.revokeObjectURL?.(url), 500);
+}
+
+export function attachBankManagerButton(hostEl, bridge, title, locale, onClose) {
+  hostEl?.querySelector('[data-act="open-bank-manager"]')?.addEventListener('click', () => {
+    const bm = bridge?.createBankManagerHostBridge?.();
+    if (!bm) return;
+    openUniversalBankManager({ hostModel: bm.hostModel, title, hostBridge: bm, locale, onClose });
+  });
 }
 
 export function wireBrowserFileImports(el, supportsBankArchives, onBankFile, onPresetFile) {
