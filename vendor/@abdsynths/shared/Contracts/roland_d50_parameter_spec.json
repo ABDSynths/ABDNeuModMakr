@@ -131,9 +131,9 @@
       "scope": "global",
       "semanticRole": "KeyboardSplitPoint",
       "type": "integer",
-      "min": 0,
-      "max": 60,
-      "default": 24,
+      "min": 36,
+      "max": 96,
+      "default": 60,
       "domainMin": 36,
       "domainMax": 96,
       "unit": "midi_note",
@@ -147,7 +147,9 @@
         "byteOffset": 403,
         "byteSize": 1,
         "encoding": "Unsigned"
-      }
+      },
+      "wireMin": 0,
+      "wireMax": 60
     },
     {
       "id": "portaMode",
@@ -238,9 +240,9 @@
       "group": "Pitch",
       "scope": "global",
       "type": "bipolar",
-      "min": 0,
-      "max": 24,
-      "default": 12,
+      "min": -12,
+      "max": 12,
+      "default": 0,
       "domainMin": -12,
       "domainMax": 12,
       "unit": "st",
@@ -255,7 +257,9 @@
         "byteOffset": 411,
         "byteSize": 1,
         "encoding": "Unsigned"
-      }
+      },
+      "wireMin": 0,
+      "wireMax": 24
     },
     {
       "id": "portaTime",
@@ -1260,9 +1264,9 @@
       "scope": "part",
       "semanticRole": "EqLowGain",
       "type": "bipolar",
-      "min": 0,
-      "max": 24,
-      "default": 12,
+      "min": -12,
+      "max": 12,
+      "default": 0,
       "domainMin": -12,
       "domainMax": 12,
       "unit": "dB",
@@ -1277,7 +1281,9 @@
         "byteOffset": 166,
         "byteSize": 1,
         "encoding": "Unsigned"
-      }
+      },
+      "wireMin": 0,
+      "wireMax": 24
     },
     {
       "id": "u_highEqFreq",
@@ -1334,9 +1340,9 @@
       "scope": "part",
       "semanticRole": "EqHighGain",
       "type": "bipolar",
-      "min": 0,
-      "max": 24,
-      "default": 12,
+      "min": -12,
+      "max": 12,
+      "default": 0,
       "domainMin": -12,
       "domainMax": 12,
       "unit": "dB",
@@ -1351,7 +1357,9 @@
         "byteOffset": 169,
         "byteSize": 1,
         "encoding": "Unsigned"
-      }
+      },
+      "wireMin": 0,
+      "wireMax": 24
     },
     {
       "id": "u_chorusType",
@@ -1510,9 +1518,9 @@
       "group": "Pitch",
       "scope": "part",
       "type": "bipolar",
-      "min": 0,
-      "max": 48,
-      "default": 24,
+      "min": -24,
+      "max": 24,
+      "default": 0,
       "domainMin": -24,
       "domainMax": 24,
       "unit": "st",
@@ -1527,7 +1535,9 @@
         "byteOffset": 406,
         "byteSize": 1,
         "encoding": "Unsigned"
-      }
+      },
+      "wireMin": 0,
+      "wireMax": 48
     },
     {
       "id": "u_masterFine",
@@ -2276,9 +2286,9 @@
       "group": "Effects",
       "scope": "part",
       "type": "bipolar",
-      "min": 0,
-      "max": 24,
-      "default": 12,
+      "min": -12,
+      "max": 12,
+      "default": 0,
       "domainMin": -12,
       "domainMax": 12,
       "unit": "dB",
@@ -2293,7 +2303,9 @@
         "byteOffset": 358,
         "byteSize": 1,
         "encoding": "Unsigned"
-      }
+      },
+      "wireMin": 0,
+      "wireMax": 24
     },
     {
       "id": "l_highEqFreq",
@@ -2349,9 +2361,9 @@
       "group": "Effects",
       "scope": "part",
       "type": "bipolar",
-      "min": 0,
-      "max": 24,
-      "default": 12,
+      "min": -12,
+      "max": 12,
+      "default": 0,
       "domainMin": -12,
       "domainMax": 12,
       "unit": "dB",
@@ -2366,7 +2378,9 @@
         "byteOffset": 361,
         "byteSize": 1,
         "encoding": "Unsigned"
-      }
+      },
+      "wireMin": 0,
+      "wireMax": 24
     },
     {
       "id": "l_chorusType",
@@ -2519,9 +2533,9 @@
       "group": "Pitch",
       "scope": "part",
       "type": "bipolar",
-      "min": 0,
-      "max": 48,
-      "default": 24,
+      "min": -24,
+      "max": 24,
+      "default": 0,
       "domainMin": -24,
       "domainMax": 24,
       "unit": "st",
@@ -2536,7 +2550,9 @@
         "byteOffset": 407,
         "byteSize": 1,
         "encoding": "Unsigned"
-      }
+      },
+      "wireMin": 0,
+      "wireMax": 48
     },
     {
       "id": "l_masterFine",

@@ -52,7 +52,7 @@ const ALLOWANCE: ReadonlyArray<readonly [string, number, TargetWave]> = [
  * fichero baja el total; añadir líneas sueltas obliga a partir algo o a subir
  * este presupuesto a mano, que es exactamente el aviso que se busca.
  */
-const TESTS_LINE_BUDGET = 33114;
+const TESTS_LINE_BUDGET = 33143;
 /** Filas heredadas, congeladas: añadir una falla; al partirlas, baja el número. */
 const LEGACY_ROW_BUDGET = 14;
 const LEGACY_TESTS_500: readonly string[] = [];

@@ -18,7 +18,19 @@
       "max": 127,
       "default": 127,
       "semanticRole": "MasterLevel",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "CC",
+      "cc": 7,
+      "wireCodec": "Value",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 0,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "normalized",
+      "domainMin": 0,
+      "domainMax": 127
     },
     {
       "id": "patchPan",
@@ -30,7 +42,20 @@
       "max": 63,
       "default": 0,
       "semanticRole": "MasterPan",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "CC",
+      "cc": 10,
+      "wireCodec": "Bipolar",
+      "wireZeroCenter": 64,
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 1,
+        "byteSize": 1,
+        "encoding": "Offset64"
+      },
+      "unit": "pan",
+      "domainMin": -64,
+      "domainMax": 63
     },
     {
       "id": "hardwareMode",
@@ -41,7 +66,11 @@
       "min": 0,
       "max": 1,
       "default": 0,
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "None",
+      "wireCodec": "Enum",
+      "sysex": false,
+      "unit": "enum"
     },
     {
       "id": "coarseTune",
@@ -53,7 +82,13 @@
       "max": 48,
       "default": 0,
       "semanticRole": "TuneCoarse",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "None",
+      "wireCodec": "Value",
+      "sysex": false,
+      "unit": "st",
+      "domainMin": -48,
+      "domainMax": 48
     },
     {
       "id": "fineTune",
@@ -65,19 +100,35 @@
       "max": 50,
       "default": 0,
       "semanticRole": "TuneFine",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "None",
+      "wireCodec": "Value",
+      "sysex": false,
+      "unit": "cents",
+      "domainMin": -50,
+      "domainMax": 50
     },
     {
       "id": "filterMode",
       "name": "TVF Mode",
       "group": "Filter",
       "scope": "global",
-      "type": "integer",
+      "type": "choice",
       "min": 0,
       "max": 3,
       "default": 1,
       "semanticRole": "FilterType",
-      "curve": "Linear"
+      "curve": "Linear",
+      "choices": [
+        "Off",
+        "LPF",
+        "BPF",
+        "HPF"
+      ],
+      "wire": "None",
+      "wireCodec": "Enum",
+      "sysex": false,
+      "unit": "enum"
     },
     {
       "id": "cutoff",
@@ -89,7 +140,19 @@
       "max": 127,
       "default": 127,
       "semanticRole": "FilterCutoff",
-      "curve": "Linear"
+      "curve": "Exp",
+      "wire": "CC",
+      "cc": 74,
+      "wireCodec": "Value",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 2,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "Hz",
+      "domainMin": 20,
+      "domainMax": 20000
     },
     {
       "id": "resonance",
@@ -101,7 +164,19 @@
       "max": 127,
       "default": 0,
       "semanticRole": "FilterResonance",
-      "curve": "Linear"
+      "curve": "Exp",
+      "wire": "CC",
+      "cc": 71,
+      "wireCodec": "Value",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 3,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "normalized",
+      "domainMin": 0,
+      "domainMax": 1
     },
     {
       "id": "tvfEnvDepth",
@@ -113,7 +188,13 @@
       "max": 63,
       "default": 0,
       "semanticRole": "FilterEnvAmount",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "None",
+      "wireCodec": "Value",
+      "sysex": false,
+      "unit": "normalized",
+      "domainMin": -1,
+      "domainMax": 1
     },
     {
       "id": "tvaT1",
@@ -125,7 +206,11 @@
       "max": 127,
       "default": 127,
       "semanticRole": "AmpAttack",
-      "curve": "Linear"
+      "curve": "Exp",
+      "wire": "None",
+      "wireCodec": "Value",
+      "sysex": false,
+      "unit": "normalized"
     },
     {
       "id": "tvaT2",
@@ -137,7 +222,11 @@
       "max": 127,
       "default": 80,
       "semanticRole": "AmpDecay",
-      "curve": "Linear"
+      "curve": "Exp",
+      "wire": "None",
+      "wireCodec": "Value",
+      "sysex": false,
+      "unit": "normalized"
     },
     {
       "id": "tvaL3",
@@ -149,7 +238,13 @@
       "max": 127,
       "default": 100,
       "semanticRole": "AmpSustain",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "None",
+      "wireCodec": "Value",
+      "sysex": false,
+      "unit": "normalized",
+      "domainMin": 0,
+      "domainMax": 127
     },
     {
       "id": "tvaT4",
@@ -161,19 +256,37 @@
       "max": 127,
       "default": 75,
       "semanticRole": "AmpRelease",
-      "curve": "Linear"
+      "curve": "Exp",
+      "wire": "None",
+      "wireCodec": "Value",
+      "sysex": false,
+      "unit": "normalized"
     },
     {
       "id": "lfoWaveform",
       "name": "LFO Wave",
       "group": "LFO",
       "scope": "global",
-      "type": "integer",
+      "type": "choice",
       "min": 0,
       "max": 7,
       "default": 0,
       "semanticRole": "LfoWaveform",
-      "curve": "Linear"
+      "curve": "Linear",
+      "choices": [
+        "Sine",
+        "Triangle",
+        "SawUp",
+        "SawDown",
+        "Square",
+        "Random",
+        "BenderUp",
+        "BenderDown"
+      ],
+      "wire": "None",
+      "wireCodec": "Enum",
+      "sysex": false,
+      "unit": "enum"
     },
     {
       "id": "lfoRate",
@@ -185,7 +298,13 @@
       "max": 127,
       "default": 45,
       "semanticRole": "LfoRate",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "None",
+      "wireCodec": "Value",
+      "sysex": false,
+      "unit": "Hz",
+      "domainMin": 0.1,
+      "domainMax": 30
     },
     {
       "id": "lfoTvfDepth",
@@ -197,7 +316,13 @@
       "max": 63,
       "default": 0,
       "semanticRole": "LfoToFilter",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "None",
+      "wireCodec": "Value",
+      "sysex": false,
+      "unit": "normalized",
+      "domainMin": -1,
+      "domainMax": 1
     },
     {
       "id": "chorus.enabled",
@@ -208,7 +333,11 @@
       "min": 0,
       "max": 1,
       "default": 0,
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "None",
+      "wireCodec": "Enum",
+      "sysex": false,
+      "unit": "enum"
     },
     {
       "id": "chorus.mode",
@@ -220,7 +349,11 @@
       "max": 7,
       "default": 0,
       "semanticRole": "ChorusAlgorithm",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "None",
+      "wireCodec": "Enum",
+      "sysex": false,
+      "unit": "enum"
     },
     {
       "id": "chorus.rate",
@@ -232,7 +365,13 @@
       "max": 1,
       "default": 0.35,
       "semanticRole": "ChorusRate",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "None",
+      "wireCodec": "Value",
+      "sysex": false,
+      "unit": "normalized",
+      "domainMin": 0,
+      "domainMax": 1
     },
     {
       "id": "chorus.depth",
@@ -244,7 +383,13 @@
       "max": 1,
       "default": 0.45,
       "semanticRole": "ChorusDepth",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "None",
+      "wireCodec": "Value",
+      "sysex": false,
+      "unit": "normalized",
+      "domainMin": 0,
+      "domainMax": 1
     },
     {
       "id": "chorus.mix",
@@ -256,7 +401,19 @@
       "max": 1,
       "default": 0.2,
       "semanticRole": "ChorusLevel",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "CC",
+      "cc": 93,
+      "wireCodec": "Value",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 4,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "normalized",
+      "domainMin": 0,
+      "domainMax": 1
     },
     {
       "id": "reverb.enabled",
@@ -267,7 +424,11 @@
       "min": 0,
       "max": 1,
       "default": 1,
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "None",
+      "wireCodec": "Enum",
+      "sysex": false,
+      "unit": "enum"
     },
     {
       "id": "reverb.program",
@@ -279,7 +440,11 @@
       "max": 7,
       "default": 2,
       "semanticRole": "ReverbAlgorithm",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "None",
+      "wireCodec": "Enum",
+      "sysex": false,
+      "unit": "enum"
     },
     {
       "id": "reverb.mix",
@@ -291,7 +456,44 @@
       "max": 1,
       "default": 0.22,
       "semanticRole": "ReverbLevel",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "CC",
+      "cc": 91,
+      "wireCodec": "Value",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 5,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "normalized",
+      "domainMin": 0,
+      "domainMax": 1
     }
-  ]
+  ],
+  "wireTopology": {
+    "sysex": {
+      "format": "Roland DT1 (0x12)",
+      "modelId": "0x50",
+      "frameTemplate": "F0 41 10 50 12 00 01 <offset> <value> <checksum> F7",
+      "checksum": "128 - (sum of address bytes and value modulo 128)",
+      "addressSpaces": {
+        "patchCommon": "00 01 00 + offset"
+      },
+      "sources": [
+        "ABDRS760/Source/Plugin/S760PluginAudio.cpp"
+      ]
+    },
+    "cc": {
+      "mapped": {
+        "patchLevel": 7,
+        "patchPan": 10,
+        "cutoff": 74,
+        "resonance": 71,
+        "chorusMix": 93,
+        "reverbMix": 91
+      },
+      "order": "CC directo al parametro del motor"
+    }
+  }
 }

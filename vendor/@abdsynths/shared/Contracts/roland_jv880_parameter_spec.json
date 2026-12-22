@@ -58,7 +58,18 @@
       "max": 1.5,
       "default": 0.88,
       "semanticRole": "MasterVolume",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "SysEx",
+      "wireCodec": "Value",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 24,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "normalized",
+      "domainMin": 0,
+      "domainMax": 1.5
     },
     {
       "id": "pan",
@@ -70,7 +81,19 @@
       "max": 1,
       "default": 0,
       "semanticRole": "MasterPan",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "SysEx",
+      "wireCodec": "Bipolar",
+      "wireZeroCenter": 64,
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 25,
+        "byteSize": 1,
+        "encoding": "Offset64"
+      },
+      "unit": "pan",
+      "domainMin": -64,
+      "domainMax": 63
     },
     {
       "id": "p1.level",
@@ -82,7 +105,18 @@
       "max": 1.5,
       "default": 0.92,
       "semanticRole": "PartVolume",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "SysEx",
+      "wireCodec": "Value",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 92,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "normalized",
+      "domainMin": 0,
+      "domainMax": 1
     },
     {
       "id": "p1.cutoffHz",
@@ -94,7 +128,20 @@
       "max": 18000,
       "default": 16000,
       "semanticRole": "FilterCutoff",
-      "curve": "Linear"
+      "curve": "Exp",
+      "wire": "SysEx",
+      "wireCodec": "Value",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 74,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "Hz",
+      "curveP0": 20,
+      "curveP1": 6.7958,
+      "domainMin": 20,
+      "domainMax": 18000
     },
     {
       "id": "p1.resonance",
@@ -106,7 +153,18 @@
       "max": 0.95,
       "default": 0.1,
       "semanticRole": "FilterResonance",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "SysEx",
+      "wireCodec": "Value",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 75,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "normalized",
+      "domainMin": 0,
+      "domainMax": 1
     },
     {
       "id": "p1.coarse",
@@ -118,7 +176,19 @@
       "max": 24,
       "default": 0,
       "semanticRole": "Osc1CoarseTune",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "SysEx",
+      "wireCodec": "Bipolar",
+      "wireZeroCenter": 64,
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 56,
+        "byteSize": 1,
+        "encoding": "Offset64"
+      },
+      "unit": "st",
+      "domainMin": -48,
+      "domainMax": 48
     },
     {
       "id": "p1.fine",
@@ -130,7 +200,19 @@
       "max": 50,
       "default": 0,
       "semanticRole": "Osc1FineTune",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "SysEx",
+      "wireCodec": "Bipolar",
+      "wireZeroCenter": 64,
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 57,
+        "byteSize": 1,
+        "encoding": "Offset64"
+      },
+      "unit": "cents",
+      "domainMin": -50,
+      "domainMax": 50
     },
     {
       "id": "p1.ampAttackMs",
@@ -142,7 +224,19 @@
       "max": 4000,
       "default": 2,
       "semanticRole": "AmpEnvAttack",
-      "curve": "Linear"
+      "curve": "Exp",
+      "wire": "SysEx",
+      "wireCodec": "Value",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 105,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "ms",
+      "domainMin": 0.5,
+      "domainMax": 4000,
+      "description": "Tone TVA Env Time 1 (aenv1Time, SysEx tone offset 0x69)."
     },
     {
       "id": "p1.ampDecayMs",
@@ -154,7 +248,19 @@
       "max": 6000,
       "default": 140,
       "semanticRole": "AmpEnvDecay",
-      "curve": "Linear"
+      "curve": "Exp",
+      "wire": "SysEx",
+      "wireCodec": "Value",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 107,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "ms",
+      "domainMin": 5,
+      "domainMax": 6000,
+      "description": "Tone TVA Env Time 2 (aenv2Time, SysEx tone offset 0x6B)."
     },
     {
       "id": "p1.ampSustain",
@@ -166,7 +272,19 @@
       "max": 1,
       "default": 0.72,
       "semanticRole": "AmpEnvSustain",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "SysEx",
+      "wireCodec": "Value",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 110,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "normalized",
+      "domainMin": 0,
+      "domainMax": 1,
+      "description": "Tone TVA Env Level 3 (aenv3Level, SysEx tone offset 0x6E)."
     },
     {
       "id": "p1.ampReleaseMs",
@@ -178,18 +296,44 @@
       "max": 8000,
       "default": 280,
       "semanticRole": "AmpEnvRelease",
-      "curve": "Linear"
+      "curve": "Exp",
+      "wire": "SysEx",
+      "wireCodec": "Value",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 111,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "ms",
+      "domainMin": 5,
+      "domainMax": 8000,
+      "description": "Tone TVA Env Time 4 (aenv4Time, SysEx tone offset 0x6F)."
     },
     {
       "id": "p2.enabled",
       "name": "T2 Active",
       "group": "Tones",
       "scope": "global",
-      "type": "boolean",
+      "type": "choice",
       "min": 0,
       "max": 1,
       "default": 0,
-      "curve": "Linear"
+      "curve": "Linear",
+      "choices": [
+        "Off",
+        "On"
+      ],
+      "wire": "SysEx",
+      "wireCodec": "Enum",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 3,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "enum",
+      "description": "Tone Switch (SysEx tone offset 0x03, repetido por tono)."
     },
     {
       "id": "p2.level",
@@ -201,7 +345,18 @@
       "max": 1.5,
       "default": 0.7,
       "semanticRole": "PartVolume",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "SysEx",
+      "wireCodec": "Value",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 92,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "normalized",
+      "domainMin": 0,
+      "domainMax": 1
     },
     {
       "id": "p2.cutoffHz",
@@ -213,7 +368,20 @@
       "max": 18000,
       "default": 12000,
       "semanticRole": "FilterCutoff",
-      "curve": "Linear"
+      "curve": "Exp",
+      "wire": "SysEx",
+      "wireCodec": "Value",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 74,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "Hz",
+      "curveP0": 20,
+      "curveP1": 6.7958,
+      "domainMin": 20,
+      "domainMax": 18000
     },
     {
       "id": "lfo1.rate",
@@ -225,7 +393,18 @@
       "max": 20,
       "default": 4.5,
       "semanticRole": "Lfo1Rate",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "SysEx",
+      "wireCodec": "Value",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 37,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "Hz",
+      "domainMin": 0.1,
+      "domainMax": 20
     },
     {
       "id": "lfo1.depth",
@@ -237,7 +416,18 @@
       "max": 1,
       "default": 0,
       "semanticRole": "Lfo1Depth",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "SysEx",
+      "wireCodec": "Value",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 43,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "normalized",
+      "domainMin": 0,
+      "domainMax": 1
     },
     {
       "id": "chorus.enabled",
@@ -248,19 +438,52 @@
       "min": 0,
       "max": 1,
       "default": 1,
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "SysEx",
+      "wireCodec": "Enum",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 2,
+        "bitMask": 2,
+        "bitShift": 1,
+        "byteSize": 1,
+        "encoding": "Bit"
+      },
+      "unit": "enum",
+      "description": "nvram[0x02] bit1 = chorusEnabled."
     },
     {
       "id": "chorus.mode",
       "name": "Chorus Type",
       "group": "Effects",
       "scope": "global",
-      "type": "integer",
+      "type": "choice",
       "min": 0,
       "max": 7,
       "default": 0,
       "semanticRole": "ChorusAlgorithm",
-      "curve": "Linear"
+      "curve": "Linear",
+      "choices": [
+        "CHR 1",
+        "CHR 2",
+        "CHR 3",
+        "CHR 4",
+        "FB CHR",
+        "FLANGE",
+        "S.DLY",
+        "S.DL FB"
+      ],
+      "wire": "SysEx",
+      "wireCodec": "Enum",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 17,
+        "bitMask": 3,
+        "bitShift": 0,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "enum"
     },
     {
       "id": "chorus.rate",
@@ -272,7 +495,18 @@
       "max": 1,
       "default": 0.35,
       "semanticRole": "ChorusRate",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "SysEx",
+      "wireCodec": "Value",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 20,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "Hz",
+      "domainMin": 0,
+      "domainMax": 20
     },
     {
       "id": "chorus.depth",
@@ -284,7 +518,18 @@
       "max": 1,
       "default": 0.4,
       "semanticRole": "ChorusDepth",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "SysEx",
+      "wireCodec": "Value",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 19,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "%",
+      "domainMin": 0,
+      "domainMax": 100
     },
     {
       "id": "chorus.mix",
@@ -296,7 +541,20 @@
       "max": 1,
       "default": 0.28,
       "semanticRole": "ChorusLevel",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "SysEx",
+      "wireCodec": "Value",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 18,
+        "bitMask": 127,
+        "bitShift": 0,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "%",
+      "domainMin": 0,
+      "domainMax": 100
     },
     {
       "id": "reverb.enabled",
@@ -307,19 +565,53 @@
       "min": 0,
       "max": 1,
       "default": 1,
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "SysEx",
+      "wireCodec": "Enum",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 2,
+        "bitMask": 1,
+        "bitShift": 0,
+        "byteSize": 1,
+        "encoding": "Bit"
+      },
+      "unit": "enum",
+      "description": "nvram[0x02] bit0 = reverbEnabled."
     },
     {
       "id": "reverb.program",
       "name": "Reverb Type",
       "group": "Effects",
       "scope": "global",
-      "type": "integer",
+      "type": "choice",
       "min": 0,
       "max": 7,
       "default": 4,
       "semanticRole": "ReverbAlgorithm",
-      "curve": "Linear"
+      "curve": "Linear",
+      "choices": [
+        "Room 1",
+        "Room 2",
+        "Stage 1",
+        "Stage 2",
+        "Hall 1",
+        "Hall 2",
+        "Delay",
+        "Pan Delay"
+      ],
+      "wire": "SysEx",
+      "wireCodec": "Enum",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 13,
+        "bitMask": 7,
+        "bitShift": 0,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "enum",
+      "description": "revChorConfig bits 0..2; SysEx common 0x0D."
     },
     {
       "id": "reverb.mix",
@@ -331,7 +623,18 @@
       "max": 1,
       "default": 0.3,
       "semanticRole": "ReverbLevel",
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "SysEx",
+      "wireCodec": "Value",
+      "sysex": true,
+      "binaryPacking": {
+        "byteOffset": 14,
+        "byteSize": 1,
+        "encoding": "Unsigned"
+      },
+      "unit": "%",
+      "domainMin": 0,
+      "domainMax": 100
     },
     {
       "id": "dac32k.enabled",
@@ -342,7 +645,12 @@
       "min": 0,
       "max": 1,
       "default": 1,
-      "curve": "Linear"
+      "curve": "Linear",
+      "wire": "None",
+      "wireCodec": "Enum",
+      "sysex": false,
+      "unit": "enum",
+      "description": "Modo DAC 32 kHz del host; no existe parametro SysEx de patch."
     }
   ],
   "performanceDeck": {
