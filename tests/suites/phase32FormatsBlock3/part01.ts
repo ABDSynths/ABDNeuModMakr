@@ -21,48 +21,48 @@ import {
   writeAkpProgram,
   convertAkpToPreset,
   type AkpProgram,
-} from '../vendor/@abdsynths/shared/Code/SamplerFormats/AkaiAkpFormat.ts';
+} from '../../../vendor/@abdsynths/shared/Code/SamplerFormats/AkaiAkpFormat.ts';
 import {
   isMpcDiskImage,
   isMpc2000Pgm,
   unpackMpc60Audio,
-} from '../vendor/@abdsynths/shared/Code/SamplerFormats/AkaiMpcClassicFormat.ts';
+} from '../../../vendor/@abdsynths/shared/Code/SamplerFormats/AkaiMpcClassicFormat.ts';
 import {
   isKurzweilFile,
   parseKurzweilFile,
-} from '../vendor/@abdsynths/shared/Code/SamplerFormats/KurzweilFormat.ts';
+} from '../../../vendor/@abdsynths/shared/Code/SamplerFormats/KurzweilFormat.ts';
 import {
   isRolandS5xxDiskImage,
   unpackRoland12bitPcm,
   parseRolandS5xxDisk,
   convertRolandS5xxToPreset,
-} from '../vendor/@abdsynths/shared/Code/SamplerFormats/RolandS5xxFormat.ts';
+} from '../../../vendor/@abdsynths/shared/Code/SamplerFormats/RolandS5xxFormat.ts';
 import {
   isCasioFzData,
   parseCasioFz,
   convertCasioFzToPreset,
-} from '../vendor/@abdsynths/shared/Code/SamplerFormats/CasioFzFormat.ts';
+} from '../../../vendor/@abdsynths/shared/Code/SamplerFormats/CasioFzFormat.ts';
 import {
   isYamahaYsfcFile,
   parseYamahaYsfc,
-} from '../vendor/@abdsynths/shared/Code/SamplerFormats/YamahaMotifFormat.ts';
+} from '../../../vendor/@abdsynths/shared/Code/SamplerFormats/YamahaMotifFormat.ts';
 import {
   deobfuscateSynclavierSflc,
   isSynclavierTimbre,
   parseSynclavierTimbre,
   convertSynclavierToPreset,
-} from '../vendor/@abdsynths/shared/Code/SamplerFormats/SynclavierFormat.ts';
+} from '../../../vendor/@abdsynths/shared/Code/SamplerFormats/SynclavierFormat.ts';
 import {
   isFairlightCmiVoice,
   parseFairlightCmiVoice,
   convertFairlightCmiToPreset,
-} from '../vendor/@abdsynths/shared/Code/SamplerFormats/FairlightCmiFormat.ts';
+} from '../../../vendor/@abdsynths/shared/Code/SamplerFormats/FairlightCmiFormat.ts';
 import {
   identifyDiskImageFormat,
-} from '../vendor/@abdsynths/shared/Code/SamplerFormats/IsoFormatIdentifier.ts';
+} from '../../../vendor/@abdsynths/shared/Code/SamplerFormats/IsoFormatIdentifier.ts';
 import {
   parseUniversalSampler,
-} from '../vendor/@abdsynths/shared/Code/SamplerFormats/rawSamplerParsers.ts';
+} from '../../../vendor/@abdsynths/shared/Code/SamplerFormats/rawSamplerParsers.ts';
 
 test('Fase 32 Bloque 3: Classic Vintage Sampler Formats & Disk Images', async (t) => {
 

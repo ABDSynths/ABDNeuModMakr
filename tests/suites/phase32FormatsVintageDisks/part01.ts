@@ -8,17 +8,17 @@ import {
   isRolandDiskImage,
   listRolandDiskPrograms,
   parseRolandDiskProgram,
-} from '../vendor/@abdsynths/shared/Code/SamplerFormats/index.ts';
+} from '../../../vendor/@abdsynths/shared/Code/SamplerFormats/index.ts';
 import {
   parseUniversalSamplerInstrument,
-} from '../vendor/@abdsynths/shared/Code/SamplerFormats/UniversalSamplerModel.ts';
+} from '../../../vendor/@abdsynths/shared/Code/SamplerFormats/UniversalSamplerModel.ts';
 import {
   writeAscii,
   writeU16LE,
   writeU32LE,
   writeU16BE,
   writeU32BE,
-} from './support/samplerBytes.ts';
+} from '../../support/samplerBytes.ts';
 
 describe('Fase 32.5 — Vintage Sampler Disk & ISO Importers (E-mu, Roland)', () => {
   it('1. E-mu Emulator IV (EOS) .e4b bank parsing and program extraction', async () => {
@@ -158,12 +158,12 @@ describe('Fase 32.5 — Vintage Sampler Disk & ISO Importers (E-mu, Roland)', ()
     // FAT area at 0x080800: cluster 2 has end-of-chain marker 0xFFFF
     writeU16LE(rolandBuf, 0x080800 + 2 * 2, 0xffff);
 
-    // Sample directory at 0x0E0800 (index 0)
-    const smpDirOffset = 0x0a0800 + 0x040000;
+    // Sample directory at 0x0D0800 (index 0)
+    const smpDirOffset = 0x0a0800 + 0x030000;
     writeAscii(rolandBuf, smpDirOffset, 'WarmPad_Sample');
     rolandBuf[smpDirOffset + 16] = 0x44; // File type SAMPLE
-    writeU16LE(rolandBuf, smpDirOffset + 26, 2); // FAT entry 2
-    writeU16LE(rolandBuf, smpDirOffset + 28, 1); // 1 cluster
+    writeU16LE(rolandBuf, smpDirOffset + 28, 2); // FAT entry 2
+    writeU16LE(rolandBuf, smpDirOffset + 30, 1); // 1 cluster
 
     // Patch directory at 0x0A8800 (index 0)
     const patchDirOffset = 0x0a8800;

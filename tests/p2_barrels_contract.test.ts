@@ -85,6 +85,7 @@ const BARRELS: BarrelSpec[] = [
   ]),
   B('src/ui/modelConfig/events/index.ts', 'src/ui/modelConfig/events', ['index']),
   B('src/ui/chopper/chopperSessionOps.ts', 'src/ui/chopper/session', ['stemRun']),
+  B('src/ui/chopper/chopperFileOps.ts', 'src/ui/chopper', ['a11yKeyboard', 'actionEventOps', 'auditionOps', 'bindEventsOps', 'canvasOps', 'chopperCanvasContextMenuEvents', 'chopperCanvasDoubleClickEvents', 'chopperCanvasPointerEvents', 'chopperFileOps', 'chopperRenderTemplate', 'chopperSessionOps', 'eventsOps', 'modal/boundaryOps', 'modal/context', 'modal/lifecycle', 'modal/sliceOps', 'modal/state', 'renderOps', 'session/confirmModal', 'session/injectLoop', 'session/injectSlices', 'session/reconcile', 'session/stemModal', 'session/stemRun', 'session/whisperAlign', 'themeOps', 'types']),
   B('src/ui/recorder/takeOps.ts', 'src/ui/recorder/takes'),
   B('src/ui/recorder/renderOps.ts', 'src/ui/recorder/render', ['inspectorEvents', 'inspectorHtml', 'shellHtml']),
   B('src/ui/zoneInspector/zoneTemplates.ts', 'src/ui/zoneInspector/templates', [

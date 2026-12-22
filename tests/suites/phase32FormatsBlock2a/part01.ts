@@ -12,14 +12,14 @@
 import assert from 'node:assert/strict';
 import {
   encodeWavPcm16,
-} from '../src/core/dsp/WavDecoder.ts';
+} from '../../../src/core/dsp/WavDecoder.ts';
 import {
   parseUniversalSamplerInstrument,
   exportUniversalSamplerInstrument,
   FORMAT_CAPABILITIES_REGISTRY,
   createDefaultArticulation,
   type UniversalSamplerInstrument,
-} from '../vendor/@abdsynths/shared/Code/SamplerFormats/index.ts';
+} from '../../../vendor/@abdsynths/shared/Code/SamplerFormats/index.ts';
 
 let passed = 0;
 let failed = 0;

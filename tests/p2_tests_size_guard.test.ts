@@ -20,7 +20,7 @@ const LIMIT = 200;
 /** Módulos internos de suites partidas: fuera del techo de las entradas. */
 const SUITE_INTERNALS = 'tests/suites/';
 /** Oleadas objetivo de partida, en el orden en que se abordan. */
-const TARGET_WAVES = ['3A', '3B', '3C', '3D', '3E'] as const;
+const TARGET_WAVES = ['3B', '3C', '3D', '3E'] as const;
 type TargetWave = (typeof TARGET_WAVES)[number];
 
 /**
@@ -30,13 +30,6 @@ type TargetWave = (typeof TARGET_WAVES)[number];
  */
 const ALLOWANCE: ReadonlyArray<readonly [string, number, TargetWave]> = [
   // 3A formatos · 3B pipeline · 3C import/export · 3D IA · 3E modelo/UI.
-  ['tests/phase32_formats_block2b.test.ts', 354, '3A'],
-  ['tests/phase32_formats_block3.test.ts', 340, '3A'],
-  ['tests/phase2_formats.test.ts', 335, '3A'],
-  ['tests/phase32_formats_block4.test.ts', 330, '3A'],
-  ['tests/phase32_formats_vintage_disks.test.ts', 222, '3A'],
-  ['tests/phase32_formats_block2a.test.ts', 273, '3A'],
-  ['tests/phase28_decent_kontakt.test.ts', 234, '3A'],
   ['tests/audioSlicer.test.ts', 425, '3B'],
   ['tests/phase1_pipeline.test.ts', 342, '3B'],
   ['tests/phase22_advanced_sampler.test.ts', 319, '3B'],
@@ -59,9 +52,9 @@ const ALLOWANCE: ReadonlyArray<readonly [string, number, TargetWave]> = [
  * fichero baja el total; añadir líneas sueltas obliga a partir algo o a subir
  * este presupuesto a mano, que es exactamente el aviso que se busca.
  */
-const TESTS_LINE_BUDGET = 32778;
+const TESTS_LINE_BUDGET = 33114;
 /** Filas heredadas, congeladas: añadir una falla; al partirlas, baja el número. */
-const LEGACY_ROW_BUDGET = 21;
+const LEGACY_ROW_BUDGET = 14;
 const LEGACY_TESTS_500: readonly string[] = [];
 
 const discovered = walk('tests', ['.test.ts']);

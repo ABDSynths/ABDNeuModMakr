@@ -38,10 +38,10 @@ import {
   decodeWav,
   synthesizeDemoWav,
   midiNoteToHz,
-} from '../src/core/dsp/WavDecoder.ts';
-import { SpectralAnalyzer } from '../src/core/dsp/SpectralAnalyzer.ts';
-import { generateScapeSphereFrames } from '../src/core/dsp/ScapeSphereGenerator.ts';
-import type { ProcessConfig, Zone } from '../src/core/types.ts';
+} from '../../../src/core/dsp/WavDecoder.ts';
+import { SpectralAnalyzer } from '../../../src/core/dsp/SpectralAnalyzer.ts';
+import { generateScapeSphereFrames } from '../../../src/core/dsp/ScapeSphereGenerator.ts';
+import type { ProcessConfig, Zone } from '../../../src/core/types.ts';
 
 function assert(condition: boolean, message: string): void {
   if (!condition) {

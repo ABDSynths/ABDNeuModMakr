@@ -41,8 +41,8 @@ import {
   parseNicnt,
   generateMaschineSoundXml,
   parseUniversalSampler,
-} from '../vendor/@abdsynths/shared/Code/SamplerFormats/index.ts';
-import { isSupportedAudioFileName } from '../vendor/@abdsynths/shared/Code/NeuronFormats/UniversalAudioDecoder.ts';
+} from '../../../vendor/@abdsynths/shared/Code/SamplerFormats/index.ts';
+import { isSupportedAudioFileName } from '../../../vendor/@abdsynths/shared/Code/NeuronFormats/UniversalAudioDecoder.ts';
 
 test('Fase 32 Bloque 4 & Audio Format Verification', async (t) => {
   await t.test('1. Audio extension checks: .mp4, .mpa, .ogg, .flac', () => {

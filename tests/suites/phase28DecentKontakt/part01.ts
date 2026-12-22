@@ -1,13 +1,13 @@
 // ABDNeuModMakr — Fase 28: Decent Sampler deep parity + Kontakt inspection/NCW tests
 import assert from 'node:assert/strict';
 import { deflateSync } from 'node:zlib';
-import { parseDecentSamplerPreset, isDecentSamplerEncrypted } from '../src/formats/DecentSamplerParser.ts';
+import { parseDecentSamplerPreset, isDecentSamplerEncrypted } from '../../../src/formats/DecentSamplerParser.ts';
 import {
   inspectKontaktFile,
   parseKontaktXmlZones,
   inflateKontaktPatch,
   decodeNcw,
-} from '../src/formats/KontaktParser.ts';
+} from '../../../src/formats/KontaktParser.ts';
 
 let passed = 0;
 let failed = 0;
