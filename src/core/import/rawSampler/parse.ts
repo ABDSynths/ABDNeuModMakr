@@ -80,17 +80,47 @@ export async function parseUniversalSamplerCapped(
     return parseAbdbankPreset(bytes, progIdx);
   }
 
-  // Emax II intake: convert a detected bank into SFZ + WAV and parse the
-  // generated SFZ through the same capped path (no second pipeline).
+  // Emax II intake: convert a detected bank into a ParsedSamplerPreset built
+  // directly from the bundle's zones and audio files (no SFZ round-trip, since
+  // the universal sampler parser does not consume SFZ text).
   if (typeof data !== 'string') {
     const bytes = new Uint8Array(data);
     const detection = detectEmax2Bank(bytes);
     if (detection && detection.variant === 'emax2' && detection.pcmFormat === 'pcm16le') {
       const bundle = buildEmax2ImportBundle(data, filename, detection);
-      const audioMap = new Map<string, Uint8Array>(
-        bundle.audioFiles.map((f) => [f.name, new Uint8Array(f.buffer)])
+      const audioBuffers = new Map<string, ArrayBuffer>(
+        bundle.audioFiles.map((f) => [f.name, f.buffer])
       );
-      return await parseUniversalSamplerCapped(bundle.sfzFileName, bundle.sfzText, audioMap);
+      const presetName = (filename.replace(/\.[^.]+$/, '') || 'EmaxII').replace(/[^A-Za-z0-9_-]+/g, '_');
+      const regions = bundle.zones.map((zone) => ({
+        id: zone.id,
+        sampleName: zone.audioFileName,
+        samplePath: zone.audioFileName,
+        rootKey: zone.rootKey,
+        lowKey: zone.keyLow,
+        highKey: zone.keyHigh,
+        lowVel: zone.lowVelocity || 1,
+        highVel: zone.highVelocity || 127,
+        detuneCents: zone.detuneCents,
+        volumeDb: 0,
+        pan: 0,
+        loopMode: zone.loopEnabled && zone.loopEndFrame > zone.loopStartFrame ? 'loop_continuous' : 'no_loop',
+        loopStart: zone.loopStartFrame,
+        loopEnd: zone.loopEndFrame,
+        pitchKeytrack: zone.nonTranspose ? 0 : 100,
+      }));
+      const firstRate = bundle.zones.find((z) => z.sampleRateHz !== null)?.sampleRateHz ?? 44100;
+      return finish(filename, {
+        format: 'sfz',
+        formatLabel: 'Emax II',
+        presetName,
+        modelName: presetName,
+        detectedCategory: 'Sampler',
+        suggestedParameterSet: 7,
+        regions,
+        audioBuffers,
+        sampleRate: firstRate,
+      } as ParsedSamplerPreset);
     }
   }
 
