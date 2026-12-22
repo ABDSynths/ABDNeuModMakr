@@ -194,13 +194,21 @@ export function detectEmax2Bank(source: ArrayBuffer | Uint8Array): Emax2Detectio
   const view = new DataView(buffer);
   if (bytes.byteLength < EMAX_PARAM_BYTES) return null;
 
+  // Fast reject for text definitions (XML/JSON/INI): an Emax II bank is
+  // binary, so a buffer whose first significant byte is a text opener can
+  // never be one. Avoids scanning megabytes of `.dspreset`/`.nki`-XML.
+  let first = 0;
+  while (first < bytes.byteLength && (bytes[first] === 0x20 || bytes[first] === 0x09 || bytes[first] === 0x0a || bytes[first] === 0x0d)) first++;
+  if (first < bytes.byteLength && (bytes[first] === 0x3c || bytes[first] === 0x7b || bytes[first] === 0x5b)) return null;
+
   const candidates: number[] = [];
   for (const hit of findSignature(bytes)) {
     candidates.push(hit + EMAX_SIGNATURE.length);
   }
   // Raw banks and disk images: header alone, no signature. Step 2 because all
   // bank pointers are 16-bit aligned; the OS-only images fail the field checks.
-  for (let offset = 0; offset + EMAX_PARAM_BYTES <= bytes.byteLength; offset += 2) {
+  const rawScanLimit = Math.min(bytes.byteLength, (EMAX_PARAM_BYTES + EMAX_SAMPLE_BYTES) * 2);
+  for (let offset = 0; offset + EMAX_PARAM_BYTES <= rawScanLimit; offset += 2) {
     if (view.getUint32(offset + 0x1a4, true) !== SAMPLE_DIR_TOP_CPU) continue;
     if (view.getUint16(offset + 0xca, true) !== 0) continue;
     if (view.getUint32(offset + 0xcc, true) !== 1) continue;
