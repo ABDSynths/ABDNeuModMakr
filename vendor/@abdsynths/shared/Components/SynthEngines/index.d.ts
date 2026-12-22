@@ -17,6 +17,7 @@ export interface EngineMetadata {
   iconSvg: string;
   defaultImage?: string;
   description?: string;
+  defaultThemeFamily?: string;
 }
 
 export interface EngineDrawerCapabilities {
@@ -40,9 +41,18 @@ export interface EngineDrawerCapabilities {
 export declare const ENGINE_DRAWER_CAPABILITIES: Readonly<Record<string, EngineDrawerCapabilities>>;
 export declare function getEngineDrawerCapabilities(engineTypeId: string, isExternalRoute?: boolean): EngineDrawerCapabilities;
 
+export interface EngineCategoryMeta {
+  id: string;
+  label: string;
+  shortLabel: string;
+  accentToken: string;
+}
+
+export declare const ENGINE_CATEGORIES: readonly EngineCategoryMeta[];
 export declare const DEFAULT_ENGINE_METADATA: Readonly<Record<string, EngineMetadata>>;
 export declare function registerEngineMetadata(typeId: string, meta: Partial<EngineMetadata>): void;
 export declare function getEngineMetadata(typeId: string): EngineMetadata;
+export declare function resolveEngineThemeId(typeId: string, polarity?: 'light' | 'dark'): string;
 export declare function renderEngineCoverHtml(typeId: string, coverUrl?: string, title?: string, size?: number): string;
 
 export declare function registerEnginePanel(engineTypeId: string, factory: EnginePanelFactory): void;
@@ -247,7 +257,27 @@ export declare function registerImportedMikroViusBank(name: string, buffer: Arra
 export declare function clearImportedMikroViusBanks(): void;
 export * from './Emax/emaxTypes';
 export * from './Eos/eosTypes';
+export declare const EMULATOR1_FACTORY_PRESETS: readonly Record<string, any>[];
+export declare const EMULATOR1_PARAM_SPECS: readonly any[];
+export declare const EMULATOR1_TELEMETRY_KEYS: readonly string[];
+export declare function createEmulator1EnginePanel(container: HTMLElement, bridge: EnginePanelBridge, options?: EnginePanelOptions): EnginePanelInstance;
 export * from './Tb303/tb303Types';
 export * from './RolandS7xx/rolandS7xxTypes';
 export * from '../CoverPopup/coverPopup';
+export declare const PRO008_MANIFEST: Record<string, any>;
+export declare const PRO008_BLOCK_ROWS: readonly any[];
+export declare const PRO008_PARAM_SPECS: readonly any[];
+export declare const PRO008_PARAM_LOOKUP: Map<string, any>;
+export declare const PRO008_FACTORY_PRESETS: readonly string[];
+export declare const PRO008_UNIFIED_BINDINGS: Record<string, any>;
+export declare const PRO008_DRAWER_CAPABILITIES: EngineDrawerCapabilities;
+export declare function buildPro008Blocks(): any[];
+export declare function parsePro008Syx(bytes: Uint8Array | ArrayBuffer): any[];
+export declare function buildPro008Syx(params?: Record<string, number>, name?: string, slot?: number): Uint8Array<ArrayBuffer>;
+export declare function createPro008EnginePanel(container: HTMLElement, bridge: EnginePanelBridge, options?: EnginePanelOptions): EnginePanelInstance;
+export declare function createPro008BrowserBridge(bridge: Partial<EnginePanelBridge> & Record<string, any>): EnginePanelBridge;
+export declare function createPro008BankManagerHostBridge(bridge: Partial<EnginePanelBridge> & Record<string, any>): Record<string, any>;
+export declare function registerImportedPro008Bank(fileName: string, buffer: ArrayBufferLike, coverUrl?: string): any;
+export declare function listImportedPro008Banks(coverUrl?: string): any[];
+export declare function clearImportedPro008Banks(): void;
 

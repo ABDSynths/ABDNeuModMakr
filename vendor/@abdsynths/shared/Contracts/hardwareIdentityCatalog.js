@@ -6,8 +6,10 @@ import abdMcx0x from './abd_mcx0x.json' with { type: 'json' };
 import abdMcs48 from './abd_mcs48.json' with { type: 'json' };
 import abdSm002 from './abd_sm002.json' with { type: 'json' };
 import neuronik from './neuronik.json' with { type: 'json' };
+import hartmannNeuron from './hartmann_neuron.json' with { type: 'json' };
 import accessVirusBc from './access_virus_bc.json' with { type: 'json' };
 import deepmind12 from './behringer_deepmind12.json' with { type: 'json' };
+import pro800 from './behringer_pro800.json' with { type: 'json' };
 import deepmind12d from './behringer_deepmind12d.json' with { type: 'json' };
 import deepmind6 from './behringer_deepmind6.json' with { type: 'json' };
 import jt4000 from './behringer_jt4000.json' with { type: 'json' };
@@ -30,10 +32,13 @@ import airaScooper from './roland_aira_scooper.json' with { type: 'json' };
 import airaTorcido from './roland_aira_torcido.json' with { type: 'json' };
 import rolandD2 from './roland_d2.json' with { type: 'json' };
 import rolandD50 from './roland_d50.json' with { type: 'json' };
+import rolandD70 from './roland_d70.json' with { type: 'json' };
+import rolandD110 from './roland_d110.json' with { type: 'json' };
 import rolandHs60 from './roland_hs60.json' with { type: 'json' };
 import juno106 from './roland_juno106.json' with { type: 'json' };
 import juno6 from './roland_juno6.json' with { type: 'json' };
 import juno60 from './roland_juno60.json' with { type: 'json' };
+import rolandJv880 from './roland_jv880.json' with { type: 'json' };
 import mc303 from './roland_mc303.json' with { type: 'json' };
 import mt32 from './roland_mt32.json' with { type: 'json' };
 import sc55 from './roland_sc55.json' with { type: 'json' };
@@ -41,15 +46,16 @@ import tb303 from './roland_tb303.json' with { type: 'json' };
 import tr808 from './roland_tr808.json' with { type: 'json' };
 import tr909 from './roland_tr909.json' with { type: 'json' };
 import trDigital from './roland_tr_digital.json' with { type: 'json' };
+import rolandU220 from './roland_u220.json' with { type: 'json' };
 import dx7ii from './yamaha_dx7ii.json' with { type: 'json' };
 import { createHardwareIdentityMatcher, hexBytes } from './hardwareIdentityMatcher.js';
 
 const CONTRACTS = [
-  abdMcx0x, abdMcs48, abdSm002, neuronik, accessVirusBc, deepmind12, deepmind12d, deepmind6, jt4000, modular140, provsMini,
+  abdMcx0x, abdMcs48, abdSm002, neuronik, hartmannNeuron, accessVirusBc, deepmind12, deepmind12d, deepmind6, pro800, jt4000, modular140, provsMini,
   bossDr5, casioCz1, casioCz1000, casioCz101, casioCz5000, emuEmax2,
   microkorg, ms2000, prophecy, moogMinimoog, airaBitrazer, airaDemora, airaPatchSpec,
-  airaScooper, airaTorcido, rolandD2, rolandD50, rolandHs60, juno106,
-  juno6, juno60, mc303, mt32, sc55, tb303, tr808, tr909, trDigital, dx7ii,
+  airaScooper, airaTorcido, rolandD2, rolandD50, rolandD70, rolandD110, rolandHs60, juno106,
+  juno6, juno60, mc303, rolandJv880, mt32, sc55, tb303, tr808, tr909, trDigital, rolandU220, dx7ii,
 ];
 
 const MATCHER = createHardwareIdentityMatcher(CONTRACTS);

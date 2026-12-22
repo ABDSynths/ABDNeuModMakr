@@ -5,7 +5,8 @@
  */
 
 import { UnitEngineShell, attachShellUniversalLcd, createDisplayStateBus, createKitStatusPill } from '../../UnitKit/index.js';
-import { registerEnginePanel } from '../enginePanelRegistry.js';
+import { registerEngineMetadata, registerEngineDefinition } from '../enginePanelRegistry.js';
+import { ROMPLER_MANIFESTS } from './structuredRomplerBlocks.js';
 import { triggerD50SyxDownload } from '../LinearArithmetic/la50SysexBankStore.js';
 import { createJv880BrowserBridge } from './jv880SysexBankStore.js';
 import { ROMPLER_I18N } from './romplerParamSpecs.js';
@@ -24,9 +25,10 @@ export class StructuredRomplerPanel {
     this.modView = null;
     this.drumView = null;
     this.lcdApi = null;
-    const isJv = this.engineTypeId === 'jv880_synth';
-    this.displayBus = createDisplayStateBus({
-      idleTitle: bridge?.getPresetName?.() || (isJv ? 'A.Piano 1' : 'Init'),
+    const isJv = this.engineTypeId === 'jv880_synth', isU220 = this.engineTypeId === 'u220_synth', isD70 = this.engineTypeId === 'd70_synth';
+    this.ownsDisplayBus = !options.displayBus;
+    this.displayBus = options.displayBus || createDisplayStateBus({
+      idleTitle: bridge?.getPresetName?.() || (isD70 ? 'TVF Piano' : isU220 ? 'A.PIANO 1' : isJv ? 'A.Piano 1' : 'Init'),
     });
 
     this.shell = new UnitEngineShell(container, this.bridge, {
@@ -35,6 +37,8 @@ export class StructuredRomplerPanel {
       locale: options.locale,
       initialTab: 'partials',
       showHeaderBar: options.showHeaderBar,
+      showTabBar: options.showTabBar,
+      showPresetsTab: options.showPresetsTab,
       ...(options.skin ? { skin: options.skin } : {}),
       panelClass: 'abd-engine-panel--rompler',
       browseTabLabel: ROMPLER_I18N.en.tabBrowse,
@@ -56,14 +60,16 @@ export class StructuredRomplerPanel {
   }
 
   _buildContent(shell) {
-    const isJv = this.engineTypeId === 'jv880_synth';
-    this.lcdApi = attachShellUniversalLcd(shell, { bus: this.displayBus, sectionTag: isJv ? 'JV-880' : 'ROMPLER' });
+    const isJv = this.engineTypeId === 'jv880_synth', isU220 = this.engineTypeId === 'u220_synth', isD70 = this.engineTypeId === 'd70_synth';
+    this.lcdApi = attachShellUniversalLcd(shell, { bus: this.displayBus, sectionTag: isD70 ? 'D-70' : isU220 ? 'U-220' : isJv ? 'JV-880' : 'ROMPLER' });
     const opts = { locale: shell.locale, context: shell.context, engineTypeId: this.engineTypeId, onParamInput: this.lcdApi.onParamInput };
 
-    createKitStatusPill(shell.auxEl, {
-      label: isJv ? 'SUPER JV-880 // 4-TONE' : 'ROMPLER // 4-PARTIAL',
-      lit: true,
-    });
+    if (shell.auxEl) {
+      createKitStatusPill(shell.auxEl, {
+        label: isD70 ? 'ROLAND D-70 // SUPER LA + DLM' : isU220 ? 'ROLAND U-220 // RS-PCM' : isJv ? 'SUPER JV-880 // 4-TONE' : 'ROMPLER // 4-PARTIAL',
+        lit: true,
+      });
+    }
 
     if (isJv) {
       const btn = document.createElement('button');
@@ -94,8 +100,9 @@ export class StructuredRomplerPanel {
     this.isDrumMode = Boolean(isDrum);
     const t = ROMPLER_I18N[this.shell.locale] || ROMPLER_I18N.en;
     const labels = this.el.querySelectorAll('.abd-engine-tab-label');
-    if (labels[1]) labels[1].textContent = this.isDrumMode ? t.tabDrumPads : t.tabPartials;
-    if (labels[2]) labels[2].textContent = this.isDrumMode ? t.tabDrumMaster : t.tabMod;
+    const offset = this.options.showPresetsTab === false ? 0 : 1;
+    if (labels[offset]) labels[offset].textContent = this.isDrumMode ? t.tabDrumPads : t.tabPartials;
+    if (labels[offset + 1]) labels[offset + 1].textContent = this.isDrumMode ? t.tabDrumMaster : t.tabMod;
     const chromEl = this.el.querySelector('[data-subpane="chrom"]');
     const drumEl = this.el.querySelector('[data-subpane="drum"]');
     if (chromEl) chromEl.hidden = this.isDrumMode;
@@ -149,7 +156,7 @@ export class StructuredRomplerPanel {
   setLocale(locale) { this.shell.setLocale(locale); }
   refreshBrowser() { this.shell.refreshBrowser(); }
   destroy() {
-    this.displayBus?.destroy();
+    if (this.ownsDisplayBus) this.displayBus?.destroy();
     this.displayBus = null;
     this.shell.destroy();
   }
@@ -163,5 +170,20 @@ export function createJv880EnginePanel(container, bridge, options = {}) {
   return new StructuredRomplerPanel(container, bridge, { ...options, engineTypeId: 'jv880_synth' });
 }
 
-registerEnginePanel('structured_rompler', createStructuredRomplerPanel);
-registerEnginePanel('jv880_synth', createJv880EnginePanel);
+export function createU220EnginePanel(container, bridge, options = {}) {
+  return new StructuredRomplerPanel(container, bridge, { ...options, engineTypeId: 'u220_synth' });
+}
+
+export function createD70EnginePanel(container, bridge, options = {}) {
+  return new StructuredRomplerPanel(container, bridge, { ...options, engineTypeId: 'd70_synth' });
+}
+
+registerEngineMetadata('u220_synth', {
+  typeId: 'u220_synth', displayName: 'ABDRU220 (Roland U-220 / U-110 / CM-32P)', shortBadge: 'U220', defaultThemeFamily: 'u220',
+  category: 'rompler', accentToken: 'var(--color-accent)', defaultImage: '/assets/models/roland-u220.webp',
+  description: 'Módulo RS-PCM Roland U-220 / U-110 / CM-32P: 506 tonos, 410 ondas PCM reales + tarjetas SN-U110 y kit de batería.',
+});
+registerEngineDefinition({ typeId: 'structured_rompler', createPanel: createStructuredRomplerPanel, factoryPresets: ROMPLER_MANIFESTS.structured_rompler.factoryPresets });
+registerEngineDefinition({ typeId: 'jv880_synth', createPanel: createJv880EnginePanel, factoryPresets: ROMPLER_MANIFESTS.jv880_synth.factoryPresets });
+registerEngineDefinition({ typeId: 'u220_synth', createPanel: createU220EnginePanel, factoryPresets: ROMPLER_MANIFESTS.u220_synth.factoryPresets });
+registerEngineDefinition({ typeId: 'd70_synth', createPanel: createD70EnginePanel, factoryPresets: ROMPLER_MANIFESTS.d70_synth.factoryPresets });

@@ -27,6 +27,7 @@ export { TrajectoryStick2D } from './trajectoryStick2D.js';
 export { StepButtonStrip } from './Controls/stepButtonStrip.js';
 export { CompactTransportBar } from './Controls/compactTransportBar.js';
 export { CompactStereoVu } from './Controls/compactStereoVu.js';
+export { AnalogStereoVuMeter } from './Controls/analogStereoVuMeter.js';
 export { MpcPadMatrix } from './Controls/MpcPadMatrix.js';
 export { PerformanceDeck } from './PerformanceDeck/performanceDeck.js';
 
@@ -118,6 +119,11 @@ export {
   renderMenuItemHtml,
   attachNavRightOverflow,
   SysExIcon,
+  NAV_UNDO_SVG,
+  NAV_REDO_SVG,
+  buildStandardViewMenu,
+  buildStandardHelpMenu,
+  buildStandardHardwareSubmenu,
 } from './synthNavBar.js';
 export { HistoryManager, createHistoryManager } from '../Utils/HistoryManager.js';
 
@@ -174,13 +180,16 @@ export { SHARED_EN, SHARED_ES, SHARED_LOCALES, DEFAULT_STORAGE_KEY, deepMergeLoc
 
 // Universal Modals: Multi-Bus Effects Rack & Master Global LFOs
 export { MultiBusFxRackModal, FxPickerModal, openFxPicker, buildFxCoverPopupData, MultiBusFxRackLcd, FxTopologyDiagram, renderTopologySvg, TOPOLOGY_NAMES, REVERB_MACROS, CHORUS_MACROS, DELAY_MODES, AUX_MODES, findAlgorithmById, findAlgorithmByFxId, getAllAlgorithms, FX_ALGORITHMS, FX_CATEGORIES } from './multiBusFxRackModal.js';
+export { FxRackChassisPanel } from './MultiBusFxRack/FxRackChassisPanel.js';
 export { GlobalLfoModal, GLOBAL_LFO_WAVES, LFO_SYNC_DIVISIONS, GLOBAL_LFO1_TARGETS, GLOBAL_LFO2_TARGETS } from './globalLfoModal.js';
 export { PianoRollModal } from './PianoRoll/pianoRollModal.js';
 export { MpcPadModal } from './Pads/MpcPadModal.js';
 export { GrooveArpeggiatorModal } from './Arpeggiator/GrooveArpeggiatorModal.js';
+export { createStandaloneArpRunner } from './Arpeggiator/StandaloneArpRunner.js';
 export { ARP_MOTIFS, ARP_RATES, ARP_SYNC_RATES_16, ARP_CLOCK_DIVIDERS, ARP_VEL_GATE_MODES, ARP_PATTERNS, ARP_VIRUS_PATTERNS, ARP_LATCH_MODES, DEFAULT_ARP_STATE, createDefaultArpSteps } from './Arpeggiator/grooveArpeggiatorContract.js';
 export * from './ControlSequencer/index.js';
 export * from './ChordMemory/index.js';
+export * from './MicroTuning/index.js';
 export { GrooveShuffleModal } from './GrooveShuffle/grooveShuffleModal.js';
 export { GROOVE_ALGORITHMS, GROOVE_RESOLUTIONS, GROOVE_MODES, calculateGrooveTick } from './GrooveShuffle/grooveShuffleContract.js';
 export {
@@ -196,6 +205,7 @@ export * from './SynthEngines/index.js';
 export * from './UnitKit/index.js';
 export * from './FxFaceplates/index.js';
 export * from './MidiFaceplates/index.js';
+export * from './MidiMonitor/index.js';
 export * from './WebFrame/index.js';
 export * from './BankManager/index.js';
 export { renderModulationArcSvg, createModulationRingsController } from './Controls/ModulationRings.js';
@@ -213,4 +223,5 @@ export {
 } from './PatchCables/rackSelection.js';
 export { formatSignalProbeReadout, createSignalProbeTooltip } from './UnitKit/signalProbeTooltip.js';
 export { openRecordWavModal } from './RecordWavModal.js';
+export { parseMidiFileToTracks, encodeNotesToMidiBytes, openMidiTrackPicker } from './PianoRoll/pianoRollMidiImport.js';
 

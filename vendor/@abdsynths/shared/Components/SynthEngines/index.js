@@ -6,9 +6,10 @@
 
 export {
   registerEnginePanel, getEnginePanelFactory, listRegisteredEnginePanels,
-  mountEnginePanel, EnginePanelHost, DEFAULT_ENGINE_METADATA,
+  mountEnginePanel, EnginePanelHost, DEFAULT_ENGINE_METADATA, ENGINE_CATEGORIES,
   registerEngineMetadata, getEngineMetadata, renderEngineCoverHtml,
   registerEngineDefinition, getEngineFactoryPresets, isRegisteredAlgorithmicEngine,
+  resolveEngineThemeId,
 } from './enginePanelRegistry.js';
 
 export { GenericEnginePanel, createGenericEnginePanel } from './genericEnginePanel.js';
@@ -17,7 +18,8 @@ export {
   resolveUnifiedEngineControls, getEngineDrawerCapabilities,
 } from './Common/unifiedEngineControlSpecs.js';
 
-export { StructuredRomplerPanel, createStructuredRomplerPanel, createJv880EnginePanel } from './StructuredRompler/structuredRomplerPanel.js';
+export { StructuredRomplerPanel, createStructuredRomplerPanel, createJv880EnginePanel, createU220EnginePanel, createD70EnginePanel } from './StructuredRompler/structuredRomplerPanel.js';
+export { ROMPLER_MANIFESTS, buildStructuredRomplerBlocks } from './StructuredRompler/structuredRomplerBlocks.js';
 export { JV880_FACTORY_NAMES, JV880_WAVE_NAMES, parseJv880SyxBuffer, encodeJv880PatchToDt1Syx } from './StructuredRompler/jv880SysexCodec.js';
 export { createJv880BrowserBridge, registerImportedJv880Bank } from './StructuredRompler/jv880SysexBankStore.js';
 
@@ -25,7 +27,12 @@ export { Mcs48EnginePanel, createMcs48EnginePanel } from './Mcs48/Mcs48EnginePan
 export { MCS48_PARAMETERS_SPEC, MCS48_PARAM_LOOKUP, MCS48_VOICE_PARAMS, MCS48_TELEMETRY_KEYS } from './Mcs48/mcs48ParamSpecs.js';
 
 export { La50EnginePanel, createLa50EnginePanel } from './LinearArithmetic/La50EnginePanel.js';
-export { registerImportedD50Bank } from './LinearArithmetic/la50SysexBankStore.js';
+export { LA50_MANIFEST, LA50_MANIFESTS, buildLa50ToneBlockRows } from './LinearArithmetic/la50Blocks.js';
+export { LA50_PARAM_SPECS, LA50_I18N, LA50_TONES, LA50_KEY_MODES, LA50_PROFILES, LA50_FACTORY_NAMES } from './LinearArithmetic/la50ParamSpecs.js';
+export { D50_NAME_CHARS, parseD50SyxBuffer, encodeD50HexToDt1Syx, unpackLa50SyxHexToFlatParams } from './LinearArithmetic/la50SysexCodec.js';
+export { CM32_TONES, CM32_FACTORY_NAMES, parseCm32SyxBuffer, encodeCm32HexToDt1Syx, unpackCm32HexToFlatParams } from './LinearArithmetic/cm32SysexCodec.js';
+export { mountLa50HeaderControls } from './LinearArithmetic/la50HeaderControls.js';
+export { registerImportedD50Bank, triggerD50SyxDownload } from './LinearArithmetic/la50SysexBankStore.js';
 
 export { Tb303EnginePanel, createTb303EnginePanel } from './Tb303/Tb303EnginePanel.js';
 export {
@@ -42,6 +49,10 @@ export {
 
 export { EosEnginePanel, createEosEnginePanel } from './Eos/EosEnginePanel.js';
 export { EOS_FACTORY_PRESETS, EOS_PARAM_SPECS, EOS_TELEMETRY_KEYS } from './Eos/eosParamSpecs.js';
+
+export { Emulator1EnginePanel, createEmulator1EnginePanel } from './Emulator1/Emulator1EnginePanel.js';
+export { EMULATOR1_FACTORY_PRESETS, EMULATOR1_PARAM_SPECS, EMULATOR1_TELEMETRY_KEYS } from './Emulator1/emulator1ParamSpecs.js';
+export { EMULATOR1_UNIFIED_BINDINGS, EMULATOR1_DRAWER_CAPABILITIES } from './Emulator1/emulator1UnifiedBindings.js';
 
 export {
   ROMPLER_I18N, ROMPLER_PARAM_SPECS, ROMPLER_STRUCTURES, ROMPLER_SOURCES,
@@ -127,3 +138,18 @@ export {
   createMikroViusBrowserBridge, createMikroViusBankManagerHostBridge,
   registerImportedMikroViusBank, listImportedMikroViusBanks, clearImportedMikroViusBanks,
 } from './MikroVius/mikroViusSysexBankStore.js';
+export { Mc303EnginePanel, createMc303EnginePanel, MC303_MANIFEST } from './Mc303/Mc303EnginePanel.js';
+export { MC303_TONE_BLOCK_ROWS, buildMc303DrumPadBlock, MC303_ALL_PARAM_SPECS } from './Mc303/mc303Blocks.js';
+export { MC303_PARAMETER_SPEC, MC303_FACTORY_PRESETS, MC303_DRUM_QUICK_NOTES } from './Mc303/mc303ParamSpecs.js';
+export { Mc303DrumMapView } from './Mc303/mc303DrumMapView.js';
+export { Mc303DrumKitOverview } from './Mc303/mc303DrumKitOverview.js';
+export { MC303_UNIFIED_BINDINGS, MC303_DRAWER_CAPABILITIES } from './Mc303/mc303UnifiedBindings.js';
+export { Pro008EnginePanel, createPro008EnginePanel, PRO008_MANIFEST } from './Pro008/Pro008EnginePanel.js';
+export { PRO008_BLOCK_ROWS, buildPro008Blocks } from './Pro008/pro008Blocks.js';
+export { PRO008_PARAM_SPECS, PRO008_PARAM_LOOKUP, PRO008_FACTORY_PRESETS } from './Pro008/pro008ParamSpecs.js';
+export { parsePro008Syx, buildPro008Syx } from './Pro008/pro008SysexCodec.js';
+export {
+  createPro008BrowserBridge, createPro008BankManagerHostBridge,
+  registerImportedPro008Bank, listImportedPro008Banks, clearImportedPro008Banks,
+} from './Pro008/pro008SysexBankStore.js';
+export { PRO008_UNIFIED_BINDINGS, PRO008_DRAWER_CAPABILITIES } from './Pro008/pro008UnifiedBindings.js';

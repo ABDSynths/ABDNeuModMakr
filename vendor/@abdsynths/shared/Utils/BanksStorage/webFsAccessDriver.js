@@ -31,13 +31,13 @@ function base64ToBytes(b64) {
 async function walkDir(dirHandle, prefix, scopeModels, items) {
   for await (const [name, entry] of dirHandle.entries()) {
     const relPath = prefix ? `${prefix}/${name}` : name;
-    if (relPath.startsWith('_meta')) continue;
+    if (relPath.startsWith('_meta') || relPath.startsWith('_originals') || relPath.startsWith('_covers')) continue;
     if (entry.kind === 'directory') {
       if (scopeModels?.length && !prefix && name !== '_inbox' && !scopeModels.includes(name)) continue;
       await walkDir(entry, relPath, scopeModels, items);
       continue;
     }
-    if (name === 'library.json' || name.endsWith('.webp') || name.endsWith('.meta.json') || name.endsWith('.tmp')) continue;
+    if (name === 'library.json' || name === 'brand.json' || name === 'model.json' || name.endsWith('.webp') || name.endsWith('.meta.json') || name.endsWith('.tmp')) continue;
     const file = await entry.getFile();
     const dot = name.lastIndexOf('.');
     items.push({
@@ -64,7 +64,7 @@ export function createWebFsAccessDriver(initialHandle = null) {
     supportsNativeFs: false,
     getHandle: () => rootHandle,
     async getConfig() {
-      return { banksRootDir: rootHandle?.name || '', defaultDir: '', exists: Boolean(rootHandle) };
+      return { banksRootDir: rootHandle?.name || '', defaultDir: '', configured: Boolean(rootHandle), exists: Boolean(rootHandle) };
     },
     async pickBanksRootDir(startInHandle = null) {
       const picker = globalThis.window?.showDirectoryPicker || globalThis.showDirectoryPicker;
@@ -76,7 +76,7 @@ export function createWebFsAccessDriver(initialHandle = null) {
         if (!hint || err?.name === 'AbortError') throw err;
         rootHandle = await picker({ mode: 'readwrite' });
       }
-      return { banksRootDir: rootHandle.name, defaultDir: '', exists: true };
+      return { banksRootDir: rootHandle.name, defaultDir: '', configured: true, exists: true };
     },
     async listTree(opts = {}) {
       const root = requireRoot();
@@ -108,7 +108,11 @@ export function createWebFsAccessDriver(initialHandle = null) {
       return { ok: true, relPath };
     },
     async moveItem(fromRelPath, toRelPath) {
+      if (String(fromRelPath).toLowerCase() === String(toRelPath).toLowerCase()) {
+        return { ok: true, fromRelPath, toRelPath: fromRelPath };
+      }
       const readRes = await this.readFile(fromRelPath, 'base64');
+      if (!readRes?.ok || readRes.content == null) return { ok: false, error: readRes?.error || 'Source not found' };
       await this.writeFileAtomic(toRelPath, readRes.content, 'base64');
       await this.deleteItem(fromRelPath);
       return { ok: true, fromRelPath, toRelPath };

@@ -505,6 +505,30 @@
               "items": {
                 "type": "string"
               }
+            },
+            "addressBytes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4,
+              "description": "Number of 7-bit address bytes following dumpCommandHex (0 for unaddressed single-frame dumps; 3 or 4 for addressed memory-mapped SysEx)."
+            },
+            "bankBaseAddressHex": {
+              "type": "string",
+              "description": "Hex byte sequence of internal bank memory start address (e.g. '02 00 00' or '08 00 00')."
+            },
+            "editBufferAddressHex": {
+              "type": "string",
+              "description": "Hex byte sequence of temporary edit buffer start address for live patch auditioning (e.g. '00 00 00' or '04 00 00')."
+            },
+            "patchStrideBytes": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Address stride in bytes between consecutive patches in bank memory (defaults to patchDataSize)."
+            },
+            "maxPayloadChunkBytes": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Maximum data payload bytes per addressed SysEx packet before splitting into consecutive addressed frames."
             }
           },
           "additionalProperties": false
@@ -515,6 +539,36 @@
     "isSoftsynth": {
       "type": "boolean",
       "description": "true si esto emula hardware en software en lugar de describir una maquina fisica. Existe porque `deviceType` no tiene ningun valor de software: sin este campo, un perfil emulado y uno real son indistinguibles para quien lo lee."
+    },
+    "hardwareSpecs": {
+      "type": "object",
+      "description": "Ficha técnica descriptiva del equipo (año, síntesis, polifonía, teclados, conectividad, dimensiones, notas, enlaces).",
+      "additionalProperties": false,
+      "properties": {
+        "manufacturer": { "type": "string" },
+        "model": { "type": "string" },
+        "year": { "type": ["integer", "string", "null"] },
+        "type": { "type": "string" },
+        "synthesis": { "type": "string" },
+        "polyphony": { "type": ["integer", "string", "null"] },
+        "voices": { "type": ["integer", "string", "null"] },
+        "oscillators": { "type": "string" },
+        "keyboard": { "type": "string" },
+        "display": { "type": "string" },
+        "midi": { "type": "string" },
+        "audio": { "type": "string" },
+        "connections": { "type": "array", "items": { "type": "string" } },
+        "effects": { "type": "string" },
+        "arpeggiator": { "type": "string" },
+        "sequencer": { "type": "string" },
+        "modMatrix": { "type": "string" },
+        "dimensions": { "type": "string" },
+        "weight": { "type": "string" },
+        "power": { "type": "string" },
+        "firmware": { "type": ["string", "null"] },
+        "links": { "type": "object", "additionalProperties": { "type": "string" } },
+        "notes": { "type": "string" }
+      }
     }
   },
   "additionalProperties": false,

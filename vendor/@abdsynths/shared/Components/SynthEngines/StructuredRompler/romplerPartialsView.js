@@ -19,9 +19,9 @@ import {
 } from './romplerParamSpecs.js';
 import { RomplerWavePicker } from './romplerWavePicker.js';
 
-const OSC_KNOBS = [['coarse', ROMPLER_PARAM_SPECS.coarse], ['fine', ROMPLER_PARAM_SPECS.fine], ['pw', ROMPLER_PARAM_SPECS.pw], ['level', ROMPLER_PARAM_SPECS.level], ['pan', ROMPLER_PARAM_SPECS.pan], ['velLo', ROMPLER_PARAM_SPECS.velLo], ['velHi', ROMPLER_PARAM_SPECS.velHi]];
+const OSC_KNOBS = [['coarse', ROMPLER_PARAM_SPECS.coarse], ['fine', ROMPLER_PARAM_SPECS.fine], ['pw', ROMPLER_PARAM_SPECS.pw], ['level', ROMPLER_PARAM_SPECS.level], ['pan', ROMPLER_PARAM_SPECS.pan], ['velLo', ROMPLER_PARAM_SPECS.velLo], ['velHi', ROMPLER_PARAM_SPECS.velHi], ['velCurve', ROMPLER_PARAM_SPECS.velCurve]];
 const FILT_KNOBS = [['cutoffHz', ROMPLER_PARAM_SPECS.cutoffHz], ['resonance', ROMPLER_PARAM_SPECS.resonance], ['morph', ROMPLER_PARAM_SPECS.morph], ['drive', ROMPLER_PARAM_SPECS.drive], ['filterEnvOct', ROMPLER_PARAM_SPECS.filterEnvOct], ['pitchEnvSemi', ROMPLER_PARAM_SPECS.pitchEnvSemi]];
-const ENV_SUBKEYS = [['t1Ms', ROMPLER_PARAM_SPECS.t1Ms], ['l1', ROMPLER_PARAM_SPECS.l1], ['t2Ms', ROMPLER_PARAM_SPECS.t2Ms], ['l2', ROMPLER_PARAM_SPECS.l2], ['t3Ms', ROMPLER_PARAM_SPECS.t3Ms], ['l3', ROMPLER_PARAM_SPECS.l3], ['t4Ms', ROMPLER_PARAM_SPECS.t4Ms]];
+const ENV_SUBKEYS = [['t0Ms', ROMPLER_PARAM_SPECS.t0Ms], ['l0', ROMPLER_PARAM_SPECS.l0], ['t1Ms', ROMPLER_PARAM_SPECS.t1Ms], ['l1', ROMPLER_PARAM_SPECS.l1], ['t2Ms', ROMPLER_PARAM_SPECS.t2Ms], ['l2', ROMPLER_PARAM_SPECS.l2], ['t3Ms', ROMPLER_PARAM_SPECS.t3Ms], ['l3', ROMPLER_PARAM_SPECS.l3], ['t4Ms', ROMPLER_PARAM_SPECS.t4Ms], ['l4', ROMPLER_PARAM_SPECS.l4]];
 const ENV_KINDS = ['amp', 'flt', 'pit'];
 
 export class RomplerPartialsView {
@@ -47,7 +47,9 @@ export class RomplerPartialsView {
     this.destroy();
     const t = ROMPLER_I18N[this.locale] || ROMPLER_I18N.en;
     const pPrefix = `p${this.activePartial}`;
-    const isJv = this.bridge.getDescriptor?.()?.typeId === 'jv880_synth';
+    const typeId = this.bridge.getDescriptor?.()?.typeId || '';
+    const isJv = typeId === 'jv880_synth', isD70 = typeId === 'd70_synth';
+    const isPcmOnly = isJv || typeId === 'u220_synth' || isD70;
     const opts = { locale: this.locale, context: this.context, onParamInput: this.onParamInput };
 
     this.paneEl.innerHTML = `<div class="abd-kit-pane-body"><div class="abd-kit-grid-2" data-el="g1"></div><div class="abd-kit-grid-2" data-el="g2"></div></div>`;
@@ -65,9 +67,9 @@ export class RomplerPartialsView {
     pcmRow.append(pcmWave, pcmTogs);
     cOsc.bodyEl.append(row1, row2, row3, vaRow, pcmRow);
 
-    const applySrcVis = (srcIdx) => { const isVa = !isJv && Math.round(srcIdx) === 2; vaRow.hidden = !isVa; pcmRow.hidden = isVa; };
-    const updPwVis = (wIdx) => { const w = Math.round(wIdx); if (this.pwCell) this.pwCell.hidden = isJv || !(w === 1 || w === 4); };
-    const updMorphVis = (fmIdx) => { if (this.morphCell) this.morphCell.hidden = isJv || Math.round(fmIdx) !== 4; };
+    const applySrcVis = (srcIdx) => { const isVa = !isPcmOnly && Math.round(srcIdx) === 2; vaRow.hidden = !isVa; pcmRow.hidden = isVa; };
+    const updPwVis = (wIdx) => { const w = Math.round(wIdx); if (this.pwCell) this.pwCell.hidden = isPcmOnly || !(w === 1 || w === 4); };
+    const updMorphVis = (fmIdx) => { if (this.morphCell) this.morphCell.hidden = isPcmOnly || Math.round(fmIdx) !== 4; };
 
     mountKitSegmented(row1, this.scope, this.bridge, {
       key: 'structure', label: t.structure, default: 0,
@@ -84,8 +86,8 @@ export class RomplerPartialsView {
     row3.append(enWrap, srcWrap);
     mountKitToggle(enWrap, this.scope, this.bridge, { key: `${pPrefix}.enabled`, label: t.active, default: this.activePartial === 1 ? 1 : 0 }, opts);
     mountKitSegmented(srcWrap, this.scope, this.bridge, {
-      key: `${pPrefix}.source`, label: t.source, default: isJv ? 1 : 2,
-      choices: ROMPLER_SOURCES.map((l, i) => ({ label: l, value: i, disabled: isJv && i !== 1 })),
+      key: `${pPrefix}.source`, label: t.source, default: isPcmOnly ? 1 : 2,
+      choices: ROMPLER_SOURCES.map((l, i) => ({ label: l, value: i, disabled: isPcmOnly && i !== 1 })),
     }, { ...opts, onParamInput: (k, v, s) => { applySrcVis(v); this.onParamInput?.(k, v, s); } });
     this.scope.keyMap.get(`${pPrefix}.source`)?.push({ setter: (v) => applySrcVis(v) });
 
@@ -106,8 +108,8 @@ export class RomplerPartialsView {
     cTon.bodyEl.appendChild(fTop);
 
     mountKitSegmented(fModW, this.scope, this.bridge, {
-      key: `${pPrefix}.filterModel`, label: t.filterModel, default: isJv ? 1 : 5,
-      choices: ROMPLER_FILTER_MODELS.map((l, i) => ({ label: l, value: i, disabled: isJv && i !== 1 })),
+      key: `${pPrefix}.filterModel`, label: t.filterModel, default: (isJv || isD70) ? 1 : 5,
+      choices: ROMPLER_FILTER_MODELS.map((l, i) => ({ label: l, value: i, disabled: (isJv || isD70) && i !== 1 })),
     }, { ...opts, onParamInput: (_k, v) => updMorphVis(v) });
     this.scope.keyMap.get(`${pPrefix}.filterModel`)?.push({ setter: (v) => updMorphVis(v) });
     mountKitSegmented(fModeW, this.scope, this.bridge, { key: `${pPrefix}.filterMode`, label: t.filterMode, choices: ROMPLER_FILTER_MODES, default: 0 }, opts);
@@ -117,6 +119,10 @@ export class RomplerPartialsView {
     for (const [sfx, sp] of OSC_KNOBS) {
       const { cell } = mountKitKnob(subOsc.bodyEl, this.scope, this.bridge, { ...sp, key: `${pPrefix}.${sfx}` }, { ...opts, size: 'sm' });
       if (sfx === 'pw') this.pwCell = cell;
+    }
+    if (isD70) {
+      mountKitKnob(subOsc.bodyEl, this.scope, this.bridge, { ...ROMPLER_PARAM_SPECS.altStart, key: `${pPrefix}.altStart` }, { ...opts, size: 'sm' });
+      mountKitKnob(subOsc.bodyEl, this.scope, this.bridge, { ...ROMPLER_PARAM_SPECS.loopTune, key: `${pPrefix}.loopTune` }, { ...opts, size: 'sm' });
     }
 
     const cFlt = createKitCard(g2, { id: 'rompler-flt', title: this.locale === 'es' ? 'Filtro 1 & Prof. Envolventes' : 'Filter 1 & Env Depths' });
@@ -135,9 +141,9 @@ export class RomplerPartialsView {
     this.scope.register('', envSeg.control);
 
     this.renderEnvKnobs();
-    applySrcVis(isJv ? 1 : (this.bridge.getParam?.(`${pPrefix}.source`) ?? 2));
+    applySrcVis(isPcmOnly ? 1 : (this.bridge.getParam?.(`${pPrefix}.source`) ?? 2));
     updPwVis(this.bridge.getParam?.(`${pPrefix}.wave`) ?? 0);
-    updMorphVis(this.bridge.getParam?.(`${pPrefix}.filterModel`) ?? (isJv ? 1 : 5));
+    updMorphVis(this.bridge.getParam?.(`${pPrefix}.filterModel`) ?? ((isJv || isD70) ? 1 : 5));
   }
 
   renderEnvKnobs() {
@@ -149,6 +155,7 @@ export class RomplerPartialsView {
     for (const [sub, sp] of ENV_SUBKEYS) {
       mountKitKnob(host, this.envScope, this.bridge, { ...sp, key: `${pPrefix}.${this.activeEnv}.${sub}` }, { locale: this.locale, context: this.context, size: 'xs' });
     }
+    mountKitToggle(host, this.envScope, this.bridge, { key: `${pPrefix}.${this.activeEnv}.useRomLut`, label: 'ROM LUT', default: 0 }, { locale: this.locale, context: this.context });
   }
 
   sync(state = {}) {

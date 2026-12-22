@@ -14,10 +14,10 @@ const PARTIAL_MAP = [
   ['coarse', 0, 72], ['fine', 1, 100], ['keyfollow', 2, 16], ['wgLfoMode', 3, 3], ['wgPenvMode', 4, 2],
   ['wgBendMode', 5, 2], ['waveform', 6, 1], ['pcmWave', 7, 255], ['pulseWidth', 8, 100], ['pwVelocity', 9, 14],
   ['pwLfoSelect', 10, 5], ['pwLfoDepth', 11, 100], ['pwAftertouch', 12, 14], ['tvfCutoff', 13, 100],
-  ['tvfResonance', 14, 30], ['tvfKeyfollow', 15, 14], ['tvfBiasPoint', 16, 255], ['tvfBiasLevel', 17, 14],
+  ['tvfResonance', 14, 30], ['tvfKeyfollow', 15, 14], ['tvfBiasPoint', 16, 127], ['tvfBiasLevel', 17, 14],
   ['tvfEnvDepth', 18, 100], ['tvfEnvVelo', 19, 100], ['tvfEnvDepthKf', 20, 4], ['tvfEnv.timeKf', 21, 4],
   ['tvfLfoSelect', 32, 5], ['tvfLfoDepth', 33, 100], ['tvfAftertouch', 34, 14], ['tvaLevel', 35, 100],
-  ['tvaVeloRange', 36, 100], ['tvaBiasPoint1', 37, 255], ['tvaBiasLevel1', 38, 12],
+  ['tvaVeloRange', 36, 100], ['tvaBiasPoint1', 37, 127], ['tvaBiasLevel1', 38, 12],
   ['tvaEnv.velKf', 49, 4], ['tvaEnv.timeKf', 50, 4], ['tvaLfoSelect', 51, 5], ['tvaLfoDepth', 52, 100], ['tvaAftertouch', 53, 14],
 ];
 const COMMON_MAP = [
@@ -39,7 +39,6 @@ function encodeD50Char(ch) {
 }
 
 function unpackPartial(b, off, pre, out) {
-  out[`${pre}.enabled`] = 1;
   for (const [k, idx, mx] of PARTIAL_MAP) out[`${pre}.${k}`] = Math.min(b[off + idx] || 0, mx);
   out[`${pre}.waveform`] = b[off + 6] ? 1 : 0;
   out[`${pre}.tvfEnv.end`] = b[off + 31] ? 1 : 0;
@@ -67,7 +66,11 @@ function unpackToneCommon(b, off, tp, out) {
   }
   out[`${tp}.lowEqGain`] = clampInt((b[off + 38] ?? 12) - 12, -12, 12);
   out[`${tp}.highEqGain`] = clampInt((b[off + 41] ?? 12) - 12, -12, 12);
-  out[`${tp}.partialMute`] = (b[off + 46] || 0) & 3;
+  const pm = (b[off + 46] ?? 3) & 3;
+  out[`${tp}.partialMute`] = pm;
+  out[`${tp}.p1.enabled`] = pm & 1 ? 1 : 0;
+  out[`${tp}.p2.enabled`] = pm & 2 ? 1 : 0;
+  out[`${tp}.toneName`] = decodeD50String(b, off, 10);
 }
 
 export function unpackLa50Patch448ToFlatParams(b, out = {}) {
@@ -89,6 +92,7 @@ export function unpackLa50Patch448ToFlatParams(b, out = {}) {
   out.reverbType = u8(30, 31); out.reverbBalance = u8(31, 100);
   out.totalVolume = u8(32, 100, 90); out.upperBalance = u8(33, 100, 50);
   out.chaseMode = u8(34, 2); out.chaseLevel = u8(35, 100); out.chaseTime = u8(36, 100);
+  out.patchName = decodeD50String(b, 384, 18);
   out.portaSwitch = b[pb + 41] ? 1 : 0;
   return out;
 }

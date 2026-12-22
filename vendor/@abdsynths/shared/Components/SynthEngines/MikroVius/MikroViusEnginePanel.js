@@ -27,23 +27,21 @@ export class MikroViusEnginePanel {
     this.engineTypeId = 'mikrovius_synth';
     this.onOpenDrawer = typeof options.onOpenDrawer === 'function' ? options.onOpenDrawer : null;
     this.showMasterBlock = Boolean(options.showMasterBlock);
+    this.externalTelemetry = Boolean(options.externalTelemetry);
     this.blockGroups = [];
-    this.masterBlock = null;
-    this.modView = null;
-    this.lcdMount = null;
-    this.voiceLedsApi = null;
-    this.compareBtn = null;
-    this.compareSavedPatch = null;
+    this.masterBlock = null; this.modView = null; this.lcdMount = null;
+    this.voiceLedsApi = null; this.rndBtn = null; this.compareBtn = null;
+    this.compareBase = null; this.compareOther = null; this.comparePresetName = null;
     this.gatePill = null;
-    this.displayBus = createDisplayStateBus({
-      idleTitle: this.bridge?.getPresetName?.() || MIKROVIUS_MANIFEST.defaultPresetName,
-    });
+    this.displayBus = createDisplayStateBus({ idleTitle: this.bridge?.getPresetName?.() || MIKROVIUS_MANIFEST.defaultPresetName });
 
     this.shell = new UnitEngineShell(container, this.bridge, {
       engineTypeId: 'mikrovius_synth',
       ...(options.unitId ? { unitId: options.unitId } : {}),
       rawBridge: this.rawBridge,
       locale: options.locale,
+      ...(options.brand ? { brand: options.brand } : {}),
+      ...(options.onBrowserChange ? { onBrowserChange: options.onBrowserChange } : {}),
       initialTab: options.initialTab || 'synth',
       showHeaderBar: options.showHeaderBar,
       ...(options.skin ? { skin: options.skin } : {}),
@@ -103,25 +101,25 @@ export class MikroViusEnginePanel {
   }
 
   _buildTelemetryStrip(hostEl, es) {
-    const row = document.createElement('div'); row.className = 'abd-kit-row';
-    const lcdEl = document.createElement('div'); lcdEl.className = 'abd-kit-shell-lcd'; lcdEl.dataset.el = 'engine-lcd';
-    this.lcdMount = mountUniversalLcd(lcdEl, { variant: 'strip', inPlace: true, lines: 1, bus: this.displayBus });
-    this.gatePill = createKitStatusPill(row, { label: es ? 'VOZ' : 'VOICE', lit: false });
+    this.gatePill = createKitStatusPill(null, { label: es ? 'VOZ' : 'VOICE', lit: false });
     this.voiceLedsApi = mountKitVoiceLeds(null, { count: 16 });
-    const archSel = document.createElement('select');
-    archSel.className = 'abd-engine-select'; archSel.dataset.el = 'archetype-select'; archSel.setAttribute('aria-label', 'Sound Archetype');
-    archSel.innerHTML = MIKROVIUS_ARCHETYPES.map((a) => `<option value="${a}">${a.toUpperCase()}</option>`).join('');
     const rndBtn = document.createElement('button');
     rndBtn.type = 'button'; rndBtn.className = 'abd-engine-btn'; rndBtn.dataset.el = 'rnd-patch-btn'; rndBtn.textContent = 'RND PTCH';
     rndBtn.addEventListener('click', () => {
-      this.compareSavedPatch = null; this.compareBtn?.setAttribute('aria-pressed', 'false');
-      this._applyPatch(randomizeMikroViusPatch(archSel.value)); this.displayBus?.showClipboard('RND', archSel.value.toUpperCase());
+      this.compareBase = null; this.compareOther = null; this.compareBtn?.setAttribute('aria-pressed', 'false');
+      this._applyPatch(randomizeMikroViusPatch('any')); this.displayBus?.showClipboard('RND', 'ANY');
     });
+    this.rndBtn = rndBtn;
     this.compareBtn = document.createElement('button');
     this.compareBtn.type = 'button'; this.compareBtn.className = 'abd-engine-btn'; this.compareBtn.dataset.el = 'compare-btn';
     this.compareBtn.setAttribute('aria-pressed', 'false'); this.compareBtn.textContent = 'Compare';
     this.compareBtn.addEventListener('click', () => this._toggleCompare());
-    row.append(lcdEl, this.voiceLedsApi.el, archSel, rndBtn, this.compareBtn); hostEl.appendChild(row);
+    if (this.externalTelemetry) return;
+    const row = document.createElement('div'); row.className = 'abd-kit-row';
+    const lcdEl = document.createElement('div'); lcdEl.className = 'abd-kit-shell-lcd'; lcdEl.dataset.el = 'engine-lcd';
+    this.lcdMount = mountUniversalLcd(lcdEl, { variant: 'strip', inPlace: true, lines: 1, bus: this.displayBus });
+    row.append(this.gatePill.el, lcdEl, this.voiceLedsApi.el, rndBtn, this.compareBtn);
+    hostEl.appendChild(row);
   }
 
   _getSnapshot() {
@@ -142,21 +140,22 @@ export class MikroViusEnginePanel {
     this.shell.syncFromBridge();
   }
 
+  // A/B: A is the patch as it was loaded, B is what the controls hold now.
+  // The key (Ctrl+B) and the Compare button call this.
   _toggleCompare() {
     if (!this.compareBtn) return;
-    const cur = this._getSnapshot();
-    if (!this.compareSavedPatch) {
-      this.compareSavedPatch = cur;
+    if (!this.compareBase) this.compareBase = this._getSnapshot();
+    const active = this.compareBtn.getAttribute('aria-pressed') === 'true';
+    if (!active) {
+      this.compareOther = this._getSnapshot();
+      this._applyPatch(this.compareBase);
       this.compareBtn.setAttribute('aria-pressed', 'true');
       this.displayBus?.showClipboard('COMPARE', 'A');
       return;
     }
-    const prev = this.compareSavedPatch;
-    this.compareSavedPatch = cur;
-    this._applyPatch(prev);
-    const active = this.compareBtn.getAttribute('aria-pressed') === 'true';
-    this.compareBtn.setAttribute('aria-pressed', String(!active));
-    this.displayBus?.showClipboard('COMPARE', active ? 'B' : 'A');
+    this._applyPatch(this.compareOther || this.compareBase);
+    this.compareBtn.setAttribute('aria-pressed', 'false');
+    this.displayBus?.showClipboard('COMPARE', 'B');
   }
 
   _syncState(state = {}) {
@@ -165,6 +164,13 @@ export class MikroViusEnginePanel {
     if (Array.isArray(state?.voices)) this.voiceLedsApi?.setStates?.(state.voices);
     const presetName = this.bridge?.getPresetName?.() || state?.presetName;
     if (presetName) this.displayBus?.setIdle(presetName);
+    // A new patch resets the A side of the compare.
+    if (presetName && presetName !== this.comparePresetName) {
+      this.comparePresetName = presetName;
+      this.compareBase = this._getSnapshot();
+      this.compareOther = null;
+      this.compareBtn?.setAttribute('aria-pressed', 'false');
+    }
     this.modView?.sync(state);
     for (const g of this.blockGroups) g.evaluateConditions(state);
   }
@@ -172,28 +178,17 @@ export class MikroViusEnginePanel {
   _destroyChildren() {
     for (const g of this.blockGroups) g.destroy();
     this.blockGroups = [];
-    this.masterBlock?.destroy?.(); this.masterBlock = null;
-    this.modView?.destroy(); this.modView = null;
-    this.lcdMount?.destroy(); this.lcdMount = null;
-    this.voiceLedsApi?.destroy(); this.voiceLedsApi = null;
-    this.gatePill = null; this.compareBtn = null;
+    this.masterBlock?.destroy?.(); this.modView?.destroy(); this.lcdMount?.destroy(); this.voiceLedsApi?.destroy();
+    this.masterBlock = this.modView = this.lcdMount = this.voiceLedsApi = this.gatePill = this.rndBtn = this.compareBtn = null;
   }
 
   syncFromBridge() { this.shell.syncFromBridge(); }
-  setParamVisual(key, value) { this.shell.setParamVisual(key, value); }
-  setModulation(key, normDelta) { this.shell.setModulation(key, normDelta); }
-  setLocale(locale) { this.shell.setLocale(locale); }
+  setParamVisual(k, v) { this.shell.setParamVisual(k, v); }
+  setModulation(k, d) { this.shell.setModulation(k, d); }
+  setLocale(loc) { this.shell.setLocale(loc); }
   refreshBrowser() { this.shell.refreshBrowser(); }
   destroy() { this.shell.destroy(); }
 }
 
-export function createMikroViusEnginePanel(container, bridge, options = {}) {
-  return new MikroViusEnginePanel(container, bridge, options);
-}
-
-registerEngineDefinition({
-  typeId: 'mikrovius_synth',
-  createPanel: createMikroViusEnginePanel,
-  factoryPresets: MIKROVIUS_MANIFEST.factoryPresets,
-  isAlgorithmic: true,
-});
+export const createMikroViusEnginePanel = (c, b, o = {}) => new MikroViusEnginePanel(c, b, o);
+registerEngineDefinition({ typeId: 'mikrovius_synth', createPanel: createMikroViusEnginePanel, factoryPresets: MIKROVIUS_MANIFEST.factoryPresets, isAlgorithmic: true });

@@ -10,6 +10,14 @@ export { resolveBankManagerUrl, openUniversalBankManager } from './bankManagerEm
 export { UnifiedBankView, UnifiedBankModal } from './unifiedBankModal.js';
 export { openBankPropertiesModal } from './bankPropertiesModal.js';
 export { openUnclassifiedTrayModal } from './unclassifiedTrayModal.js';
+export { openHardwareMidiModal, createHardwareMidiButton } from './hardwareMidiModal.js';
+export { openHardwareTransferModal } from './hardwareTransferModal.js';
+export { openWorkspaceBackupModal } from './workspaceBackupModal.js';
+export { openBankShortcutsModal, parseClipboardHexBytes } from './bankShortcuts.js';
+export { openPresetCompareModal, buildPresetComparison, comparisonToCsv } from './presetCompareModal.js';
+export { ensureWorkspaceGate } from './workspaceGateModal.js';
+export { createWorkspacePropertiesSaver } from './workspacePropertiesSaver.js';
+export { readAbdbankManifest, decodeAbdbankForRegistry } from './abdbankManifest.js';
 export { UNIFIED_BANK_LABELS, getUnifiedBankLabels } from './unifiedBankI18n.js';
 export {
   resolveContractMeta,

@@ -79,13 +79,26 @@ export const BOUTIQUE_CLONES_FX_SPECS = {
     cls: 'abd-virus-saturation-faceplate',
     banner: 'ACCESS VIRUS C — 12-MODE ASYMMETRIC SATURATION',
     sub: '4× 513-PT ROM TRANSFER CURVES · SHAPER · RECTIFIER · LO-FI BIT/RATE REDUCE',
-    image: 'assets/fx/models/saturation.webp',
+    image: 'assets/fx/models/virus_saturation.webp',
     modeKey: 'satMode',
     modes: [['SOFT', 2 / 11], ['HARD', 4 / 11], ['SHAPER', 6 / 11], ['RECTIFY', 7 / 11], ['RATERED', 9 / 11]],
     knobs: [
       ['satMode', 'SAT MODE', 2 / 11, (v) => VIRUS_SAT_MODES[Math.min(11, Math.round(v * 11))]],
       ['drive', 'DRIVE', 0.55, fmtPct],
       ['level', 'OUT LEVEL', 0.65, fmtPct],
+      ['mix', 'DRY / WET', 1.0, fmtPct],
+    ],
+  },
+  roland_dac_32k: {
+    cls: 'abd-roland-dac32k-faceplate',
+    banner: 'ROLAND DAC 32KHZ — BURR-BROWN PCM54HP & RECONSTRUCTION LPF',
+    sub: '16-BIT R-2R STEPPED DAC · LINEAR INTERPOLATION · 14.2 KHZ BUTTERWORTH LPF',
+    image: 'assets/fx/models/roland_dac_32k.webp',
+    modeKey: 'dacRate',
+    modes: [['16KHZ', 0.20], ['24KHZ', 0.40], ['32KHZ', 0.60], ['44.1K', 0.90]],
+    knobs: [
+      ['dacRate', 'DAC RATE', 0.60, (v) => `${(8 + v * 40).toFixed(1)}k`],
+      ['reconCutoff', 'RECON LPF', 0.64, (v) => `${(4 + v * 16).toFixed(1)}k`],
       ['mix', 'DRY / WET', 1.0, fmtPct],
     ],
   },
@@ -96,3 +109,4 @@ export const createIterumDelayFaceplate = (c, b, o) => new RolandLa50FxFaceplate
 export const createRe201WdfFaceplate = (c, b, o) => new RolandLa50FxFaceplate(c, b, { ...o, algoId: 're201_wdf', spec: BOUTIQUE_CLONES_FX_SPECS.re201_wdf });
 export const createKr106ChorusFaceplate = (c, b, o) => new RolandLa50FxFaceplate(c, b, { ...o, algoId: 'kr106_chorus', spec: BOUTIQUE_CLONES_FX_SPECS.kr106_chorus });
 export const createVirusSaturationFaceplate = (c, b, o) => new RolandLa50FxFaceplate(c, b, { ...o, algoId: 'virus_saturation', spec: BOUTIQUE_CLONES_FX_SPECS.virus_saturation });
+export const createRolandDac32kFaceplate = (c, b, o) => new RolandLa50FxFaceplate(c, b, { ...o, algoId: 'roland_dac_32k', spec: BOUTIQUE_CLONES_FX_SPECS.roland_dac_32k });
