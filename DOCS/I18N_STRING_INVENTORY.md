@@ -17,7 +17,7 @@ Este documento es solo inventario. No propone implementación.
 - Por idioma: `en`: 792 · `técnico/sin marcas`: 333 · `es`: 133 · `sin determinar`: 238 · `mixto`: 124.
 - Por contexto: `toast`: 218 · `html`: 427 · `confirmDialog`: 11 · `prop:message`: 9 · `prop:label`: 101 · `locale`: 542 · `attr:title`: 236 · `textContent`: 38 · `attr:alt`: 3 · `attr:placeholder`: 8 · `attr:aria-label`: 27.
 - Con interpolaciones `${...}` (requieren parámetros en i18n): **377**.
-- Ficheros con más cadenas: `src/core/i18n/locales/navbar.ts` (132), `src/core/i18n/locales/zoneInspector.ts` (117), `src/core/i18n/locales/processPanel.ts` (87), `src/ui/navbar/docModal.ts` (84), `src/ui/chopper/renderOps.ts` (60), `src/core/i18n/locales/terms.ts` (57), `src/core/i18n/locales/spectralView.ts` (54), `src/core/i18n/locales/bankDrawer.ts` (44).
+- Ficheros con más cadenas: `src/core/i18n/locales/navbar.ts` (132), `src/core/i18n/locales/zoneInspector.ts` (117), `src/core/i18n/locales/processPanel.ts` (87), `src/ui/navbar/docModal.ts` (84), `src/core/i18n/locales/terms.ts` (57), `src/ui/chopper/chopperRenderTemplate.ts` (56), `src/core/i18n/locales/spectralView.ts` (54), `src/core/i18n/locales/bankDrawer.ts` (44).
 
 ## Notas importantes para la futura i18n
 
@@ -1025,54 +1025,138 @@ Este documento es solo inventario. No propone implementación.
 | 304 | toast | en | Load audio before toggling Normalize. |
 | 318 | toast | en | Normalize OFF: back to original levels. |
 | 330 | toast | en | Reset all slices to automatic transient detection. |
-### `src/ui/chopper/chopperFileOps.ts` (27 cadenas)
+### `src/ui/chopper/chopperCanvasContextMenuEvents.ts` (8 cadenas)
 
 | Línea(s) | Contexto | Idioma | Cadena |
 |---|---|---|---|
-| 98 | toast | mixto | Cargadas ${ctx.state.currentResult.slices.length} notas/velocidades desde el manifiesto MIDI de AutoSampler (${filename}) |
-| 156 | toast | en | Imported ${parsed.sliceFrames.length} slices from ${parsed.formatLabel} (${file.name}) |
-| 191 | toast | en | Loaded "${file.name}" with ${embedded.sliceFrames.length} embedded ${embedded.formatLabel} slices! |
-| 209 | toast | en | Failed to decode audio file: ${msg} |
-| 215 | toast | en | Please load an audio file first before importing a slice marker track. |
-| 222 | toast | en | Could not find valid slice markers in "${file.name}". |
-| 238 | toast | en | Applied ${parsed.sliceFrames.length} slices from ${parsed.formatLabel} (${file.name})! |
-| 244 | toast | en | Failed to parse slice file: ${msg} |
-| 275 | toast | en | Loaded 2-second synthesized test beat for slicer auditioning. |
-| 327 | toast | en | Decompressing REX2 audio via Companion Bridge... |
-| 369 | html | en | REX2 Audio Pairing Assistant |
-| 371 | attr:aria-label | en | Close |
-| 376 | html | técnico/sin marcas | Proprietary DWOP Audio Compression Detected |
-| 377 | html | en | File |
-| 378 | html | técnico/sin marcas | contains |
-| 383 | html | en | Option 1: Pair with Equivalent WAV / AIFF (Recommended) |
-| 394 | html | en | Option 2: Native Companion Bridge Decompression |
-| 395 | html | en | Start the local Python Companion Bridge ( |
-| 396 | html | en | python bridge/server.py |
-| 404 | html | en | Option 3: Inspect Slices with Synthetic Impulse Preview |
-| 405 | html | en | Generate synthetic transient impulses at slice boundaries to inspect, edit, or export slice points without audio. |
-| 408 | html | en | Open Slices in Synthetic Mode |
-| 416 | html | en | Cancel |
-| 454 | toast | en | Paired "${rx2Filename}" slices with audio "${companionFile.name}"! |
-| 456 | toast | en | Failed to load companion audio: ${err instanceof Error ? err.message : String(err)} |
-| 470 | toast | en | No REX2 buffer stored to retry. Please reload the file. |
-| 488 | toast | en | Loaded ${sliceFrames.length} REX2 slice markers with synthetic impulse waveform. |
-### `src/ui/chopper/eventsOps.ts` (13 cadenas)
+| 44 | prop:label | en | Delete Cut Boundary |
+| 53 | toast | en | Removed cut boundary #${hoveredBIdx}. |
+| 58 | prop:label | en | Snap to 0-Crossing |
+| 66 | prop:label | técnico/sin marcas | Inspect in Magnifier |
+| 132 | html | técnico/sin marcas | Math.abs(b - clickedFrame) |
+| 137 | toast | en | Added slice cut at ${clickedFrame.toLocaleString()} smp. |
+| 163 | toast | en | Captured noise print from Slice #${hitSlice.index} (${ui.state.capturedNoiseProfile.levelDbfs.toFixed(1)} dBFS). Ready for DSP cleaning or AI Enhance! |
+| 179 | toast | en | Deleted slice #${hitSlice.index}. |
+### `src/ui/chopper/chopperCanvasDoubleClickEvents.ts` (2 cadenas)
 
 | Línea(s) | Contexto | Idioma | Cadena |
 |---|---|---|---|
-| 105 | html | técnico/sin marcas | Math.abs(b - hit.startFrame) |
-| 145 | prop:label | en | Delete Cut Boundary |
-| 154 | toast | en | Removed cut boundary #${hoveredBIdx}. |
-| 159 | prop:label | en | Snap to 0-Crossing |
-| 167 | prop:label | técnico/sin marcas | Inspect in Magnifier |
-| 233 | html | técnico/sin marcas | Math.abs(b - clickedFrame) |
-| 238 | toast | en | Added slice cut at ${clickedFrame.toLocaleString()} smp. |
-| 264 | toast | en | Captured noise print from Slice #${hitSlice.index} (${ui.state.capturedNoiseProfile.levelDbfs.toFixed(1)} dBFS). Ready for DSP cleaning or AI Enhance! |
-| 280 | toast | en | Deleted slice #${hitSlice.index}. |
-| 303 | html | técnico/sin marcas | Math.abs(b - splitFrame) |
-| 308 | toast | en | Added slice cut at ${splitFrame.toLocaleString()} smp. |
-| 383 | html | técnico/sin marcas | Math.abs(b - sl.startFrame) |
-| 426 | toast | en | Removed slice marker. |
+| 36 | html | técnico/sin marcas | Math.abs(b - splitFrame) |
+| 41 | toast | en | Added slice cut at ${splitFrame.toLocaleString()} smp. |
+### `src/ui/chopper/chopperCanvasPointerEvents.ts` (1 cadenas)
+
+| Línea(s) | Contexto | Idioma | Cadena |
+|---|---|---|---|
+| 100 | html | técnico/sin marcas | Math.abs(b - hit.startFrame) |
+### `src/ui/chopper/chopperLoadOps.ts` (8 cadenas)
+
+| Línea(s) | Contexto | Idioma | Cadena |
+|---|---|---|---|
+| 52 | toast | en | Imported ${parsed.sliceFrames.length} slices from ${parsed.formatLabel} (${file.name}) |
+| 87 | toast | en | Loaded "${file.name}" with ${embedded.sliceFrames.length} embedded ${embedded.formatLabel} slices! |
+| 105 | toast | en | Failed to decode audio file: ${msg} |
+| 112 | toast | en | Please load an audio file first before importing a slice marker track. |
+| 119 | toast | en | Could not find valid slice markers in "${file.name}". |
+| 135 | toast | en | Applied ${parsed.sliceFrames.length} slices from ${parsed.formatLabel} (${file.name})! |
+| 141 | toast | en | Failed to parse slice file: ${msg} |
+| 173 | toast | en | Loaded 2-second synthesized test beat for slicer auditioning. |
+### `src/ui/chopper/chopperOpenOps.ts` (1 cadenas)
+
+| Línea(s) | Contexto | Idioma | Cadena |
+|---|---|---|---|
+| 89 | toast | mixto | Cargadas ${ctx.state.currentResult.slices.length} notas/velocidades desde el manifiesto MIDI de AutoSampler (${filename}) |
+### `src/ui/chopper/chopperRenderTemplate.ts` (56 cadenas)
+
+| Línea(s) | Contexto | Idioma | Cadena |
+|---|---|---|---|
+| 42 | attr:aria-label | mixto | ${es ? 'Cerrar' : 'Close'} |
+| 65 | attr:title | mixto | ${es ? 'Cargar un ritmo de prueba sintetizado de 2 segundos para probar sin muestra' : 'Load a 2-second synthesized test beat to test slicing without a sample'} |
+| 79 | html | en | ZOOM: |
+| 80 | attr:title | en | ${es ? 'Alejar forma de onda' : 'Zoom Out Waveform'} |
+| 82 | attr:title | en | ${es ? 'Acercar forma de onda' : 'Zoom In Waveform'} |
+| 83 | attr:title | mixto | ${es ? 'Encajar todo el archivo de audio' : 'Fit Entire Audio File to Viewport'} |
+| 84 | attr:title | mixto | ${es ? 'Reproducir o detener el WAV completo de principio a fin' : 'Play or stop the entire WAV file from start to end'} |
+| 96 | attr:title | mixto | ${es ? 'Abrir otro archivo de audio' : 'Open another audio file'} |
+| 109 | attr:title | mixto | ${es ? 'Atajos de teclado: ←/→ cambiar corte · Shift+←/→ desplazar corte ±1 muestra (Alt+Shift ±10) · Espacio/Enter oír rebanada · Supr borrar corte' : 'Keyboard shortcuts: ←/→ select cut · Shift+←/→ nudge cut ±1 sample (Alt+Shift ±10) · Space/Enter audition slice · Del remove cu… [+3 car.] |
+| 123 | attr:title | en | ${es ? 'Frontera de corte anterior (Flecha ←)' : 'Previous cut boundary (← Arrow)'} |
+| 125 | attr:title | en | ${es ? 'Siguiente frontera de corte (Flecha →)' : 'Next cut boundary (→ Arrow)'} |
+| 134 | html | sin determinar | &lt;&lt; -100 |
+| 134 | attr:title | en | ${es ? 'Desplazar frontera -100 muestras' : 'Nudge boundary -100 samples'} |
+| 135 | html | sin determinar | &lt; -10 |
+| 135 | attr:title | en | ${es ? 'Desplazar frontera -10 muestras (Alt+Shift+←)' : 'Nudge boundary -10 samples (Alt+Shift+←)'} |
+| 136 | attr:title | mixto | ${es ? 'Desplazar frontera -1 muestra (Shift+←)' : 'Nudge boundary -1 sample (Shift+←)'} |
+| 137 | html | en | Snap 0-X |
+| 137, 299 | attr:title | sin determinar | ${escHtml(MUSICIAN_TERMS.zcSnap)} |
+| 138 | attr:title | mixto | ${es ? 'Desplazar frontera +1 muestra (Shift+→)' : 'Nudge boundary +1 sample (Shift+→)'} |
+| 139 | html | sin determinar | +10 &gt; |
+| 139 | attr:title | en | ${es ? 'Desplazar frontera +10 muestras (Alt+Shift+→)' : 'Nudge boundary +10 samples (Alt+Shift+→)'} |
+| 140 | html | sin determinar | +100 &gt;&gt; |
+| 140 | attr:title | en | ${es ? 'Desplazar frontera +100 muestras' : 'Nudge boundary +100 samples'} |
+| 141 | attr:title | mixto | ${es ? 'Reproducir o detener todo el WAV completo de principio a fin' : 'Play or stop the entire WAV from start to end'} |
+| 144 | attr:title | mixto | ${es ? 'Reproducir solo la rebanada seleccionada (Espacio / Enter)' : 'Play only the selected slice (Space / Enter)'} |
+| 147 | attr:title | mixto | ${es ? 'Alternar silencio en el corte actual' : 'Toggle silence for current slice'} |
+| 150 | attr:title | mixto | ${es ? 'Eliminar esta frontera de corte (Supr / Backspace)' : 'Delete this cut boundary (Del / Backspace)'} |
+| 162 | attr:aria-label | en | ${es ? 'Lupa de punto de corte (±256 muestras)' : 'Cut-point magnifier (±256 samples)'} |
+| 163 | attr:title | mixto | ${es ? 'Arrastra o usa Shift+←/→ (±1 smp) y Alt+Shift+←/→ (±10 smp) para ajustar el corte al paso por cero' : 'Drag or use Shift+←/→ (±1 smp) and Alt+Shift+←/→ (±10 smp) to micro-adjust cut to zero-crossing'} |
+| 177 | attr:title | mixto | ${es ? 'Cortar y mapear notas aisladas de un instrumento cromático o golpes sueltos de una caja de ritmos grabados nota a nota' : 'Slice and map isolated notes of a chromatic instrument or single hits from a drum machine recorded note by note'} |
+| 191 | attr:title | mixto | ${es ? 'BPM estimado automáticamente por intervalos entre ataques (IOI) y duración de compases' : 'Automatically estimated BPM from inter-onset intervals (IOI) and bar duration'} |
+| 200 | attr:title | mixto | ${es ? 'Número de compases (4/4) del bucle o melodía' : 'Number of bars (4/4) in the loop or melody'} |
+| 207 | attr:title | mixto | ${es ? 'Ajusta el BPM de destino conservando intactos los primeros 25 ms de cada ataque' : 'Adjust target BPM while keeping the first 25 ms of each transient attack intact'} |
+| 214 | attr:title | mixto | ${es ? 'Escuchar el bucle o melodía re-ensamblado elásticamente a Target BPM sin perder pegada de ataque' : 'Audition the loop or melody elastically reassembled at Target BPM without losing transient punch'} |
+| 228 | attr:title | mixto | ${es ? 'Clasificar en notas General MIDI Drum Map' : 'Classify into General MIDI Drum Map notes'} |
+| 234 | attr:title | mixto | ${es ? 'Detectar tono F0 y mapear a zonas de teclado equidistantes contiguas' : 'Detect F0 pitch and map to contiguous equidistant key zones'} |
+| 237 | attr:title | mixto | ${es ? 'Cortar por división de rejilla musical de tempo' : 'Chop by musical grid tempo division'} |
+| 253 | attr:title | mixto | ${es ? 'Descartar cortes manuales y volver a detección automática completa' : 'Discard manual cuts and reset to full auto detection'} |
+| 265, 274 | html | técnico/sin marcas | OFF |
+| 268 | attr:title | mixto | ${es ? 'Activa Detectar Silencios abajo para ajustar el umbral' : 'Enable Detect Silences below to adjust threshold'} |
+| 276 | attr:title | es | ${es ? 'Activa Detectar Silencios abajo para ajustar la duración mínima' : 'Enable Detect Silences below to adjust minimum duration'} |
+| 276 | attr:title | mixto | ${es ? 'Duración silenciosa mínima para marcar un corte como silencio' : 'Minimum quiet duration to flag a slice as silence'} |
+| 284 | attr:title | mixto | ${es ? 'Duración mínima de rebanada en milisegundos' : 'Minimum slice duration in milliseconds'} |
+| 290 | html | en | PRE-ROLL (MS) |
+| 292 | attr:title | mixto | ${es ? 'Margen de seguridad previo al ataque en milisegundos' : 'Pre-roll safety margin in milliseconds'} |
+| 302 | attr:title | mixto | ${es ? 'Solapamientos solo disponibles en Modo Extended (en Modo Classic el teclado 0..127 es contiguo y disjunto)' : 'Overlaps only available in Extended Mode (in Classic Mode the 0..127 keyboard is contiguous and disjoint)'} |
+| 302 | attr:title | en | ${es ? 'Permitir zonas solapadas en tecla y velocidad' : 'Allow overlapping key & velocity zones'} |
+| 303 | html | en | EXTENDED |
+| 305 | attr:title | mixto | ${es ? 'Marcar automáticamente cortes silenciosos (excluidos al inyectar en la sesión)' : 'Auto-flag quiet slices as silence (excluded when injecting into session)'} |
+| 314 | attr:title | mixto | ${es ? 'Limpiar audio con puerta espectral DSP usando perfil de ruido capturado o automático' : 'Clean audio with DSP Spectral Gate using captured or auto noise profile'} |
+| 317 | attr:title | sin determinar | ${escHtml(demucsDecl.buttonTooltip)} |
+| 320 | attr:title | sin determinar | ${escHtml(whisperDecl.buttonTooltip)} |
+| 323 | attr:title | sin determinar | ${escHtml(bweDecl.buttonTooltip)} |
+| 345 | html | técnico/sin marcas | #ID |
+| 376 | attr:title | mixto | ${es ? 'Cambia al Modo 2 (Bucle Rítmico / Melodía REX) para exportar o arrastrar la partitura MIDI (.mid) al DAW' : 'Switch to Mode 2 (Rhythmic Loop / REX Melody) to export or drag MIDI score (.mid) to DAW'} |
+| 376 | attr:title | mixto | ${es ? 'Arrastrar patrón MIDI directamente a una pista del DAW o hacer clic para descargar archivo .mid (a Target BPM)' : 'Drag MIDI Pattern directly to DAW track or click to download .mid file (at Target BPM)'} |
+### `src/ui/chopper/chopperRx2BufferOps.ts` (1 cadenas)
+
+| Línea(s) | Contexto | Idioma | Cadena |
+|---|---|---|---|
+| 45 | toast | en | Decompressing REX2 audio via Companion Bridge... |
+### `src/ui/chopper/chopperRx2PairingOps.ts` (17 cadenas)
+
+| Línea(s) | Contexto | Idioma | Cadena |
+|---|---|---|---|
+| 21 | html | en | REX2 Audio Pairing Assistant |
+| 23 | attr:aria-label | en | Close |
+| 28 | html | técnico/sin marcas | Proprietary DWOP Audio Compression Detected |
+| 29 | html | en | File |
+| 30 | html | técnico/sin marcas | contains |
+| 35 | html | en | Option 1: Pair with Equivalent WAV / AIFF (Recommended) |
+| 46 | html | en | Option 2: Native Companion Bridge Decompression |
+| 47 | html | en | Start the local Python Companion Bridge ( |
+| 48 | html | en | python bridge/server.py |
+| 56 | html | en | Option 3: Inspect Slices with Synthetic Impulse Preview |
+| 57 | html | en | Generate synthetic transient impulses at slice boundaries to inspect, edit, or export slice points without audio. |
+| 60 | html | en | Open Slices in Synthetic Mode |
+| 68 | html | en | Cancel |
+| 106 | toast | en | Paired "${rx2Filename}" slices with audio "${companionFile.name}"! |
+| 108 | toast | en | Failed to load companion audio: ${err instanceof Error ? err.message : String(err)} |
+| 122 | toast | en | No REX2 buffer stored to retry. Please reload the file. |
+| 140 | toast | en | Loaded ${sliceFrames.length} REX2 slice markers with synthetic impulse waveform. |
+### `src/ui/chopper/eventsOps.ts` (2 cadenas)
+
+| Línea(s) | Contexto | Idioma | Cadena |
+|---|---|---|---|
+| 89 | html | técnico/sin marcas | Math.abs(b - sl.startFrame) |
+| 132 | toast | en | Removed slice marker. |
 ### `src/ui/chopper/modal/boundaryOps.ts` (1 cadenas)
 
 | Línea(s) | Contexto | Idioma | Cadena |
@@ -1083,70 +1167,14 @@ Este documento es solo inventario. No propone implementación.
 | Línea(s) | Contexto | Idioma | Cadena |
 |---|---|---|---|
 | 84 | html | en | !(Math.abs(r.start - sl.startFrame) |
-### `src/ui/chopper/renderOps.ts` (60 cadenas)
+### `src/ui/chopper/renderOps.ts` (4 cadenas)
 
 | Línea(s) | Contexto | Idioma | Cadena |
 |---|---|---|---|
-| 55 | attr:aria-label | mixto | ${es ? 'Cerrar' : 'Close'} |
-| 78 | attr:title | mixto | ${es ? 'Cargar un ritmo de prueba sintetizado de 2 segundos para probar sin muestra' : 'Load a 2-second synthesized test beat to test slicing without a sample'} |
-| 92 | html | en | ZOOM: |
-| 93 | attr:title | en | ${es ? 'Alejar forma de onda' : 'Zoom Out Waveform'} |
-| 95 | attr:title | en | ${es ? 'Acercar forma de onda' : 'Zoom In Waveform'} |
-| 96 | attr:title | mixto | ${es ? 'Encajar todo el archivo de audio' : 'Fit Entire Audio File to Viewport'} |
-| 97 | attr:title | mixto | ${es ? 'Reproducir o detener el WAV completo de principio a fin' : 'Play or stop the entire WAV file from start to end'} |
-| 109 | attr:title | mixto | ${es ? 'Abrir otro archivo de audio' : 'Open another audio file'} |
-| 122 | attr:title | mixto | ${es ? 'Atajos de teclado: ←/→ cambiar corte · Shift+←/→ desplazar corte ±1 muestra (Alt+Shift ±10) · Espacio/Enter oír rebanada · Supr borrar corte' : 'Keyboard shortcuts: ←/→ select cut · Shift+←/→ nudge cut ±1 sample (Alt+Shift ±10) · Space/Enter audition slice · Del remove cu… [+3 car.] |
-| 136 | attr:title | en | ${es ? 'Frontera de corte anterior (Flecha ←)' : 'Previous cut boundary (← Arrow)'} |
-| 138 | attr:title | en | ${es ? 'Siguiente frontera de corte (Flecha →)' : 'Next cut boundary (→ Arrow)'} |
-| 147 | html | sin determinar | &lt;&lt; -100 |
-| 147 | attr:title | en | ${es ? 'Desplazar frontera -100 muestras' : 'Nudge boundary -100 samples'} |
-| 148 | html | sin determinar | &lt; -10 |
-| 148 | attr:title | en | ${es ? 'Desplazar frontera -10 muestras (Alt+Shift+←)' : 'Nudge boundary -10 samples (Alt+Shift+←)'} |
-| 149 | attr:title | mixto | ${es ? 'Desplazar frontera -1 muestra (Shift+←)' : 'Nudge boundary -1 sample (Shift+←)'} |
-| 150 | html | en | Snap 0-X |
-| 150, 312 | attr:title | sin determinar | ${escHtml(MUSICIAN_TERMS.zcSnap)} |
-| 151 | attr:title | mixto | ${es ? 'Desplazar frontera +1 muestra (Shift+→)' : 'Nudge boundary +1 sample (Shift+→)'} |
-| 152 | html | sin determinar | +10 &gt; |
-| 152 | attr:title | en | ${es ? 'Desplazar frontera +10 muestras (Alt+Shift+→)' : 'Nudge boundary +10 samples (Alt+Shift+→)'} |
-| 153 | html | sin determinar | +100 &gt;&gt; |
-| 153 | attr:title | en | ${es ? 'Desplazar frontera +100 muestras' : 'Nudge boundary +100 samples'} |
-| 154 | attr:title | mixto | ${es ? 'Reproducir o detener todo el WAV completo de principio a fin' : 'Play or stop the entire WAV from start to end'} |
-| 157 | attr:title | mixto | ${es ? 'Reproducir solo la rebanada seleccionada (Espacio / Enter)' : 'Play only the selected slice (Space / Enter)'} |
-| 160 | attr:title | mixto | ${es ? 'Alternar silencio en el corte actual' : 'Toggle silence for current slice'} |
-| 163 | attr:title | mixto | ${es ? 'Eliminar esta frontera de corte (Supr / Backspace)' : 'Delete this cut boundary (Del / Backspace)'} |
-| 175 | attr:aria-label | en | ${es ? 'Lupa de punto de corte (±256 muestras)' : 'Cut-point magnifier (±256 samples)'} |
-| 176 | attr:title | mixto | ${es ? 'Arrastra o usa Shift+←/→ (±1 smp) y Alt+Shift+←/→ (±10 smp) para ajustar el corte al paso por cero' : 'Drag or use Shift+←/→ (±1 smp) and Alt+Shift+←/→ (±10 smp) to micro-adjust cut to zero-crossing'} |
-| 190 | attr:title | mixto | ${es ? 'Cortar y mapear notas aisladas de un instrumento cromático o golpes sueltos de una caja de ritmos grabados nota a nota' : 'Slice and map isolated notes of a chromatic instrument or single hits from a drum machine recorded note by note'} |
-| 204 | attr:title | mixto | ${es ? 'BPM estimado automáticamente por intervalos entre ataques (IOI) y duración de compases' : 'Automatically estimated BPM from inter-onset intervals (IOI) and bar duration'} |
-| 213 | attr:title | mixto | ${es ? 'Número de compases (4/4) del bucle o melodía' : 'Number of bars (4/4) in the loop or melody'} |
-| 220 | attr:title | mixto | ${es ? 'Ajusta el BPM de destino conservando intactos los primeros 25 ms de cada ataque' : 'Adjust target BPM while keeping the first 25 ms of each transient attack intact'} |
-| 227 | attr:title | mixto | ${es ? 'Escuchar el bucle o melodía re-ensamblado elásticamente a Target BPM sin perder pegada de ataque' : 'Audition the loop or melody elastically reassembled at Target BPM without losing transient punch'} |
-| 241 | attr:title | mixto | ${es ? 'Clasificar en notas General MIDI Drum Map' : 'Classify into General MIDI Drum Map notes'} |
-| 247 | attr:title | mixto | ${es ? 'Detectar tono F0 y mapear a zonas de teclado equidistantes contiguas' : 'Detect F0 pitch and map to contiguous equidistant key zones'} |
-| 250 | attr:title | mixto | ${es ? 'Cortar por división de rejilla musical de tempo' : 'Chop by musical grid tempo division'} |
-| 266 | attr:title | mixto | ${es ? 'Descartar cortes manuales y volver a detección automática completa' : 'Discard manual cuts and reset to full auto detection'} |
-| 278, 287 | html | técnico/sin marcas | OFF |
-| 281 | attr:title | mixto | ${es ? 'Activa Detectar Silencios abajo para ajustar el umbral' : 'Enable Detect Silences below to adjust threshold'} |
-| 289 | attr:title | es | ${es ? 'Activa Detectar Silencios abajo para ajustar la duración mínima' : 'Enable Detect Silences below to adjust minimum duration'} |
-| 289 | attr:title | mixto | ${es ? 'Duración silenciosa mínima para marcar un corte como silencio' : 'Minimum quiet duration to flag a slice as silence'} |
-| 297 | attr:title | mixto | ${es ? 'Duración mínima de rebanada en milisegundos' : 'Minimum slice duration in milliseconds'} |
-| 303 | html | en | PRE-ROLL (MS) |
-| 305 | attr:title | mixto | ${es ? 'Margen de seguridad previo al ataque en milisegundos' : 'Pre-roll safety margin in milliseconds'} |
-| 315 | attr:title | mixto | ${es ? 'Solapamientos solo disponibles en Modo Extended (en Modo Classic el teclado 0..127 es contiguo y disjunto)' : 'Overlaps only available in Extended Mode (in Classic Mode the 0..127 keyboard is contiguous and disjoint)'} |
-| 315 | attr:title | en | ${es ? 'Permitir zonas solapadas en tecla y velocidad' : 'Allow overlapping key & velocity zones'} |
-| 316 | html | en | EXTENDED |
-| 318 | attr:title | mixto | ${es ? 'Marcar automáticamente cortes silenciosos (excluidos al inyectar en la sesión)' : 'Auto-flag quiet slices as silence (excluded when injecting into session)'} |
-| 327 | attr:title | mixto | ${es ? 'Limpiar audio con puerta espectral DSP usando perfil de ruido capturado o automático' : 'Clean audio with DSP Spectral Gate using captured or auto noise profile'} |
-| 330 | attr:title | sin determinar | ${escHtml(demucsDecl.buttonTooltip)} |
-| 333 | attr:title | sin determinar | ${escHtml(whisperDecl.buttonTooltip)} |
-| 336 | attr:title | sin determinar | ${escHtml(bweDecl.buttonTooltip)} |
-| 358 | html | técnico/sin marcas | #ID |
-| 389 | attr:title | mixto | ${es ? 'Cambia al Modo 2 (Bucle Rítmico / Melodía REX) para exportar o arrastrar la partitura MIDI (.mid) al DAW' : 'Switch to Mode 2 (Rhythmic Loop / REX Melody) to export or drag MIDI score (.mid) to DAW'} |
-| 389 | attr:title | mixto | ${es ? 'Arrastrar patrón MIDI directamente a una pista del DAW o hacer clic para descargar archivo .mid (a Target BPM)' : 'Drag MIDI Pattern directly to DAW track or click to download .mid file (at Target BPM)'} |
-| 441 | attr:title | en | ${es ? 'Escuchar rebanada (one-shot)' : 'Audition slice one-shot'} |
-| 447 | attr:title | en | ${es ? 'Eliminar marcador de corte' : 'Remove slice marker'} |
-| 470 | attr:title | en | ${es ? 'Frontera de corte anterior' : 'Previous slice boundary'} |
-| 473 | attr:title | en | ${es ? 'Siguiente frontera de corte' : 'Next slice boundary'} |
+| 54 | attr:title | en | ${es ? 'Escuchar rebanada (one-shot)' : 'Audition slice one-shot'} |
+| 60 | attr:title | en | ${es ? 'Eliminar marcador de corte' : 'Remove slice marker'} |
+| 83 | attr:title | en | ${es ? 'Frontera de corte anterior' : 'Previous slice boundary'} |
+| 86 | attr:title | en | ${es ? 'Siguiente frontera de corte' : 'Next slice boundary'} |
 ### `src/ui/chopper/session/confirmModal.ts` (1 cadenas)
 
 | Línea(s) | Contexto | Idioma | Cadena |
@@ -2031,12 +2059,12 @@ Este documento es solo inventario. No propone implementación.
 | 201 | prop:label | en | DETUNE |
 | 231 | prop:label | técnico/sin marcas | VOLUME |
 | 261 | prop:label | técnico/sin marcas | PAN |
-### `src/ui/zoneInspector/drawerRenderOps.ts` (2 cadenas)
+### `src/ui/zoneInspector/drawerRenderTemplate.ts` (2 cadenas)
 
 | Línea(s) | Contexto | Idioma | Cadena |
 |---|---|---|---|
-| 419 | html | en | DETUNE (-99..+99) |
-| 431 | html | técnico/sin marcas | PAN (-50..+50) |
+| 286 | html | en | DETUNE (-99..+99) |
+| 298 | html | técnico/sin marcas | PAN (-50..+50) |
 ### `src/ui/zoneInspector/drawerStateOps.ts` (1 cadenas)
 
 | Línea(s) | Contexto | Idioma | Cadena |

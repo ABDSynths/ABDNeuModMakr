@@ -12,7 +12,7 @@ evidencia (ruta y línea) y el punto de enganche natural.
 | # | Capacidad | Estado | Entrada UI | Entrada CLI/MCP |
 |---|---|---|---|---|
 | 1 | Escritura de imagen de CD Akai S1000/S2000 (S3000 experimental) | Completa y testeada | No | No |
-| 2 | Importación E-mu Emax II (`emax2Import`) | Completa y testeada | No | No |
+| 2 | Importación E-mu Emax II (`emax2Import`) | Completa y testeada | No | Sí (parse path) |
 | 3 | `exportParsedSamplerPresetToSf2` | Duplicado sin uso | No | No (SF2 sí, por otra vía) |
 | 4 | Comprobación de autorización del bridge (`checkBridgeUnauthorized`) | Sin usar | — | — |
 | 5 | Feature gates de configuración (`isFeatureGated`) | Sin usar | — | — |
