@@ -61,7 +61,7 @@ export function openModelCommonDrawer(ui: InspectorContext): void {
   if (ui.state.handlers.onOpenModelConfig) {
     ui.state.handlers.onOpenModelConfig('general');
   } else {
-    openDrawer(ui, );
+    openDrawer(ui);
   }
 }
 
@@ -69,7 +69,7 @@ export function openModelMetadataDrawer(ui: InspectorContext): void {
   if (ui.state.handlers.onOpenModelConfig) {
     ui.state.handlers.onOpenModelConfig('metadata');
   } else {
-    openDrawer(ui, );
+    openDrawer(ui);
   }
 }
 
@@ -84,9 +84,9 @@ export function closeDrawer(ui: InspectorContext): void {
 
 export function toggleDrawer(ui: InspectorContext): void {
   if (ui.state.isDrawerOpen) {
-    closeDrawer(ui, );
+    closeDrawer(ui);
   } else {
-    openDrawer(ui, );
+    openDrawer(ui);
   }
 }
 

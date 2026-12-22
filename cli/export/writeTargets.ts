@@ -14,11 +14,14 @@ import { exportPresetToResynator } from './resynatorTarget.ts';
 import type { AbdbankSampleEntry, CanonicalBankBuildOptions } from '../../src/core/abdbank/types.ts';
 import type { RawExportOptions, RawSamplerFormat } from '../../src/core/export/rawSamplerTypes.ts';
 import type { AkpProgram } from '@abdsynths/shared/formats/sampler/AkaiAkpFormat.ts';
+import type { Emulator1Preset } from '@abdsynths/shared/formats/sampler/EmuEmulator1Format.ts';
 import { assertAkaiSampleRates, buildAkaiS56Block } from '../../src/core/abdbank/akaiS56Bank.ts';
 import { buildAkaiS950Block, type AkaiS950ProgramSource } from '../../src/core/abdbank/akaiS950Bank.ts';
 import { buildAkaiS3KBlock, type AkaiS3KProgramSource } from '../../src/core/abdbank/akaiS3KBank.ts';
 import { buildAkaiZ48Block, type AkaiZ48ProgramSource } from '../../src/core/abdbank/akaiZ48Bank.ts';
 import { buildEmuEosBlock } from '../../src/core/abdbank/emuEosBank.ts';
+import { buildEmuEmulator1Block } from '../../src/core/abdbank/emuEmulator1Bank.ts';
+import { writeAkaiCdImage } from '../../src/core/export/akaiCdWriter.ts';
 
 export interface ExportPresetOptions {
   author?: string;
@@ -36,6 +39,8 @@ export interface ExportPresetOptions {
   akaiZ48Program?: AkaiZ48ProgramSource;
   /** Preset E4/E5/EIII ya parseado; habilita el bloque data-only `eos`. */
   emuEos?: { sourceFormat?: 'e5p1' | 'e4p1' | 'e3b' };
+  /** Preset Emulator I ya parseado; habilita el bloque data-only `emulator1`. */
+  emuEmulator1?: { sourceFormat?: string };
 }
 
 export interface ExportTargetResult {
@@ -44,7 +49,16 @@ export interface ExportTargetResult {
   format: string;
 }
 
+function detectEmuEmulator1(preset: ParsedSamplerPreset): { sourceFormat: string } | undefined {
+  const label = `${preset.formatLabel || ''} ${preset.modelName || ''}`;
+  if (/emulator\s*(?:i\b|1\b)/i.test(label) && !/emulator\s*(?:ii|iii|iv|x)/i.test(label)) {
+    return { sourceFormat: 'e1_hfe' };
+  }
+  return undefined;
+}
+
 function detectEmuEos(preset: ParsedSamplerPreset): { sourceFormat: 'e5p1' | 'e4p1' | 'e3b' } | undefined {
+  if (detectEmuEmulator1(preset)) return undefined;
   const label = `${preset.format} ${preset.formatLabel || ''} ${preset.modelName || ''}`;
   if (!/e-?mu|emulator|\beos\b|e[345]b0/i.test(label)) return undefined;
   if (/e5p1|emulator x|proteus x/i.test(label)) return { sourceFormat: 'e5p1' };
@@ -94,14 +108,22 @@ export async function exportPresetToTarget(
         })
       : undefined;
 
-    const emuEos = options.emuEos ?? detectEmuEos(preset);
-    const hasDataExtra = Boolean(emuEos || options.akaiProgram || options.akaiS950Program
-      || options.akaiS3KProgram || options.akaiZ48Program);
+    const emuEmulator1 = options.emuEmulator1 ?? detectEmuEmulator1(preset);
+    const emuEos = emuEmulator1 ? undefined : (options.emuEos ?? detectEmuEos(preset));
+    const emulator1Preset = preset as Emulator1Preset;
+    const bankSeqs = Array.isArray(emulator1Preset.bankSequences) ? emulator1Preset.bankSequences : [];
+    const hasDataExtra = Boolean(emuEmulator1 || emuEos || options.akaiProgram || options.akaiS950Program
+      || options.akaiS3KProgram || options.akaiZ48Program || bankSeqs.length > 0);
     const bankOpts: CanonicalBankBuildOptions = {
       bankName: baseName,
       author: options.author || preset.author || 'ABDSynths',
-      targetHardwareFamily: emuEos
-        ? 'E-mu EOS / E5B0 Clean-Room Compatible'
+      compatibleEngines: emuEmulator1
+        ? ['emulator1_synth', 'structured_rompler']
+        : undefined,
+      targetHardwareFamily: emuEmulator1
+        ? 'E-mu Emulator I (1981) Clean-Room Compatible'
+        : emuEos
+          ? 'E-mu EOS / E5B0 Clean-Room Compatible'
         : options.akaiS950Program
           ? 'Akai S900/S950 Clean-Room Compatible'
           : options.akaiS3KProgram
@@ -118,6 +140,8 @@ export async function exportPresetToTarget(
       manifestExtra: hasDataExtra
         ? ({ sampleNameToWaveId }) => {
             const extra: Record<string, unknown> = {};
+            if (emuEmulator1)
+              extra.emulator1 = buildEmuEmulator1Block(preset, sampleNameToWaveId, emuEmulator1.sourceFormat ?? 'e1_hfe');
             if (emuEos)
               extra.eos = buildEmuEosBlock(preset, sampleNameToWaveId, emuEos.sourceFormat ?? 'e5p1');
             if (options.akaiProgram || options.akaiS950Program || options.akaiS3KProgram || options.akaiZ48Program)
@@ -130,8 +154,17 @@ export async function exportPresetToTarget(
               extra.akaiS3K = buildAkaiS3KBlock(options.akaiS3KProgram, sampleNameToWaveId);
             if (options.akaiZ48Program)
               extra.akaiZ48 = buildAkaiZ48Block(options.akaiZ48Program, sampleNameToWaveId);
+            if (bankSeqs.length > 0) {
+              extra.sequences = bankSeqs.map((s) => ({
+                id: s.id, name: s.name, bpm: s.bpm, ppq: s.ppq, bars: s.bars,
+                partKind: s.partKind, notes: s.notes, midiPath: `sequences/${s.id}.mid`,
+              }));
+            }
             return extra;
           }
+        : undefined,
+      extraEntries: bankSeqs.length > 0
+        ? bankSeqs.map((s) => ({ path: `sequences/${s.id}.mid`, data: s.midiBytes }))
         : undefined,
     };
 
@@ -145,6 +178,39 @@ export async function exportPresetToTarget(
 
   if (normFormat === 'model' || normFormat === 'capsule') {
     return exportPresetToResynator(preset, normFormat, options);
+  }
+
+  if (normFormat === 'akai-cd') {
+    const sampleMap = new Map<string, { name: string; pcm16: Int16Array; sampleRate: 22050 | 44100; rootNote: number }>();
+    for (const reg of preset.regions) {
+      if (!sampleMap.has(reg.sampleName)) {
+        const buf = preset.audioBuffers.get(reg.sampleName);
+        const pcm16 = buf ? new Int16Array(buf) : new Int16Array(0);
+        sampleMap.set(reg.sampleName, {
+          name: reg.sampleName,
+          pcm16,
+          sampleRate: preset.sampleRate === 22050 ? 22050 : 44100,
+          rootNote: reg.rootKey,
+        });
+      }
+    }
+    const samples = [...sampleMap.values()];
+    const programs = [
+      {
+        name: baseName,
+        keygroups: [
+          {
+            zones: preset.regions.map((reg) => ({
+              sample: reg.sampleName,
+              lowVelocity: reg.lowVel,
+              highVelocity: reg.highVel,
+            })),
+          },
+        ],
+      },
+    ];
+    const image = writeAkaiCdImage({ volumeName: baseName, programs, samples, target: 's1000' });
+    return { filename: `${baseName}.akai-cd.img`, data: image, format: 'akai-cd' };
   }
 
   // Convert to NeuModMakr Session and delegate to exportRawSamplerLibrary

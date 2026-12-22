@@ -271,7 +271,7 @@ export function bindEvents(modal: BatchModalCore): void {
         });
         return;
       }
-      await startQueue(modal, );
+      await startQueue(modal);
     });
 
     // Step 3: Running controls

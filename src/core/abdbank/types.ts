@@ -67,6 +67,8 @@ export interface CanonicalBankBuildOptions {
   manifestExtra?:
     | Record<string, unknown>
     | ((ctx: { sampleNameToWaveId: Map<string, string> }) => Record<string, unknown>);
+  /** Optional extra uncompressed ZIP entries (e.g. sequences/*.mid). */
+  extraEntries?: Array<{ path: string; data: Uint8Array | string }>;
 }
 
 export interface AbdbankSampleEntry {

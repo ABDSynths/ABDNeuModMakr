@@ -4,6 +4,8 @@ import {
 } from '@abdsynths/shared/formats/sampler/rawSamplerParsers.ts';
 import { parseAbdbankPreset } from '../../abdbank/reader.ts';
 import { unwrapAkaiBinBufferWithCue } from './akaiCue.ts';
+import { detectEmax2Bank } from '../../../formats/Emax2Detector.ts';
+import { buildEmax2ImportBundle } from '../emax2Import.ts';
 
 import {
   ALWAYS_TEXT_EXTENSIONS,
@@ -76,6 +78,20 @@ export async function parseUniversalSamplerCapped(
     const bytes = new Uint8Array(data);
     const progIdx = typeof rest[0] === 'number' ? rest[0] : 0;
     return parseAbdbankPreset(bytes, progIdx);
+  }
+
+  // Emax II intake: convert a detected bank into SFZ + WAV and parse the
+  // generated SFZ through the same capped path (no second pipeline).
+  if (typeof data !== 'string') {
+    const bytes = new Uint8Array(data);
+    const detection = detectEmax2Bank(bytes);
+    if (detection && detection.variant === 'emax2' && detection.pcmFormat === 'pcm16le') {
+      const bundle = buildEmax2ImportBundle(data, filename, detection);
+      const audioMap = new Map<string, Uint8Array>(
+        bundle.audioFiles.map((f) => [f.name, new Uint8Array(f.buffer)])
+      );
+      return await parseUniversalSamplerCapped(bundle.sfzFileName, bundle.sfzText, audioMap);
+    }
   }
 
   // Nivel -1 (olas 8–9, ampliado ola 12): `gzip` de preset se infla aquí

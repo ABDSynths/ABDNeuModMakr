@@ -164,9 +164,10 @@ function zoneToSfz(zone: Emax2Zone): string {
  */
 export function buildEmax2ImportBundle(
   source: ArrayBuffer | Uint8Array,
-  sourceName = 'EmaxII.em2'
+  sourceName = 'EmaxII.em2',
+  detectionOverride?: Emax2Detection,
 ): Emax2ImportBundle {
-  const detection = detectEmax2Bank(source);
+  const detection = detectionOverride ?? detectEmax2Bank(source);
   if (!detection) {
     throw new Error(
       `Emax2: no valid bank header found in "${sourceName}" (.EMX may be the operating system, not a bank)`

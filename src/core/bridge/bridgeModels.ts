@@ -123,7 +123,7 @@ export async function ensureModelInstalled(core: BridgeCore,
   if (!core.isConnected()) {
     throw new Error('Local companion bridge is offline.');
   }
-  const models = await getModels(core, );
+  const models = await getModels(core);
   const model = models.find((m) => m.id === modelId);
   if (model?.installed) {
     return true;

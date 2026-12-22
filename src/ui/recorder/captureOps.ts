@@ -106,7 +106,7 @@ export async function toggleRecord(ctx: RecorderContext): Promise<void> {
         autoClassify: true,
       });
     } catch {
-      await enableMic(ctx, );
+      await enableMic(ctx);
       return;
     }
     const state = engine.getState();

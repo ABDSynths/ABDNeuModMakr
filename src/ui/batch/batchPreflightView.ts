@@ -90,7 +90,7 @@ export function renderPreflightStep(modal: BatchModalCore): string {
         ${classicCoverageNotice}
 
         <!-- Interactive 15-Step Pipeline Checklist (Fase 0..3) -->
-        ${renderPipelineChecklistCard(modal, )}
+        ${renderPipelineChecklistCard(modal)}
 
         <!-- Execution Profile -->
         <div class="nmm-batch-card nmm-preflight-profile">

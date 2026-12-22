@@ -4,33 +4,33 @@ import type { ChopperContext } from './types.ts';
 
 export function auditionSlice(ui: ChopperContext, sl: DetectedSlice, toggleStopIfSame: boolean = false): void {
   if (toggleStopIfSame && ui.state.playingSliceId === sl.id) {
-    stopAudition(ui, );
+    stopAudition(ui);
     return;
   }
   ui.state.playingSliceId = sl.id;
   if (ui.state.context.onAuditionPcm) {
     ui.state.context.onAuditionPcm(sl.pcm, ui.state.sampleRate);
   }
-  syncPlayButtonsUi(ui, );
+  syncPlayButtonsUi(ui);
 }
 
 export function auditionFullWav(ui: ChopperContext): void {
   if (ui.state.pcm.length === 0) return;
   if (ui.state.playingSliceId === '__full_wav__') {
-    stopAudition(ui, );
+    stopAudition(ui);
     return;
   }
   ui.state.playingSliceId = '__full_wav__';
   if (ui.state.context.onAuditionPcm) {
     ui.state.context.onAuditionPcm(ui.state.pcm, ui.state.sampleRate);
   }
-  syncPlayButtonsUi(ui, );
+  syncPlayButtonsUi(ui);
 }
 
 export function auditionConformedLoop(ui: ChopperContext): void {
   if (ui.state.pcm.length === 0 || !ui.state.currentResult) return;
   if (ui.state.playingSliceId === '__conformed_loop__') {
-    stopAudition(ui, );
+    stopAudition(ui);
     return;
   }
   const sourceBpm = ui.state.currentResult.detectedBpm || ui.state.options.bpm || 120;
@@ -47,13 +47,13 @@ export function auditionConformedLoop(ui: ChopperContext): void {
   if (ui.state.context.onAuditionPcm) {
     ui.state.context.onAuditionPcm(conformed.pcm, ui.state.sampleRate);
   }
-  syncPlayButtonsUi(ui, );
+  syncPlayButtonsUi(ui);
 }
 
 export function stopAudition(ui: ChopperContext): void {
   ui.state.playingSliceId = null;
   ui.state.context.onStopAudition?.();
-  syncPlayButtonsUi(ui, );
+  syncPlayButtonsUi(ui);
 }
 
 export function syncPlayButtonsUi(ui: ChopperContext): void {

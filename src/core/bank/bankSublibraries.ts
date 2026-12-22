@@ -25,7 +25,7 @@ function getConfiguredAxionikDbPath(): string {
 /**
  * Returns all available sub-libraries, including model counts and display ordering.
  */
-export async function listSublibraries(svc: BankService, ): Promise<SublibraryInfo[]> {
+export async function listSublibraries(svc: BankService): Promise<SublibraryInfo[]> {
   const libPath = getConfiguredAxionikDbPath();
   if (libPath && bridgeClient.isConnected()) {
     try {

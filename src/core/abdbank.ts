@@ -7,6 +7,7 @@ export * from './abdbank/akaiS56Bank.ts';
 export * from './abdbank/akaiS950Bank.ts';
 export * from './abdbank/akaiZ48Bank.ts';
 export * from './abdbank/emuEosBank.ts';
+export * from './abdbank/emuEmulator1Bank.ts';
 export * from './abdbank/rolandS7xxBank.ts';
 export * from './abdbank/types.ts';
 export * from './abdbank/taxonomy.ts';

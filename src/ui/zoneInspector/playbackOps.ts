@@ -39,14 +39,14 @@ export function toggleSequencePlayback(ui: InspectorContext): void {
     stepIdx++;
 
     setPlayingRow(ui, step.rowKey, { zoneId: step.zoneId, regionId: step.regionId });
-    updatePlayButtonStates(ui, );
+    updatePlayButtonStates(ui);
     if (ui.state.handlers.onAuditionRow) {
       ui.state.handlers.onAuditionRow({ zoneId: step.zoneId, regionId: step.regionId });
     } else if (step.zoneId) {
       ui.state.handlers.onAuditionLoop?.({ zoneId: step.zoneId, regionId: step.regionId });
     }
 
-    const bpm = Math.max(30, Math.min(300, getEffectiveBpm(ui, )));
+    const bpm = Math.max(30, Math.min(300, getEffectiveBpm(ui)));
     // 1/8th note step duration (in ms) synced to active BPM
     const stepMs = Math.max(80, Math.round((60 / bpm / 2) * 1000));
     ui.state.seqPlayTimer = window.setTimeout(playStep, stepMs);
@@ -114,7 +114,7 @@ export function clearPlayingRow(ui: InspectorContext): void {
   stopSequencePlayback(ui, false);
   if (!ui.state.playingRowId) return;
   setPlayingRow(ui, null);
-  updatePlayButtonStates(ui, );
+  updatePlayButtonStates(ui);
 }
 
 export function getEffectiveBpm(ui: InspectorContext): number {
@@ -137,7 +137,7 @@ export function startAuditionStateMonitor(ui: InspectorContext): void {
       const isPlaying = ui.state.handlers.isAuditionPlaying?.() ?? false;
       if (!isPlaying) {
         setPlayingRow(ui, null);
-        updatePlayButtonStates(ui, );
+        updatePlayButtonStates(ui);
         if (ui.state.auditionCheckTimer !== null) {
           clearInterval(ui.state.auditionCheckTimer);
           ui.state.auditionCheckTimer = null;

@@ -48,7 +48,9 @@ export const FORMAT_CATALOG: readonly SamplerFormatEntry[] = [
 
   // Classic Disk Images & Vintage Rippers
   { id: 'akai_disk', name: 'Akai S1000 / S3000 Disk Image', family: 'legacy_disk', extensions: ['.iso', '.img', '.bin'], intakeSupported: true, exportSupported: false, notes: 'Proprietary Akai disk image' },
+  { id: 'akai_cd', name: 'Akai S1000/S2000 CD Image', family: 'legacy_disk', extensions: ['.img'], intakeSupported: false, exportSupported: true, notes: 'Akai CD writer (S1000/S2000)' },
   { id: 'emu_disk', name: 'E-mu EIII / EIV / EOS Disk Image & Bank', family: 'legacy_disk', extensions: ['.iso', '.img', '.exb', '.e4b', '.esi'], intakeSupported: true, exportSupported: false, notes: 'Proprietary E-mu disk image and Emulator X bank' },
+  { id: 'emulator1_disk', name: 'E-mu Emulator I Floppy Image (HFE FM)', family: 'legacy_disk', extensions: ['.hfe'], intakeSupported: true, exportSupported: false, notes: 'Clean-room Emulator I 35-track Shugart FM HFE intake (8-bit DAC-76 companded Lower/Upper banks).' },
   { id: 'emax2_disk', name: 'E-mu Emax / Emax II Bank & Disk Image', family: 'legacy_disk', extensions: ['.em1', '.em2', '.eb2', '.emx', '.img', '.hfe', '.ez2'], intakeSupported: true, exportSupported: false, notes: 'Emax II 16-bit PCM intake. .EMX is the operating system (not a musical bank); .HFE is an HxC floppy-disk image; .EZ2 is an EMX2 hard-disk/CD-ROM image; playable banks with samples are .EM1/.EM2/.EB2. No export.' },
   { id: 'roland_disk', name: 'Roland S-7xx / S-5xx Disk Image', family: 'legacy_disk', extensions: ['.out', '.img'], intakeSupported: true, exportSupported: false, notes: 'Roland vintage sampler image' },
   { id: 'ensoniq_disk', name: 'Ensoniq EPS / ASR-10 Disk Image', family: 'legacy_disk', extensions: ['.ede', '.eda', '.gfe'], intakeSupported: true, exportSupported: false, notes: 'Ensoniq sector format' },

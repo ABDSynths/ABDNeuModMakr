@@ -68,6 +68,7 @@ export function buildCanonicalAbdbank(
       data: manifestJson,
     },
     ...dedup.waveEntries,
+    ...(options.extraEntries ?? []),
   ];
 
   const zipBytes = createZipArchive(entries);
