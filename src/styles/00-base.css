@@ -1,5 +1,5 @@
 :root {
-  --bg-image-theme: url('../../vendor/@abdsynths/shared/Assets/assets/backgrounds/bg_neutral.webp');
+  --bg-image-theme: url('../../vendor/@abdsynths/shared/Assets/backgrounds/bg_neutral.webp');
   /* P2: pure semantic token aliases (palette tokens live in @abdsynths/shared/styles). */
   --kbd-border: var(--color-kbd-border);
   --kbd-bg: var(--color-kbd-surface-lo);

@@ -32,7 +32,7 @@ const SHARED_ITEMS = [
   'Assets/themes',
   'Assets/icons',
   'Assets/fonts',
-  'Assets/assets',
+  'Assets/backgrounds', 'Assets/junio', 'Assets/ms2000', 'Assets/vumeter',
   'Code/NeuronFormats',
   'Code/SamplerFormats',
   'Code/visualizers',

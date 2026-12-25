@@ -111,15 +111,17 @@ export function syncVendor({ prune = true } = {}) {
   }
 
   // Copy only relevant Assets (styles, themes, icons, fonts, UI assets)
-  const assetSubfolders = ['styles', 'themes', 'icons', 'fonts', 'assets'];
+  const assetSubfolders = ['styles', 'themes', 'icons', 'fonts', 'backgrounds', 'junio', 'ms2000', 'vumeter'];
   for (const sub of assetSubfolders) {
     const s = path.join(SHARED_SRC, 'Assets', sub);
     const d = path.join(targetShared, 'Assets', sub);
     copyRecursiveSync(s, d);
   }
 
-  // Resolve basename collision: canonical SevenSegment.ttf lives under Assets/assets/junio/
-  const junioFont = path.join(targetShared, 'Assets', 'assets', 'junio', 'SevenSegment.ttf');
+  // Resolve basename collision: canonical SevenSegment.ttf lives under Assets/junio/
+  const junioFont = fs.existsSync(path.join(targetShared, 'Assets', 'junio', 'SevenSegment.ttf'))
+    ? path.join(targetShared, 'Assets', 'junio', 'SevenSegment.ttf')
+    : path.join(targetShared, 'Assets', 'assets', 'junio', 'SevenSegment.ttf');
   const dupFont = path.join(targetShared, 'Assets', 'fonts', 'SevenSegment.ttf');
   if (fs.existsSync(junioFont) && fs.existsSync(dupFont)) {
     fs.rmSync(dupFont, { force: true });

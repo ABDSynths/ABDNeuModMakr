@@ -2,6 +2,8 @@
   "$schema": "./parameter_dictionary.schema.json",
   "schemaVersion": "2.0.0",
   "id": "roland_jv880",
+  "synth": "ABDRJV880",
+  "version": "1.0.0",
   "displayName": "Roland JV-880 Super JV Synthesiser Parameter Spec",
   "topology": "multi_part",
   "totalParameters": 25,

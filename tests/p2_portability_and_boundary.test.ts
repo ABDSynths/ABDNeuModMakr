@@ -125,9 +125,9 @@ console.log('  [OK] 2. Launchers hardened (Python stub check, node_modules check
 assert.equal(fs.existsSync(path.join(ROOT, 'public', 'icons.svg')), false, 'Orphan public/icons.svg must be deleted');
 assert.equal(fs.existsSync(path.join(ROOT, 'src', 'assets', 'backgrounds', 'bg_neutral.webp')), false, 'Duplicate bg_neutral.webp must be deleted');
 assert.equal(fs.existsSync(path.join(ROOT, 'vendor', '@abdsynths', 'shared', 'Assets', 'fonts', 'SevenSegment.ttf')), false, 'Duplicate fonts/SevenSegment.ttf must be deleted');
-assert.ok(fs.existsSync(path.join(ROOT, 'vendor', '@abdsynths', 'shared', 'Assets', 'assets', 'backgrounds', 'bg_neutral.webp')));
-assert.ok(fs.existsSync(path.join(ROOT, 'vendor', '@abdsynths', 'shared', 'Assets', 'assets', 'junio', 'SevenSegment.ttf')));
-assert.ok(fs.readFileSync(path.join(ROOT, 'src', 'styles', '00-base.css'), 'utf8').includes('vendor/@abdsynths/shared/Assets/assets/backgrounds/bg_neutral.webp'));
+assert.ok(fs.existsSync(path.join(ROOT, 'vendor', '@abdsynths', 'shared', 'Assets', 'backgrounds', 'bg_neutral.webp')));
+assert.ok(fs.existsSync(path.join(ROOT, 'vendor', '@abdsynths', 'shared', 'Assets', 'junio', 'SevenSegment.ttf')));
+assert.ok(fs.readFileSync(path.join(ROOT, 'src', 'styles', '00-base.css'), 'utf8').includes('vendor/@abdsynths/shared/Assets/backgrounds/bg_neutral.webp'));
 assert.ok(fs.readFileSync(path.join(ROOT, 'scripts', 'vendorSync.js'), 'utf8').includes('SevenSegment.ttf'));
 
 const assetExts = ['.webp', '.png', '.jpg', '.jpeg', '.svg', '.ttf', '.otf', '.woff', '.woff2', '.ico', '.wasm'] as const;
