@@ -20,9 +20,11 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SHARED = path.resolve(process.env.ABD_SHARED_DIR || path.join(ROOT, '..', 'ABDShared'));
 const VENDOR = path.join(ROOT, 'vendor', '@abdsynths');
-const MIDI_KEYB = path.join(SHARED, 'Code', 'MidiKeyboard');
+const MIDI_KEYB = existsSync(path.join(SHARED, 'Packages', 'MidiKeyboard'))
+  ? path.join(SHARED, 'Packages', 'MidiKeyboard')
+  : path.join(SHARED, 'Code', 'MidiKeyboard');
 
-// Mirrors the copy list in scripts/vendorSync.js.
+// Mirrors the copy list in scripts/vendorSync.js (Packages/ in ABDShared -> Code/ in vendor/).
 const SHARED_ITEMS = [
   'Components',
   'Contracts',
@@ -33,16 +35,16 @@ const SHARED_ITEMS = [
   'Assets/icons',
   'Assets/fonts',
   'Assets/backgrounds', 'Assets/junio', 'Assets/ms2000', 'Assets/vumeter',
-  'Code/NeuronFormats',
-  'Code/SamplerFormats',
-  'Code/visualizers',
-  'Code/AiCore',
-  'Code/BankManager',
-  'Code/DiagnosticProbe/WebUI',
-  'Code/DspCore/NeuronAnalysis',
-  'Code/DspCore/TakeDsp',
-  'Code/DspCore/SlicerLoops',
-  'Code/DspCore/AcousticIntelligence',
+  'Packages/NeuronFormats',
+  'Packages/SamplerFormats',
+  'Packages/visualizers',
+  'Packages/AiCore',
+  'Packages/BankManager',
+  'Packages/DiagnosticProbe/WebUI',
+  'Packages/DspCore/NeuronAnalysis',
+  'Packages/DspCore/TakeDsp',
+  'Packages/DspCore/SlicerLoops',
+  'Packages/DspCore/AcousticIntelligence',
 ];
 const KEYB_ITEMS = ['src', 'package.json'];
 
@@ -86,7 +88,7 @@ function rewritten(rel: string, bytes: Buffer): Buffer {
     delete pkg.dependencies;
     delete pkg.devDependencies;
     delete pkg.scripts;
-    return Buffer.from(`${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
+    return Buffer.from(`${JSON.stringify(pkg, null, 2)}\n`.replaceAll('"./Packages/', '"./Code/'), 'utf8');
   }
   if (rel === 'midi-keyb/package.json') {
     const pkg = JSON.parse(bytes.toString('utf8')) as Record<string, unknown>;
@@ -115,11 +117,15 @@ if (!existsSync(path.join(SHARED, 'Contracts')) || !existsSync(path.join(MIDI_KE
   console.log('       Run `npm run vendor:sync` on a full checkout to refresh vendor/.');
 } else {
   const expected = new Map([
-    ...collect(SHARED, SHARED_ITEMS, 'shared/'),
+    ...[...collect(SHARED, SHARED_ITEMS, 'shared/')].map(([rel, fp]) => [
+      rel.replace(/^shared\/Packages\//, 'shared/Code/'),
+      fp,
+    ]),
     ...collect(MIDI_KEYB, KEYB_ITEMS, 'midi-keyb/'),
   ]);
+  const vendorItems = SHARED_ITEMS.map((item) => item.replace(/^Packages\//, 'Code/'));
   const vendored = new Map([
-    ...collect(path.join(VENDOR, 'shared'), SHARED_ITEMS, 'shared/'),
+    ...collect(path.join(VENDOR, 'shared'), vendorItems, 'shared/'),
     ...collect(path.join(VENDOR, 'midi-keyb'), KEYB_ITEMS, 'midi-keyb/'),
   ]);
 

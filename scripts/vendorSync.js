@@ -20,9 +20,9 @@ const SHARED_SRC =
   process.env.ABD_SHARED_DIR || path.resolve(ROOT_DIR, '../ABDShared');
 const MIDI_KEYB_SRC =
   process.env.ABD_MIDI_KEYB_DIR ||
-  (fs.existsSync(path.resolve(ROOT_DIR, '../ABDShared/Code/MidiKeyboard'))
-    ? path.resolve(ROOT_DIR, '../ABDShared/Code/MidiKeyboard')
-    : path.resolve(ROOT_DIR, '../ABDSharedCode/MidiKeyboard'));
+  (fs.existsSync(path.resolve(ROOT_DIR, '../ABDShared/Packages/MidiKeyboard'))
+    ? path.resolve(ROOT_DIR, '../ABDShared/Packages/MidiKeyboard')
+    : path.resolve(ROOT_DIR, '../ABDShared/Code/MidiKeyboard'));
 
 function copyRecursiveSync(src, dest, ignoreFilter = () => false) {
   if (!fs.existsSync(src)) return;
@@ -154,7 +154,8 @@ export function syncVendor({ prune = true } = {}) {
     path.join('DspCore', 'AcousticIntelligence'),
   ];
   for (const cItem of codeItems) {
-    const s = path.join(SHARED_SRC, 'Code', cItem);
+    const pkgSrc = path.join(SHARED_SRC, 'Packages', cItem);
+    const s = fs.existsSync(pkgSrc) ? pkgSrc : path.join(SHARED_SRC, 'Code', cItem);
     const d = path.join(targetShared, 'Code', cItem);
     copyRecursiveSync(s, d);
   }
@@ -166,7 +167,8 @@ export function syncVendor({ prune = true } = {}) {
     delete pkg.dependencies;
     delete pkg.devDependencies;
     delete pkg.scripts;
-    fs.writeFileSync(sharedPkgPath, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
+    const jsonText = (JSON.stringify(pkg, null, 2) + '\n').replaceAll('"./Packages/', '"./Code/');
+    fs.writeFileSync(sharedPkgPath, jsonText, 'utf8');
   }
 
   // Ensure case consistency in Components/index.js for Linux case-sensitive builds

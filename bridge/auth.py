@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 APP_ROOT_DIR = os.path.dirname(BASE_DIR)
 _VENDOR_AICORE_DIR = os.path.realpath(os.path.join(APP_ROOT_DIR, 'vendor', '@abdsynths', 'shared', 'Code', 'AiCore'))
-_DEV_SHARED_AICORE_DIR = os.path.realpath(os.path.join(APP_ROOT_DIR, '..', 'ABDShared', 'Code', 'AiCore'))
+_DEV_SHARED_AICORE_DIR = os.path.realpath(os.path.join(APP_ROOT_DIR, '..', 'ABDShared', 'Packages', 'AiCore'))
 LEGACY_CHECKPOINTS_DIR = os.path.join(BASE_DIR, 'models', 'checkpoints')
 
 

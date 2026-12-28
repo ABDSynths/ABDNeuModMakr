@@ -97,10 +97,14 @@ if (py) {
     const expectedFallback = norm(fs.realpathSync(fallbackTmp));
     assert.ok(fbOut[0].startsWith(`${expectedFallback}/`), 'Must fall back to writable temp dir when primary dirs fail');
 
-    const siblingAiCore = path.resolve(ROOT, '..', 'ABDShared', 'Code', 'AiCore', 'abd_model_store.py');
+    const siblingAiCore = path.resolve(ROOT, '..', 'ABDShared', 'Packages', 'AiCore', 'abd_model_store.py');
     if (fs.existsSync(siblingAiCore)) {
       const devOut = runPy(py, script, { ...baseEnv, ABD_NEUMODMAKR_DATA_DIR: cleanDataDir, ABD_DEV_SHARED: '1' });
-      assert.ok(devOut[3].includes('/abdshared/code/aicore/abd_model_store.py') || devOut[3].includes('/ABDShared/Code/AiCore/abd_model_store.py'));
+      assert.ok(
+        devOut[3].includes('/abdshared/packages/aicore/abd_model_store.py')
+          || devOut[3].includes('/ABDShared/Packages/AiCore/abd_model_store.py')
+          || devOut[3].includes('/abdshared/code/aicore/abd_model_store.py'),
+      );
     }
     console.log('  [OK] 1. Bridge user-data dir, fallback & ABD_DEV_SHARED=1 runtime verified');
   } finally {

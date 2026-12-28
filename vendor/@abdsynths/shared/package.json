@@ -3,6 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "**/*.css",
+    "./Components/SynthEngines/index.js",
+    "./Components/SynthEngines/**/index.js",
+    "./Components/SynthEngines/**/*EnginePanel.js"
+  ],
   "description": "Núcleo universal transversal para la suite ABDSynths: C++, contratos, componentes WebUI y assets.",
   "exports": {
     "./styles": "./Assets/styles/index.css",
@@ -131,6 +137,7 @@
       "types": "./Utils/Midi/index.d.ts",
       "default": "./Utils/Midi/index.js"
     },
+    "./utils/wasm/*": "./Utils/Wasm/*",
     "./utils/*": "./Utils/*",
     "./visualizers/*": "./Code/visualizers/*",
     "./scope": "./Code/Scope/WebUI/src/scope.js",
@@ -184,10 +191,11 @@
     "./standalone-host/certification": "./Components/StandaloneHost/runStandaloneSynthCertification.js",
     "./standalone-host": "./Components/StandaloneHost/index.js",
     "./standalone-host/*": "./Components/StandaloneHost/*",
-    "./wasm/universal-worklet": "./Utils/wasm/universalSynthWorklet.js"
+    "./wasm/universal-worklet": "./Utils/Wasm/universalSynthWorklet.js"
   },
   "files": [
     "Code",
+    "Packages",
     "Contracts",
     "Components",
     "Assets",

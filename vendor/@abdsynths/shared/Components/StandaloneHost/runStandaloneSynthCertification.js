@@ -1,6 +1,8 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { verifySynthWasmFreshness } from '../../Scripts/audit/wasm_freshness.mjs';
 import { describe, expect, it } from 'vitest';
 import { createCanonicalCompareController, createCanonicalPatchHistory, randomizeCanonicalPatch } from './standalonePatchHistory.js';
 import { runStandaloneUiCertification } from './runStandaloneUiCertification.js';
@@ -41,6 +43,7 @@ export function runStandaloneSynthCertification({
   describe(`Synth Factory Certification: ${manifest?.brand?.title || path.basename(rootDir)}`, () => {
     it('declares valid synth.manifest.json v1.0.0', () => {
       expect(manifest.schemaVersion).toBe('1.0.0');
+      if (manifest.version !== undefined) expect(manifest.version).toMatch(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/);
       expect(manifest.productId).toMatch(/^[a-z0-9-]+$/);
       expect(['dedicated_synth', 'workstation_host', 'modular_lab']).toContain(manifest.archetype);
     });
@@ -81,9 +84,16 @@ export function runStandaloneSynthCertification({
       expect(fs.existsSync(path.join(rootDir, 'Source', 'Generated', 'ParameterRegistry.gen.h'))).toBe(true);
       expect(fs.existsSync(path.join(rootDir, 'build.bat'))).toBe(true);
     });
-    it('enforces 0% JUCE in Source/ and dry/CMakeLists.txt', () => {
-      const files = walkFiles(path.join(rootDir, 'Source'), ['.h', '.hpp', '.cpp']).concat([path.join(rootDir, 'dry', 'CMakeLists.txt')]);
-      for (const f of files) expect(fs.readFileSync(f, 'utf8')).not.toMatch(/juce::|JuceHeader|juce_add_plugin/i);
+    it('enforces 0% JUCE and 0 machine-absolute paths in Source/, CMake and launch scripts', () => {
+      const files = walkFiles(path.join(rootDir, 'Source'), ['.h', '.hpp', '.cpp'])
+        .concat(['CMakeLists.txt', 'dry/CMakeLists.txt', 'wasm/CMakeLists.txt', 'build.bat', 'start.bat']
+          .map((rel) => path.join(rootDir, rel))
+          .filter((p) => fs.existsSync(p)));
+      for (const f of files) {
+        const txt = fs.readFileSync(f, 'utf8');
+        if (!/(build\.bat|start\.bat)$/i.test(f)) expect(txt).not.toMatch(/juce::|JuceHeader|juce_add_plugin/i);
+        expect(txt, f).not.toMatch(/[A-Za-z]:[/\\]desarrollos[/\\]/i);
+      }
     });
     it('enforces C++ < 300 lines and WebUI < 200 lines (main.js < 150)', () => {
       for (const f of walkFiles(path.join(rootDir, 'Source'), ['.h', '.hpp', '.cpp'])) expect(fs.readFileSync(f, 'utf8').split(/\r?\n/).length, f).toBeLessThan(300);
@@ -93,9 +103,19 @@ export function runStandaloneSynthCertification({
       for (const f of walkFiles(path.join(rootDir, 'WebUI', 'src'), ['.css'])) expect(fs.readFileSync(f, 'utf8')).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
     });
     if (requireWasmBinary) {
-      it('has compiled .wasm binary staged in WebUI/src/wasm', () => {
+      it('has compiled .wasm binary and matching wasm-build-meta.json fingerprint', () => {
         const wasmDir = path.join(rootDir, 'WebUI', 'src', 'wasm');
-        expect(fs.existsSync(wasmDir) && fs.readdirSync(wasmDir).some((f) => f.endsWith('.wasm'))).toBe(true);
+        const wasmName = fs.existsSync(wasmDir) ? fs.readdirSync(wasmDir).find((f) => f.endsWith('.wasm')) : null;
+        expect(Boolean(wasmName)).toBe(true);
+        const metaPath = path.join(wasmDir, 'wasm-build-meta.json');
+        expect(fs.existsSync(metaPath)).toBe(true);
+        const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+        const actualSha = crypto.createHash('sha256').update(fs.readFileSync(path.join(wasmDir, wasmName))).digest('hex');
+        expect(meta.wasmSha256).toBe(actualSha);
+        if (!allowEphemeral) {
+          const fresh = verifySynthWasmFreshness(rootDir);
+          expect(fresh.ok, fresh.reason).toBe(true);
+        }
       });
     }
 

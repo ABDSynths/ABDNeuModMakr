@@ -33,5 +33,10 @@
     "abdsynths"
   ],
   "author": "ajabadia",
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ajabadia/ABDShared.git",
+    "directory": "Packages/MidiKeyboard"
+  }
 }
